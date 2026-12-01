@@ -194,6 +194,14 @@ export class WiringDialogComponent implements OnInit {
   private readonly SOURCE_TYPE: SourceType = 'INPUT_WIRING';
   private readonly SINK_TYPE: SourceType = 'OUTPUT_WIRING';
 
+  private readonly URI_ADAPTER_ID: string = 'uri';
+  private readonly URI_ADAPTER: Adapter = {
+    id: this.URI_ADAPTER_ID,
+    internalUrl: '',
+    name: 'Specify URI',
+    url: ''
+  };
+
   constructor(
     @Optional()
     @Inject(MAT_DIALOG_DATA)
@@ -248,10 +256,7 @@ export class WiringDialogComponent implements OnInit {
   private _loadWiring(standardWiring: TestWiring | undefined): void {
     // A form still being built from a previous wiring must not replace this one.
     this._loadWiringSubscription?.unsubscribe();
-    this._loadWiringSubscription = of([
-      AdapterHttpService.URI_ADAPTER,
-      ...this.adapterList
-    ])
+    this._loadWiringSubscription = of([this.URI_ADAPTER, ...this.adapterList])
       .pipe(
         tap(availableAdapters => {
           this._availableAdapters = availableAdapters;
@@ -267,11 +272,31 @@ export class WiringDialogComponent implements OnInit {
             SourceSinkNode | ThingNode | null
           >[] = wirings
             .filter(wiring => wiring.ref_id_type !== 'THINGNODE')
+            .filter(wiring => {
+              // If 'wiring.uri' is not null or undefined on loading,
+              // it falls back to 'Specify URI' as a selected adapter and reset the wiring.
+              if (Utils.isNullOrUndefined(wiring.uri)) {
+                return true;
+              }
+              // Reset the wiring to 'Specify URI'.
+              wiring.adapter_id = this.URI_ADAPTER_ID;
+              delete wiring.filters;
+              delete wiring.ref_id;
+              delete wiring.ref_id_type;
+              delete wiring.ref_key;
+              delete wiring.type;
+              if (
+                'use_default_value' in wiring &&
+                Utils.isDefined(wiring.use_default_value)
+              ) {
+                delete wiring.use_default_value;
+              }
+              return false;
+            })
             .filter(
               wiring =>
                 wiring.adapter_id !==
                   AdapterHttpService.MANUAL_INPUT_ADAPTER_ID &&
-                wiring.adapter_id !== AdapterHttpService.URI_ADAPTER_ID &&
                 wiring.adapter_id !== 'drop' &&
                 wiring.adapter_id !== 'plot'
             )
@@ -308,7 +333,7 @@ export class WiringDialogComponent implements OnInit {
               Utils.assert(
                 wiringRefId,
                 'a wiring must have a ref_id after initialization'
-              ); // TODO make ref_id non optional ?
+              );
               switch (wiring.ref_id_type) {
                 case 'SOURCE':
                   getSourceSink$ = this.adapterHttpService.getOneSource(
@@ -479,14 +504,14 @@ export class WiringDialogComponent implements OnInit {
 
       // Save adapterId for input and output to reset textFilters on adapterId change.
       if (sourceType === 'INPUT_WIRING') {
-        this._saveAdapterIdInput = adapterId ?? null;
+        this._saveAdapterIdInput = adapterId ?? '';
       } else {
-        this._saveAdapterIdOutput = adapterId ?? null;
+        this._saveAdapterIdOutput = adapterId ?? '';
       }
       if (
         inputOrOutputWiring.adapter_id !==
           AdapterHttpService.MANUAL_INPUT_ADAPTER_ID &&
-        inputOrOutputWiring.adapter_id !== AdapterHttpService.URI_ADAPTER_ID
+        inputOrOutputWiring.adapter_id !== this.URI_ADAPTER_ID
       ) {
         // prettier-ignore
         nodeName = Utils.isDefined(nodeId)
@@ -665,7 +690,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
   ): void {
     if (
       Utils.isNullOrUndefined(adapterId) ||
-      adapterId === AdapterHttpService.URI_ADAPTER_ID ||
+      adapterId === this.URI_ADAPTER_ID ||
       adapterId === 'drop' ||
       adapterId === 'plot'
     ) {
@@ -675,7 +700,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       this._nodeIdValidation(formGroup)
     );
 
-    if (adapterId !== AdapterHttpService.URI_ADAPTER_ID) {
+    if (adapterId !== this.URI_ADAPTER_ID) {
       this._getControlOrFail(formGroup, 'uriValue').disable();
     } else {
       this._getControlOrFail(formGroup, 'rawValue').disable();
@@ -775,13 +800,14 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         });
 
         // Remove textFilters only on 'adapter list' change from
-        // any current selected adapter to 'manual input'.
+        // any current selected adapter to 'manual input' and 'Specify URI'.
         // Separated for input and output by the sourceType.
         if (sourceType === 'INPUT_WIRING') {
           if (
             this._saveAdapterIdInput !== changedAdapterId &&
             this._saveAdapterIdInput !==
-              AdapterHttpService.MANUAL_INPUT_ADAPTER_ID
+              AdapterHttpService.MANUAL_INPUT_ADAPTER_ID &&
+            this._saveAdapterIdInput !== this.URI_ADAPTER_ID
           ) {
             (
               this._getControlOrFail(formGroup, 'textFilters') as FormArray
@@ -792,7 +818,8 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
           if (
             this._saveAdapterIdOutput !== changedAdapterId &&
             this._saveAdapterIdOutput !==
-              AdapterHttpService.MANUAL_INPUT_ADAPTER_ID
+              AdapterHttpService.MANUAL_INPUT_ADAPTER_ID &&
+            this._saveAdapterIdOutput !== this.URI_ADAPTER_ID
           ) {
             (
               this._getControlOrFail(formGroup, 'textFilters') as FormArray
@@ -809,7 +836,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         } else if (
           changedAdapterId === 'drop' ||
           changedAdapterId === 'plot' ||
-          changedAdapterId === AdapterHttpService.URI_ADAPTER_ID
+          changedAdapterId === this.URI_ADAPTER_ID
         ) {
           this._getControlOrFail(formGroup, 'rawValue').reset();
           this._getControlOrFail(formGroup, 'timestampRange').reset([
@@ -826,7 +853,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
 
         if (
           Utils.isNullOrUndefined(changedAdapterId) ||
-          changedAdapterId === AdapterHttpService.URI_ADAPTER_ID ||
+          changedAdapterId === this.URI_ADAPTER_ID ||
           changedAdapterId === 'drop' ||
           changedAdapterId === 'plot'
         ) {
@@ -835,7 +862,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
           this._getControlOrFail(formGroup, 'displayName').enable();
         }
 
-        if (changedAdapterId === AdapterHttpService.URI_ADAPTER_ID) {
+        if (changedAdapterId === this.URI_ADAPTER_ID) {
           this._getControlOrFail(formGroup, 'uriValue').enable();
           this._getControlOrFail(formGroup, 'rawValue').disable();
         } else {
@@ -964,12 +991,6 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       // If no adapter is chosen, do not validate nodeId which is relevant on adapter is available.
       if (!this._parameterHasAdapter(fromGroup)) {
         return validationErrorOrNull;
-      }
-
-      // TODO: I think it's already checked in "if (!this._parameterHasAdapter(fromGroup))", validate when time.
-      const adapterId = fromGroup.get('adapterId')?.value;
-      if (adapterId === 'drop' || adapterId === 'plot') {
-        return null;
       }
 
       if (Utils.isNullOrUndefined(control.value)) {
@@ -1110,7 +1131,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       const controlValue = control.value as string | null | undefined;
 
       const adapterId = fromGroup.get('adapterId')?.value;
-      if (adapterId !== AdapterHttpService.URI_ADAPTER_ID) {
+      if (adapterId !== this.URI_ADAPTER_ID) {
         return null;
       }
 
@@ -1557,10 +1578,9 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
           filters[filterKey] = filterValue ?? '';
         }
 
-        // Use special input wiring, if an URI was defined.
+        // Use this special input wiring, if an URI was defined.
         if (Utils.isDefined(uiWiring.uriValue)) {
           return {
-            adapter_id: uiWiring.adapterId,
             uri: uiWiring.uriValue,
             workflow_input_name: uiWiring.ioItemName
           };
@@ -1603,10 +1623,9 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
           filters[filterKey] = filterValue ?? '';
         }
 
-        // Use special output wiring, if an URI was defined.
+        // Use this special output wiring, if an URI was defined.
         if (Utils.isDefined(uiWiring.uriValue)) {
           return {
-            adapter_id: uiWiring.adapterId,
             uri: uiWiring.uriValue,
             workflow_output_name: uiWiring.ioItemName
           };
@@ -1898,7 +1917,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
     }
     return (
       adapterId.value !== AdapterHttpService.MANUAL_INPUT_ADAPTER_ID &&
-      adapterId.value !== AdapterHttpService.URI_ADAPTER_ID &&
+      adapterId.value !== this.URI_ADAPTER_ID &&
       adapterId.value !== 'drop' &&
       adapterId.value !== 'plot'
     );
@@ -1949,7 +1968,10 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
                 : JSON.stringify(foundAttribute, null, 4)
             );
           } else {
-            // TODO display a warning, because in importedJson are missing input fields.
+            // Display a warning, because in importedJson are missing input fields.
+            this.notificationService.error(
+              'JSON is missing some input fields.'
+            );
           }
 
           this._getControlOrFail(inputControl, 'rawValue').markAllAsTouched();
@@ -1967,7 +1989,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       fileReader.readAsText(uploadedFile);
     }
 
-    // remove uploaded data from input element
+    // Remove uploaded data from input element,
     // otherwise files with same name will don´t uploaded again.
     jSONInput.value = '';
   }

@@ -22,7 +22,7 @@ export type InputFilters = WiringDateRangeFilter & FreeTextFilters;
 
 export interface InputWiring {
   workflow_input_name: string;
-  adapter_id: string;
+  adapter_id?: string;
   uri?: string;
   ref_id?: string;
   ref_id_type?: NodeSourceType;
@@ -34,7 +34,7 @@ export interface InputWiring {
 
 export interface OutputWiring {
   workflow_output_name: string;
-  adapter_id: string;
+  adapter_id?: string;
   uri?: string;
   ref_id?: string;
   ref_id_type?: NodeSourceType;
@@ -178,14 +178,6 @@ export class AdapterHttpService {
   static readonly MANUAL_INPUT_ADAPTER: Omit<Adapter, 'url'> = {
     id: AdapterHttpService.MANUAL_INPUT_ADAPTER_ID,
     name: 'manual input'
-  };
-
-  static readonly URI_ADAPTER_ID: string = 'uri';
-  static readonly URI_ADAPTER: Adapter = {
-    id: AdapterHttpService.URI_ADAPTER_ID,
-    internalUrl: '',
-    name: 'Specify URI',
-    url: ''
   };
 
   constructor(private readonly http: HttpClient) {}
