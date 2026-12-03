@@ -62,8 +62,14 @@ Schreiben Sie Formeln wie in Excel oder auf einem Taschenrechner:
 * `modify_timezone(a, "Europe/Berlin")` für a mit seinen Zeitpunkten in deutscher Zeit, z. B. für
   Tage von Mitternacht bis Mitternacht deutscher Zeit, wenn a keine Metadaten hat, siehe die
   Beispiele zu Zeitzonen unten.
-* `max_at_noon(a)` für den größten Wert von a an jedem Tag um 12:00 Uhr des Tages, siehe die
-  Beispiele zu Zeitzonen unten.
+* `max_at_noon(a)` für den größten Wert von a an jedem Tag um 12:00 Uhr des Tages,
+  `max_at_noon(a, exclude_today=True)` für dasselbe ohne den aktuellen Tag und
+  `max_at_noon(a, interval_type="right_closed")` für Werte, die am Ende ihrer Intervalle stehen, wie
+  laufende Summen, siehe die Beispiele zu Zeitzonen unten.
+* `resample(a, "1D", "sum")` für die Tagessummen von a und andere Aggregationen von a in
+  Intervallen wie 30 Minuten oder Monaten, auch Integrale über die Zeit wie die Tagesenergie
+  einer Leistung, mit den Ergebnissen am Anfang, am Ende oder in der Mitte der Intervalle, siehe
+  die Beispiele zum Resampling unten.
 * `pd`, `np` und `hdhelpers` für die Python-Bibliotheken pandas, numpy und hdhelpers, z. B.
   `pd.Grouper(freq="D")`, `np.sign(a)` oder `hdhelpers.metadata.get_series_info(a, "max")`.
 * Text in Anführungszeichen, z. B. Zeitdauern wie `"1h"` für eine Stunde in
@@ -72,8 +78,9 @@ Schreiben Sie Formeln wie in Excel oder auf einem Taschenrechner:
 * Python-Ausdrücke wie `0 if b.empty else b` (0, wenn b keine Werte hat, sonst b) oder
   `lambda x: x * 2` (eine Funktion, die ihren Wert verdoppelt), siehe die Beispiele zu Python
   unten.
-* Zeilen mit Python-Code vor der Formel, die z. B. Hilfsfunktionen definieren, die die Formel in
-  der letzten Zeile verwendet, siehe die Beispiele zu Python unten.
+* Zeilen mit Python-Code vor der Formel, die z. B. Hilfsfunktionen definieren, die die Formel in der
+  letzten Zeile verwendet, auch in einer Zeile mit ihr, jede gefolgt von `;`, siehe die Beispiele zu
+  Python unten.
 
 Leerzeichen spielen keine Rolle: `a+b` ist dasselbe wie `a + b`, außer bei der Einrückung von
 Zeilen mit Python-Code. Groß- und Kleinschreibung aber schon: Schreiben Sie `a` und `sqrt`, nicht
@@ -87,6 +94,12 @@ Zeilen mit Python-Code. Groß- und Kleinschreibung aber schon: Schreiben Sie `a`
 * Prozent: `a * 19 / 100` oder `a * 0.19` statt `a * 19%`. Das Zeichen `%` ist hier der Rest
   einer Division, z. B. `a % 60` (Excel: REST(a; 60)).
 * Vergleiche: `==` für gleich und `!=` für ungleich statt `=` und `<>`.
+* Bedingungen verknüpfen: `(a > 10) & (b > 10)` statt UND(a > 10; b > 10),
+  `(a > 10) | (b > 10)` statt ODER(a > 10; b > 10) und `~(a > 10)` statt NICHT(a > 10), wie bei
+  pandas Series. Schreiben Sie jede Bedingung in Klammern, wie bei pandas Series üblich, da
+  Python `&`, `|` und `~` vor Vergleichen berechnet, z. B. in Hilfsfunktionen. `and`, `or` und
+  `not` von Python sind für einzelne Werte gedacht, nicht für Zeitreihen, und ebenso Vergleiche in
+  einer Reihe wie `10 < a < 20`: Schreiben Sie stattdessen `(a > 10) & (a < 20)`.
 * Leere Zellen zählen in Excel als 0. Hier bleibt ein fehlender Wert fehlend: `a + b` hat keinen
   Wert, wo ein Wert von a oder b fehlt. Damit fehlende Werte als 0 zählen, schreiben Sie
   `a.add(b, fill_value=0)` statt `a + b`, siehe die Beispiele zu fehlenden Werten unten.
@@ -183,11 +196,11 @@ Ein Vergleich ergibt für jeden Zeitpunkt True (wahr) oder False (falsch).
 * `a > 100` : True, wo a größer als 100 ist (ebenso `>=`, `<` und `<=`)
 * `a == b` : True, wo a gleich b ist
 * `a != 0` : True, wo a nicht 0 ist
-* `10 < a < 20` : True, wo a zwischen 10 und 20 liegt
+* `(a > 10) & (a < 20)` : True, wo a zwischen 10 und 20 liegt
 * `a.between(10, 20)` : True, wo a zwischen 10 und 20 liegt, einschließlich 10 und 20
-* `a > 10 and b > 10` : True, wo beide größer als 10 sind (Excel: UND)
-* `a > 10 or b > 10` : True, wo mindestens einer von beiden größer als 10 ist (Excel: ODER)
-* `not a > 10` : True, wo a nicht größer als 10 ist (Excel: NICHT)
+* `(a > 10) & (b > 10)` : True, wo beide größer als 10 sind (Excel: UND)
+* `(a > 10) | (b > 10)` : True, wo mindestens einer von beiden größer als 10 ist (Excel: ODER)
+* `~(a > 10)` : True, wo a nicht größer als 10 ist (Excel: NICHT)
 
 ### Bedingungen, Grenzen, größerer und kleinerer Wert
 * `a.where(c > 0, b)` : a, wo c größer als 0 ist, sonst b (Excel: WENN(c > 0; a; b))
@@ -265,9 +278,273 @@ Zeitzonen werden wie `"Europe/London"` oder `"UTC"` geschrieben.
 * `max_at_noon(a)` : der größte Wert von a an jedem Tag um 12:00 Uhr des Tages, auch an den Tagen,
   an denen die Sommerzeit beginnt oder endet. `(max_at_noon(a) * b).dropna()` ist dieser Wert mal
   dem Wert von b um 12:00 Uhr des Tages, ohne die Tage, an denen a oder b keinen Wert hat.
+* `max_at_noon(a, exclude_today=True)` : dasselbe ohne den aktuellen Tag, dessen größter Wert erst
+  feststeht, wenn der Tag vorbei ist. Die Werte von a ab Mitternacht zu Beginn des aktuellen Tages
+  werden weggelassen.
+* `max_at_noon(a, interval_type="right_closed")` : der größte Wert von a an jedem Tag um 12:00 Uhr
+  des Tages, wobei der Wert um Mitternacht zum Tag gehört, der dann endet, für Werte, die am Ende
+  ihrer Intervalle stehen, z. B. laufende Summen, die jeden Tag um Mitternacht wieder neu beginnen,
+  siehe die kumulierten Tagessummen unten. Mit `exclude_today=True` werden nur die Werte nach
+  Mitternacht zu Beginn des aktuellen Tages weggelassen.
 * `modify_timezone(a, "Europe/Berlin").resample("1D").sum()` : Tagessummen für die Tage in
   deutscher Zeit, auch wenn die Metadaten von a keine oder eine andere Zeitzone angeben
 * `modify_timezone(a, "UTC").resample("1D").sum()` : Tagessummen für die Tage in UTC
+
+### Resampling
+`resample(a, frequenz, methode)` aggregiert die Werte von a in Intervallen der Frequenz, z. B.
+5-Minuten-Werte in Intervallen von 30 Minuten oder einem Tag, mit einem Ergebnis je Intervall.
+Tage, Wochen und Monate beginnen um Mitternacht in der Zeitzone, in der die Formel berechnet wird,
+auch an den Tagen mit 23 oder 25 Stunden, siehe die Beispiele zu Zeitzonen. Standardmäßig enthält
+ein Intervall wie die Werte von Zeitreihen in den Metadaten-Konventionen die Werte von seinem
+Anfang bis vor sein Ende, und sein Ergebnis steht an seinem Anfang.
+* `resample(a, "30min", "mean")` : der Mittelwert von jeweils 30 Minuten an ihrem Anfang, z. B.
+  um 10:00 Uhr der Mittelwert der Werte von 10:00 Uhr bis vor 10:30 Uhr
+* `resample(a, "30min", "mean", at="center")` : dasselbe in der Mitte der 30 Minuten, z. B. um
+  10:15 Uhr
+* `resample(a, "1D", "sum")` : Tagessummen um Mitternacht zu Beginn des Tages
+* `resample(a, "1D", "sum", at="end")` : Tagessummen um Mitternacht am Ende des Tages
+* `resample(a, "1D", "max", at="center")` : der größte Wert jedes Tages um 12:00 Uhr des Tages,
+  wie `max_at_noon(a)`
+* `resample(a, "1M", "sum", at="center")` : Monatssummen am 16. des Monats um Mitternacht
+* `resample(a, "1h", "mean", interval_type="right_closed")` : Stundenmittel von Werten, die am
+  Ende ihrer Intervalle stehen, z. B. der 5-Minuten-Werte von 10:05 Uhr bis 11:00 Uhr für die
+  Stunde von 10:00 Uhr bis 11:00 Uhr, an ihrem Ende um 11:00 Uhr
+* `resample(a, "1D")` : Tageswerte, aggregiert wie die Metadaten von a angeben
+  (`default_aggregation_method`, z. B. SUM), sonst Tagesmittelwerte
+* `resample(a, "1h", "sum", whole_only=True)` : Stundensummen nur der Stunden, die der abgefragte
+  Zeitraum vollständig enthält, z. B. ohne die aktuelle Stunde
+* `resample(a, "1h", "sum", whole_only="start")` : Stundensummen ohne die unvollständige erste
+  Stunde des abgefragten Zeitraums, aber mit der aktuellen Stunde bis jetzt
+* `resample(a, "1D", "sum", data_frequency="5min", max_gap="15min")` : Tagessummen von
+  5-Minuten-Werten, in denen bis zu zwei fehlende Werte hintereinander gefüllt werden, nur für
+  die Tage ohne längere Lücken
+* `resample(a, "1D", "sum", at="center", interval_type="right_closed", data_frequency="5min", max_gap="15min")` :
+  dasselbe um 12:00 Uhr für 5-Minuten-Werte, die am Ende ihrer Intervalle stehen
+* `resample(a, "1D", "sum", data_frequency="5min", max_gap="15min", min_coverage=0.95)` :
+  dasselbe auch für die Tage mit längeren Lücken, wenn es für mindestens 95 Prozent des Tages
+  Werte gibt. Ihren Summen fehlen die Werte der längeren Lücken.
+* `resample(a, "1D", "sum", data_frequency="15min", max_gap="1h", fill=0)` : Tagessummen von
+  15-Minuten-Mengen wie Energie in kWh, wobei bis zu drei fehlende Werte hintereinander als 0
+  zählen und die Tage mit längeren Lücken weggelassen werden
+* `resample(a, "1D", "mean", data_frequency="5min", max_gap="30min", fill="ffill")` :
+  Tagesmittelwerte von 5-Minuten-Werten, wobei Lücken bis zu einer halben Stunde mit dem Wert
+  davor gefüllt werden
+* `resample(a, "1D", "mean", min_coverage=0.9)` : Tagesmittelwerte nur der Tage mit Werten für
+  mindestens 90 Prozent des Tages, nach der Datenfrequenz aus den Metadaten von a
+* `resample(a, "1D", "max", max_gap="1h")` : der größte Wert jedes Tages nur für die Tage, an
+  denen keine zwei benachbarten Werte mehr als eine Stunde auseinanderliegen, z. B. für
+  Zeitreihen ohne festen Takt
+* `resample(a, "1D", "integral", time_unit="1h")` : die Tagesenergie in kWh einer Leistung in
+  kW, also jeder Wert mal die Stunden, die er gilt, auch für Werte, die zu unregelmäßigen
+  Zeitpunkten aufgezeichnet wurden
+* `resample(a, "1h", "integral", time_unit="1s", interpolation="step")` : die Masse in mg jeder
+  Stunde aus einem Massenstrom in mg/s, dessen Werte jeweils bis zum nächsten gelten
+* `resample(a, "1D", "integral", time_unit="1h", max_gap="1h")` : die Tagesenergie nur für die
+  Tage, an denen keine zwei benachbarten Werte mehr als eine Stunde auseinanderliegen
+
+Die Werte in den Klammern nach a:
+* **Frequenz**: die Länge der Intervalle, wie in pandas geschrieben, z. B. "15min", "1h", "1D"
+  für Tage, "1W" für Wochen ab Montag, "1M" für Monate, "1Q" für Quartale oder "1Y" für Jahre.
+  Groß- und Kleinschreibung spielt eine Rolle.
+* **Methode**: wie die Werte eines Intervalls aggregiert werden: "mean" (Mittelwert), "sum"
+  (Summe), "min", "max", "median", "first" (erster Wert), "last" (letzter Wert), "count"
+  (Anzahl), "std" (Standardabweichung) oder eine andere Aggregation von pandas, "integral" für
+  das Integral über die Zeit, siehe unten, auch deutsch wie "mittelwert", "summe", "erster",
+  "letzter", "anzahl" oder "integrieren", ohne Rücksicht auf Groß- und Kleinschreibung, oder eine
+  Funktion wie `lambda werte: werte.max() - werte.min()`. Ohne
+  Angabe wie die Metadaten von a angeben (`default_aggregation_method`), sonst der Mittelwert.
+* **at**: wo die Ergebnisse stehen: am Anfang ("anfang" oder "links"), am Ende ("ende" oder
+  "rechts") oder in der Mitte ("mitte") der Intervalle, auch englisch "start", "end", "center",
+  "left", "right" oder "middle", ohne Rücksicht auf Groß- und Kleinschreibung. Die Mitte liegt
+  bei Intervallen fester Länge wie "30min" oder "1h" in der Hälfte des Intervalls, bei Tagen um
+  12:00 Uhr und bei Monaten am 16. um Mitternacht. Bei anderen Intervallen wie Wochen ist sie
+  nicht eindeutig und daher nicht möglich. Standardmäßig am Anfang, mit dem interval_type
+  "rechts_geschlossen" am Ende.
+* **interval_type**: zu welchem Intervall ein Wert an der Grenze zweier Intervalle gehört, z. B.
+  um genau 10:30 Uhr, wie bei den Intervalltypen der Metadaten-Konventionen: mit
+  "links_geschlossen" (dasselbe wie "rechts_offen", Standard) zum Intervall, das dort beginnt,
+  mit "rechts_geschlossen" (dasselbe wie "links_offen") zum Intervall, das dort endet, z. B. für
+  Werte, die am Ende ihrer Intervalle stehen (rechtsbündig) wie in der Komponente "Kumulierte
+  Tagessumme", mit "geschlossen" zu beiden und mit "offen" zu keinem. Auch englisch, z. B.
+  "left_closed", "right_open" oder "right_closed", ohne Rücksicht auf Groß- und Kleinschreibung
+  und mit Leerzeichen oder Bindestrichen statt Unterstrichen, und "rechtsbündig" für
+  "rechts_geschlossen".
+* **whole_only**: True lässt die Intervalle weg, die der abgefragte Zeitraum von a nicht vollständig
+  enthält, z. B. den ersten und den aktuellen Tag, wenn die letzten 7 Tage bis jetzt abgefragt
+  wurden. "start" lässt nur die an seinem Anfang weg, z. B. nur den ersten Tag, und "end" nur die an
+  seinem Ende, auch "left" und "right" oder deutsch "anfang", "links", "ende" und "rechts", ohne
+  Rücksicht auf Groß- und Kleinschreibung. Ohne abgefragten Zeitraum in den Metadaten von a, z. B.
+  bei manuellen Eingaben, bleiben alle Intervalle erhalten.
+* **data_frequency**, **max_gap**, **min_coverage** und **fill**: wie Lücken behandelt werden, siehe
+  unten.
+* **time_unit** und **interpolation**: für die Methode "integral", siehe unten.
+
+Intervalle ohne Werte haben keinen Wert, auch bei Summen. Nur "count" ergibt für sie 0. Das
+Ergebnis hat alle Intervalle vom Intervall mit dem ersten Wert von a bis zu dem mit seinem letzten
+Wert.
+
+Lücken, z. B. fehlende 5-Minuten-Werte, machen die Summen ihrer Intervalle unbemerkt zu klein und
+verändern auch andere Aggregationen. Standardmäßig aggregiert resample die Werte, die es gibt. Um
+kurze Lücken zu füllen und Intervalle mit längeren wegzulassen, schreiben Sie:
+* **max_gap**: die längste Zeit zwischen zwei benachbarten Werten, die keine Lücke ist, z. B.
+  "15min" für 5-Minuten-Werte, von denen bis zu zwei hintereinander fehlen dürfen. Kürzere Lücken
+  werden gefüllt, wenn die Datenfrequenz bekannt ist, siehe unten, standardmäßig mit Werten auf
+  einer Geraden in der Zeit zwischen den Werten davor und danach, siehe fill. Intervalle mit
+  längeren Lücken haben keinen Wert. Ohne max_gap ist die Datenfrequenz die längste Zeit zwischen
+  zwei Werten, sodass jeder fehlende Wert eine Lücke ist, die nicht gefüllt wird.
+* **min_coverage**: der Anteil der Zeit eines Intervalls, für den es Werte geben muss, sonst hat es
+  keinen Wert, z. B. 0.9 für 90 Prozent, standardmäßig 1, also die ganze Zeit. Die gefüllten Werte
+  zählen mit. Es zählt nur die Zeit innerhalb des abgefragten Zeitraums von a, siehe unten.
+* **data_frequency**: die Frequenz der Werte von a, z. B. "5min", geschrieben wie die Frequenz der
+  Intervalle. Ohne Angabe die Frequenz, die die Metadaten von a für periodische Werte angeben
+  (`data_frequency`, siehe die Metadaten-Konventionen). Mit einer Datenfrequenz steht jeder Wert
+  für einen Takt davon, vor seinem Zeitpunkt beim interval_type "rechts_geschlossen", sonst danach.
+  So ist min_coverage der Anteil der Werte, die ein Intervall haben sollte, z. B. 288
+  5-Minuten-Werte an einem Tag, 276 oder 300 an den Tagen mit 23 oder 25 Stunden.
+* **fill**: wie die Lücken bis max_gap gefüllt werden: "linear" (Standard) mit Werten auf einer
+  Geraden in der Zeit zwischen den Werten davor und danach, "ffill" mit dem Wert davor, "bfill"
+  mit dem Wert danach oder mit einer festen Zahl, z. B. fill=0 für Mengen, die nicht aufgezeichnet
+  werden, wenn sie 0 sind. Auch "interpolate", "forward" und "backward" oder deutsch
+  "interpolieren", "vorwärts" und "rückwärts", ohne Rücksicht auf Groß- und Kleinschreibung. fill
+  braucht max_gap und eine Datenfrequenz.
+
+Zeitreihen ohne festen Takt haben keine fehlenden Werte, die man füllen könnte, nur Zeit ohne Werte.
+Für sie wird max_gap gebraucht: Die Zeit zwischen zwei benachbarten Werten zählt als abgedeckt, wenn
+sie höchstens max_gap lang ist, ebenso die Zeit vom Anfang des Intervalls mit dem ersten Wert oder
+vom Beginn der Abfrage, wenn sie später beginnt, bis zu ihm und vom letzten Wert bis zum Ende seines
+Intervalls oder bis zum Ende der Abfrage, wenn sie vorher endet, z. B. bis jetzt für den laufenden
+Tag. So hat `resample(a, "1D", "max", max_gap="1h", min_coverage=0.9)` den größten Wert jedes Tages,
+an dem höchstens 10 Prozent der Zeit zwischen Werten liegen, die mehr als eine Stunde
+auseinanderliegen. Summen und Mittelwerte solcher Zeitreihen hängen allerdings davon ab, wie oft
+Werte aufgezeichnet wurden, ihre Integrale nicht. Mit max_gap oder min_coverage sind auch fehlende
+Werte (NaN) von a Lücken.
+
+Vor dem Beginn und nach dem Ende des abgefragten Zeitraums von a gibt es keine Werte, weil keine
+abgefragt wurden, und das ist keine Lücke. Daher zählt für min_coverage nur die Zeit darin, z. B.
+für den laufenden Tag die Zeit bis jetzt und für den ersten Tag der letzten 7 Tage bis jetzt die
+Zeit ab dem Beginn der Abfrage. whole_only lässt solche Tage weg. Mit einer Datenfrequenz zählt auch
+die Zeit vom Beginn der Abfrage bis zum ersten Wert und vom letzten Wert bis zum Ende der Abfrage
+als abgedeckt, wenn sie höchstens max_gap lang ist, z. B. wenn der vor jetzt fällige Wert noch nicht
+da ist. So hat
+`resample(a, "1D", "sum", at="center", interval_type="right_closed", whole_only="start", data_frequency="5min", max_gap="15min")`
+die Summe jedes Tages ohne längere Lücken um 12:00 Uhr, ohne den unvollständigen ersten Tag, aber
+mit dem laufenden Tag bis jetzt.
+
+Die Methode "integral" integriert a über die Zeit, berechnet also die Fläche unter seiner Kurve,
+z. B. die Energie in kWh jedes Tages aus einer Leistung in kW. Jeder Wert zählt mit der Zeit, die
+er gilt, sodass das Ergebnis nicht davon abhängt, wie oft Werte aufgezeichnet wurden. Dafür
+schreiben Sie:
+* **time_unit**: die Zeiteinheit der Werte, die das Integral braucht, z. B. "1h" für kWh aus kW,
+  "1s" für mg aus mg/s oder "1min" für Liter aus l/min, wie in pandas geschrieben. "1D" sind 24
+  Stunden.
+* **interpolation**: wie die Werte zwischen ihren Zeitpunkten gelten: "linear" auf einer Geraden
+  von einem Wert zum nächsten, z. B. für Messwerte zu Zeitpunkten, oder "step" mit jedem Wert bis
+  zum nächsten, z. B. für Werte, die bei Änderung aufgezeichnet werden. Beim interval_type
+  "rechts_geschlossen" gilt jeder Wert stattdessen seit dem Wert davor. Auch deutsch "stufe" oder
+  "treppe", ohne Rücksicht auf Groß- und Kleinschreibung. Standardmäßig "step", wenn die Metadaten
+  von a Werte angeben, die bei Änderung aufgezeichnet werden (`recording_mode` "on_change"), oder
+  periodische Werte, die ihre Intervalle aggregieren wie Mittelwerte
+  (`recording_aggregation_method`), sonst "linear".
+
+Die Zeit zwischen zwei Werten wird an den Grenzen der Intervalle geteilt, z. B. zählt ein Wert um
+23:50 Uhr, der bis zum nächsten um 00:10 Uhr gilt, für 10 Minuten an jedem der beiden Tage. Das
+Integral umfasst die Zeit vom ersten bis zum letzten Wert von a. Mit einer Datenfrequenz, angegeben
+oder aus den Metadaten periodischer Werte, auch ohne max_gap und min_coverage, steht jeder Wert wie
+oben für einen Takt davon, und zwei Werte gelten nur zwischen sich, wenn sie höchstens einen Takt
+auseinanderliegen. So ist das Tagesintegral von 15-Minuten-Werten in kW mit `time_unit="1h"` und
+`interpolation="step"` ein Viertel ihrer Tagessumme. Mit max_gap, angegeben oder wie oben aus den
+Metadaten, auch ohne min_coverage, z. B. dem Heartbeat von Werten, die bei Änderung aufgezeichnet
+werden, wird die Zeit zwischen Werten weggelassen, die mehr als max_gap auseinanderliegen, während
+der erste Wert zurück bis zum Anfang seines Intervalls oder der Abfrage und der letzte Wert bis zum
+Ende seines Intervalls oder der Abfrage gilt, wie bei der abgedeckten Zeit oben, wenn diese
+höchstens max_gap entfernt sind. So enthält das Integral des laufenden Tages einer Leistung, die bei
+Änderung mit einem Heartbeat von einer Stunde aufgezeichnet wird, die Zeit vom letzten Wert bis
+jetzt, außer der letzte Wert ist mehr als eine Stunde alt, es fehlen also Werte. min_coverage lässt
+Intervalle weg wie bei den anderen Methoden. Intervalle ohne jede Zeit mit Werten haben keinen Wert.
+
+Mehrere Zeitreihen werden mit einer Liste davon auf dieselbe Weise aggregiert, z. B. mit
+`resample([a, b, c, d], "1D", "sum")` zur Liste der Tagessummen von a, b, c und d, jede gemäß ihren
+eigenen Metadaten, z. B. ihrem abgefragten Zeitraum und ihrer Datenfrequenz. Weisen Sie sie in einer
+Zeile vor der Formel den Eingängen zu, rechnet die Formel mit ihnen statt mit den Werten der
+Eingänge. So berechnet das Folgende (a + b) * c / d mit den Tagessummen um 12:00 Uhr der Tage ohne
+Lücken über 15 Minuten, ohne den unvollständigen ersten Tag:
+
+```python
+a, b, c, d = resample([a, b, c, d], "1D", "sum", at="center", whole_only="start", max_gap="15min")
+(a + b) * c / d
+```
+
+Ohne die Methode wird jede Zeitreihe so aggregiert, wie ihre Metadaten angeben
+(`default_aggregation_method`), z. B. zu Summen von Energien und Mittelwerten von Temperaturen.
+`meta.a` bleiben die Metadaten des Eingangs a und `abcde` die Tabelle der Werte der Eingänge.
+
+### Kumulierte Tages- und Monatssummen
+Die folgenden Formeln berechnen, was die Komponenten "Kumulierte Tagessumme" und "Kumulierte
+Monatssumme" berechnen: laufende Summen, die jeden Tag um Mitternacht oder jeden Monat am 1. um
+Mitternacht wieder neu beginnen, in der Zeitzone, in der die Formel berechnet wird, auch an den
+Tagen mit 23 oder 25 Stunden, siehe die Beispiele zu Zeitzonen. Mit `closed="right"` und
+`interval_type="right_closed"` gehört der Wert um Mitternacht zum Tag, der dann endet, für Werte,
+die am Ende ihrer Intervalle stehen, z. B. 5-Minuten-Werte um 00:05 Uhr für die 5 Minuten von
+00:00 bis 00:05 Uhr (rechtsbuendig, der Standard der Komponenten). Ohne sie beginnt der Wert um
+Mitternacht den neuen Tag, für Werte, die am Anfang ihrer Intervalle stehen (rechtsbuendig False).
+* `a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()` : laufende Summe von a, die jeden Tag
+  um Mitternacht wieder neu beginnt, für Werte, die am Ende ihrer Intervalle stehen
+* `a.groupby(pd.Grouper(freq="D")).cumsum()` : dasselbe für Werte, die am Anfang ihrer Intervalle
+  stehen
+* `a.groupby(pd.Grouper(freq="MS", closed="right")).cumsum()` : laufende Summe von a, die jeden
+  Monat am 1. um Mitternacht wieder neu beginnt (`pd.Grouper(freq="MS")` für Werte, die am Anfang
+  ihrer Intervalle stehen)
+* `(a * 300).groupby(pd.Grouper(freq="D", closed="right")).cumsum() * 0.000001` : laufende
+  Tagessumme in kg aus den 5-Minuten-Werten eines Massenstroms in mg/s: Jeder Wert mal die 300
+  Sekunden seiner 5 Minuten ist seine Masse in mg (faktor_zeiteinheit der Komponenten), und die
+  Summen mal 0.000001 sind in kg (faktor_mengeneinheit).
+* `resample(a, "1h", "sum", interval_type="right_closed").fillna(0).groupby(pd.Grouper(freq="D", closed="right")).cumsum()` :
+  die Summe des Tages bis zu jeder vollen Stunde, z. B. um 10:00 Uhr die Summe von Mitternacht bis
+  10:00 Uhr, auch für Stunden ohne Werte (frequenz "1h" der Komponenten)
+* `resample(a, "1h", "sum").fillna(0).groupby(pd.Grouper(freq="D")).cumsum()` : dasselbe für
+  Werte, die am Anfang ihrer Intervalle stehen, z. B. um 10:00 Uhr die Summe des Tages bis
+  11:00 Uhr
+* `resample(a, "1D", "sum", interval_type="right_closed").fillna(0)` : die Summe jedes ganzen
+  Tages um Mitternacht an seinem Ende (frequenz "1D")
+* `resample(a.groupby(pd.Grouper(freq="D", closed="right")).cumsum(), "1D", "max", at="center", interval_type="right_closed")` :
+  die größte laufende Summe jedes Tages um 12:00 Uhr des Tages (nur_maximum_bei "mitte"), mit
+  `at="start"` oder `at="end"` um Mitternacht am Anfang oder am Ende des Tages ("links" oder
+  "rechts")
+* `max_at_noon(a.groupby(pd.Grouper(freq="D", closed="right")).cumsum(), interval_type="right_closed")` :
+  dasselbe um 12:00 Uhr (nur_maximum_bei "mitte"). Für das Ergebnis der Komponente "Kumulierte
+  Tagessumme" (rechtsbuendig) ist `max_at_noon(a, interval_type="right_closed")` ebenso die größte
+  laufende Summe jedes Tages, mit den Tagen in der Zeitzone, in der die Formel berechnet wird, da
+  das Ergebnis keine Metadaten hat. `max_at_noon(a)` würde seinen Wert um Mitternacht, der die Summe
+  des Tages ist, der dann endet, dem neuen Tag zurechnen.
+* `resample(a, "1D", "sum", at="center", interval_type="right_closed")` : die Summe jedes Tages um
+  12:00 Uhr des Tages, die seine größte laufende Summe ist, wenn a keine negativen Werte hat
+* `resample(a, "1M", "sum", at="center", interval_type="right_closed")` : die Summe jedes Monats
+  am 16. um Mitternacht, die seine größte laufende Summe ist, wenn a keine negativen Werte hat
+
+Beginnt der abgefragte Zeitraum mitten am Tag, z. B. bei den letzten 24 Stunden, sind die
+laufenden Summen seines ersten Tages zu klein, da die Werte dieses Tages vor dem Beginn fehlen. Wie
+die Komponenten lässt Folgendes diesen Tag weg, d. h. die Werte bis zur ersten Mitternacht ab dem
+Beginn des abgefragten Zeitraums:
+
+```python
+start = hdhelpers.metadata.get_queried_interval(a)[0]
+if start is not None:
+    first_day = pd.Timestamp(start).tz_convert(a.index.tz).ceil("D")
+    a = a[a.index > first_day]
+
+a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()
+```
+
+Der Wert genau um diese Mitternacht gehört zum Vortag und wird mit ihm weggelassen. Für Werte, die
+am Anfang ihrer Intervalle stehen, schreiben Sie `a.index >= first_day` und
+`pd.Grouper(freq="D")`. Für Monate ist `pd.offsets.MonthBegin().rollforward(first_day)` der erste
+1. um Mitternacht ab dem Beginn, der an die Stelle von `first_day` tritt, mit
+`pd.Grouper(freq="MS", closed="right")`. Ohne abgefragten Zeitraum in den Metadaten von a, z. B.
+bei manuellen Eingaben, werden alle Werte aufsummiert.
+
+Mit resample lässt `whole_only="start"` den unvollständigen ersten Tag oder Monat ebenso weg, z. B.
+`resample(a, "1D", "sum", at="center", interval_type="right_closed", whole_only="start")` für die
+Summe jedes Tages um 12:00 Uhr ab dem ersten vollständigen Tag, einschließlich des laufenden Tages.
 
 ### Fehlende Werte
 * `a.fillna(0)` : a mit 0 statt fehlender Werte
@@ -350,6 +627,10 @@ rechnen mit einzelnen Werten, z. B. `max(a.max(), b.max())`, nicht zu jedem Zeit
   dem kleinsten Wert von a an jedem Tag
 * `a / max(a.max(), b.max())` : a geteilt durch den größten Wert von a und b
 * `round(a, 2)` : a gerundet auf 2 Nachkommastellen, wie `a.round(2)`
+* `(s := a + b) / s.max()` : a + b geteilt durch seinen größten Wert, mit dem Namen s für a + b, den
+  `:=` (der Walross-Operator) zuweist
+* `a, b = resample([a, b], "1h", "mean"); a - b` : die Stundenmittelwerte von a minus die von b, mit
+  einer Zeile Python-Code vor der Formel in derselben Zeile, gefolgt von `;`
 
 Vor der Formel können Zeilen mit Python-Code Hilfsfunktionen und Variablen definieren, die die
 Formel in der letzten Zeile verwendet. Zum Beispiel berechnet Folgendes den größten Wert von a an
@@ -364,6 +645,11 @@ max_at_noon(a) * if_empty(b) / 1000
 
 Auch die Werte von b müssen um 12:00 Uhr sein, da Werte zu gleichen Zeitpunkten miteinander
 verrechnet werden.
+
+Die Zeilen mit Python-Code können auch mit der Formel in einer Zeile stehen, jede gefolgt von `;`,
+z. B. `factor = 2; a * factor`. Nach dem `:` von `def`, `if`, `for`, `while` oder `with` gehört aber
+der Rest der Zeile dazu, auch die Formel. Schreiben Sie in einer Zeile daher `lambda` statt `def`,
+z. B. `double = lambda x: x * 2; double(a) + double(b)`.
 
 ### Beispiele aus dem Alltag
 * `a * 1000` : Kubikmeter in Liter
@@ -380,7 +666,7 @@ verrechnet werden.
 * **Zeitpunkte**: Werte verschiedener Zeitreihen werden nur zu genau gleichen Zeitpunkten
   miteinander verrechnet. Gibt es einen Zeitpunkt in a, aber nicht in b, hat das Ergebnis von
   `a + b` dort keinen Wert. Haben Ihre Zeitreihen unterschiedliche Zeitpunkte, bringen Sie sie
-  zuerst auf gemeinsame Zeitpunkte, z. B. mit
+  zuerst auf gemeinsame Zeitpunkte, z. B. mit `a, b = resample([a, b], "15min", "mean"); a + b`, mit
   `a.resample("15min").mean() + b.resample("15min").mean()` oder mit der Komponente "Resample
   Datetime Index using Mean".
 * **Tage** beginnen um Mitternacht in der Zeitzone aus den Metadaten der Zeitreihen, sonst in der
@@ -411,18 +697,20 @@ die [pandas-Dokumentation von Series](https://pandas.pydata.org/docs/reference/s
 `arccos`, `arctan`, `arctan2`, `sinh`, `cosh`, `tanh`, `arcsinh`, `arccosh` und `arctanh`.
 Zusätzlich zu pandas eval können `pi`, `abcde`, `meta`, die Python-Bibliotheken pandas als `pd`,
 numpy als `np` und hdhelpers als `hdhelpers`, die Funktion `modify_timezone` von hdhelpers, siehe
-die [hdhelpers-Dokumentation](https://hetida.github.io/hdhelpers/) (auf Englisch), die Funktion
-`max_at_noon` und die eingebauten Funktionen von Python verwendet werden, und die Formel darf mit
-`=` beginnen.
+die [hdhelpers-Dokumentation](https://hetida.github.io/hdhelpers/) (auf Englisch), die Funktionen
+`max_at_noon` und `resample` und die eingebauten Funktionen von Python verwendet werden, und die
+Formel darf mit `=` beginnen.
 
 Die Teile der Formel, die pandas eval nicht berechnet, wie `x if bedingung else y`, `lambda`,
-Comprehensions, Dictionaries, Sets, f-Strings, `is` und `*` oder `**` in Aufrufen, werden mit
-Python berechnet, bevor pandas eval die Formel berechnet. Zeilen mit Python-Code vor der Formel
-werden zuerst ausgeführt. Sie können dieselben Namen wie die Formel verwenden, wobei die Funktionen
-wie `sqrt` die von numpy sind, und die Formel kann die Namen verwenden, die sie definieren. Fehler
-darin nennen die Zeile, gezählt ab der ersten Zeile des Eingangs formel. Eine Formel über mehrere
-Zeilen, z. B. aus einem Text mit Zeilenumbrüchen kopiert, wird als eine Zeile gelesen, wenn das
-möglich ist, und sonst als Zeilen mit Code vor der Formel in der letzten Zeile.
+Comprehensions, Dictionaries, Sets, f-Strings, `is`, `:=` und `*` oder `**` in Aufrufen, werden mit
+Python berechnet, bevor pandas eval die Formel berechnet. Daher kann ein Name, den `:=` zuweist,
+z. B. s in `(s := a + b) / s.max()`, nach der Zuweisung verwendet werden, aber nicht davor wie in
+`s.max() + (s := a + b)`. Zeilen mit Python-Code vor der Formel werden zuerst ausgeführt. Sie können
+dieselben Namen wie die Formel verwenden, wobei die Funktionen wie `sqrt` die von numpy sind, und
+die Formel kann die Namen verwenden, die sie definieren, auch mit `:=`, z. B. `(s := a + b)` wie
+`s = a + b`. Fehler darin nennen die Zeile, gezählt ab der ersten Zeile des Eingangs formel. Eine
+Formel über mehrere Zeilen, z. B. aus einem Text mit Zeilenumbrüchen kopiert, wird als eine Zeile
+gelesen, wenn das möglich ist, und sonst als Zeilen mit Code vor der Formel in der letzten Zeile.
 
 `meta.a.max` liest das Feld max der Metadaten von a, wie es die
 [Metadaten-Konventionen](https://hetida.github.io/hetida-designer/user_guide/attached_metadata/)
@@ -447,10 +735,69 @@ Zeitpunkte dieser Zeitreihen in diese Zeitzone umgerechnet, außer sie haben kei
 zeitzone_aus_metadaten ist False. Die Zeitpunkte des Ergebnisses werden in UTC umgerechnet, wenn
 sie eine Zeitzone haben, da z. B. generische REST-Adapter nur Zeitreihen in UTC annehmen.
 
-`max_at_noon(a)` ist `a.resample("1D").max()` um 12:00 Uhr statt um Mitternacht in der Zeitzone
-der Zeitpunkte von a, d. h. der, in der die Formel berechnet wird, oder ohne Zeitzone, wenn a
-keine hat. Tage ohne Werte von a dazwischen haben keinen Wert. Hat a gar keine Werte, z. B. eine
-leere manuelle Eingabe ohne Zeitpunkte, ist `max_at_noon(a)` a.
+`max_at_noon(a, ...)` ist `resample(a, "1D", "max", at="center", ...)` mit den Parametern
+interval_type, whole_only, data_frequency, max_gap, min_coverage und fill von resample, mit Namen
+angegeben, z. B. `max_at_noon(a, interval_type="right_closed", whole_only="start")`, siehe unten.
+Standardmäßig ist es `a.resample("1D").max()` um 12:00 Uhr statt um Mitternacht in der Zeitzone der
+Zeitpunkte von a, d. h. der, in der die Formel berechnet wird, oder ohne Zeitzone, wenn a keine hat.
+Tage ohne Werte von a dazwischen haben keinen Wert. Hat a gar keine Werte, z. B. eine leere manuelle
+Eingabe ohne Zeitpunkte, ist `max_at_noon(a)` a, und für eine Liste von Zeitreihen ist es die Liste
+ihrer Ergebnisse. `max_at_noon(a, exclude_today=True)` ist `max_at_noon(a)` ohne die Ergebnisse des
+aktuellen Tages, der um Mitternacht in derselben Zeitzone beginnt, oder in UTC, wenn a keine hat,
+und späterer Tage. Standardmäßig (`exclude_today=False`) wird der aktuelle Tag einbezogen.
+
+`resample(a, frequenz, methode, at, interval_type, whole_only, data_frequency=..., max_gap=...,
+min_coverage=..., fill=..., time_unit=..., interpolation=...)` aggregiert mit der pandas-Methode
+`a.resample(frequenz, closed="left")`, also in Intervallen, die ihren Anfang enthalten. Für die
+anderen Intervalltypen werden die Werte genau an den Grenzen der Intervalle in das Intervall
+verschoben, das dort endet ("rechts_geschlossen"), zusätzlich hineingelegt ("geschlossen") oder
+weggelassen ("offen"). Die Intervalle von einem Tag oder länger folgen dem Kalender der Zeitzone der
+Zeitpunkte von a, also der, in der die Formel berechnet wird, und kürzere beginnen um Mitternacht
+des ersten Tages. "1M", "1ME" und "1MS" sind Kalendermonate, da pandas "1M" nicht mehr annimmt, "1Q"
+und "1Y" ebenso Quartale und Jahre, und "1W" Wochen ab Montag ("1W-SUN" ab Sonntag). Die Mitte eines
+Intervalls fester Länge ist sein Anfang plus seine halbe Länge, die eines Tages 12:00 Uhr und die
+eines Monats der 16. um Mitternacht in Ortszeit, wie in den Komponenten "Kumulierte Tagessumme" und
+"Kumulierte Monatssumme". Mit whole_only bleibt ein Intervall erhalten, wenn der abgefragte Zeitraum
+der Datensatz-Metadaten von a (`ref_interval_start_timestamp`, `ref_interval_end_timestamp` und
+`ref_interval_type`) alle Zeitpunkte enthält, die zu ihm gehören, unter Beachtung, welche Grenzen
+beide enthalten. Mit "start" wird es nur weggelassen, wenn Zeitpunkte, die zu ihm gehören, vor dem
+abgefragten Zeitraum liegen, mit "end" nur, wenn sie danach liegen. Diskrete Datensätze
+(`ref_dataset_discrete`) haben keinen abgefragten Zeitraum. Hat a gar keine Werte, ist
+`resample(a, ...)` a.
+
+max_gap oder min_coverage schalten die Behandlung von Lücken ein, data_frequency nur zusammen mit
+einem davon oder für die Methode "integral". Die Datenfrequenz aus den Metadaten von a ist die
+`data_frequency` seiner Aufzeichnung, mit dem Rückfall auf die Metadaten des Datensatzes, wenn sein
+`recording_mode` "periodic" ist. Ist der Aufzeichnungsmodus "on_change", ist die Datenfrequenz die
+längste Zeit, nach der ein Wert auch ohne Änderung wieder aufgezeichnet wird (Heartbeat), und daher
+nur der Standard von max_gap, wie ohne Aufzeichnungsmodus. Bei "irregular" wird sie nicht verwendet.
+Die Methode "integral" verwendet die Datenfrequenz und max_gap aus den Metadaten auch ohne max_gap
+und min_coverage. Lücken werden ab dem Wert davor in Schritten der Datenfrequenz gefüllt, bei Tagen
+nach dem Kalender, solange der Wert danach mindestens einen halben Schritt entfernt ist, und nur,
+wenn sie mindestens anderthalb Schritte lang sind. Ein max_gap in Tagen folgt ebenfalls dem
+Kalender, z. B. sind "2D" über den Tag, an dem die Sommerzeit endet, 49 Stunden. Die gefüllten Werte
+liegen auf einer Geraden in der Zeit zwischen diesen beiden Werten oder sind mit fill der Wert davor
+(bei mehreren zum selben Zeitpunkt der letzte), der Wert danach (bei mehreren der erste) oder der
+feste Wert. Sie ersetzen fehlende Werte zu denselben Zeitpunkten. Der Anteil der Zeit eines
+Intervalls, für den es Werte gibt, wird in absoluter Zeit berechnet, z. B. von 23 Stunden für den
+Tag, an dem die Sommerzeit beginnt, aus den Zeitpunkten mit Werten nach dem Füllen. Es zählt nur die
+Zeit innerhalb des abgefragten Zeitraums der Datensatz-Metadaten von a
+(`ref_interval_start_timestamp` und `ref_interval_end_timestamp`), wenn er zwischen dem Anfang des
+ersten Intervalls und dem ersten Wert beginnt oder zwischen dem letzten Wert und dem Ende des
+letzten Intervalls endet, sonst ist er nicht der der Werte, z. B. nachdem sie verschoben wurden.
+Intervalle, von denen er keine Zeit enthält, z. B. nur ihr Ende, haben keinen Wert.
+
+Die Methode "integral" integriert eine Funktion der Zeit durch die Werte nach dem Füllen, die auf
+einer Geraden von einem Wert zum nächsten verläuft ("linear") oder den Wert davor beibehält, bei
+"rechts_geschlossen" den Wert danach ("step"), in absoluter Zeit geteilt durch die time_unit, eine
+pandas Timedelta. Die Funktion hat keinen Wert zwischen zwei benachbarten Werten, die mehr als einen
+Takt der Datenfrequenz auseinanderliegen, außer für den Takt des Wertes davor, bei
+"rechts_geschlossen" danach. Ohne Datenfrequenz hat sie keinen Wert zwischen Werten, die mehr als
+max_gap auseinanderliegen, aber bis zu max_gap vor dem ersten und nach dem letzten Wert bis zum
+Anfang des ersten und zum Ende des letzten Intervalls oder des abgefragten Zeitraums wie beim Anteil
+der Zeit oben. In diesen Zeiten gilt auch bei "linear" der Wert daneben. Ohne Datenfrequenz und
+max_gap verläuft die Funktion vom ersten bis zum letzten Wert. Werte zum selben Zeitpunkt sind ein
+Sprung der Funktion, und fehlende Werte (NaN) werden weggelassen.
 """
 
 import re
@@ -478,9 +825,18 @@ MESSAGES = {
         "Die letzte Zeile muss die Formel sein, z. B. a * 2, nach den Zeilen mit Python-Code, z. B."
         " Definitionen von Hilfsfunktionen."
     ),
+    "rest_of_line": (
+        "Nach dem : von def, if, for, while oder with gehört der Rest der Zeile dazu, auch die"
+        " Formel nach ;. Schreiben Sie die Formel in eine eigene Zeile oder lambda statt def, z. B."
+        " double = lambda x: x * 2; double(a) + double(b)."
+    ),
     "one_formula": (
         "Mehrere Zeilen berechnen etwas, aber nur die letzte Zeile ist die Formel. Die Zeilen davor"
         " können Hilfsfunktionen und Variablen definieren, z. B. faktor = 2."
+    ),
+    "walrus_order": (
+        "{name} wird in der Formel verwendet, bevor ({name} := ...) es zuweist. Schreiben Sie die"
+        " Zuweisung mit := vor die Verwendungen von {name}, z. B. (s := a + b) / s.max()."
     ),
     "power": "Potenzen werden mit ** statt ^ geschrieben, z. B. a**2 für a zum Quadrat.",
     "decimal_comma": "Dezimalzahlen werden mit Punkt statt Komma geschrieben: 1.5 statt 1,5.",
@@ -492,9 +848,9 @@ MESSAGES = {
     "unknown_name": (
         "{name} ist unbekannt. Die Formel kann die Eingänge a, b, c, d, e (kleingeschrieben), die"
         " Tabelle abcde aus allen, ihre Metadaten wie meta.a.max, Zahlen, die Zahl pi, die"
-        " Funktionen modify_timezone und max_at_noon, die eingebauten Funktionen von Python wie"
-        " len, die Python-Bibliotheken pandas als pd, numpy als np und hdhelpers und Namen"
-        " verwenden, die Zeilen mit Python-Code vor der Formel definieren."
+        " Funktionen modify_timezone, max_at_noon und resample, die eingebauten Funktionen von"
+        " Python wie len, die Python-Bibliotheken pandas als pd, numpy als np und hdhelpers und"
+        " Namen verwenden, die Zeilen mit Python-Code vor der Formel definieren."
     ),
     "metadata_input": (
         "Nach meta folgt der Eingang, dessen Metadaten die Formel verwendet, z. B. meta.a.max für"
@@ -544,6 +900,109 @@ MESSAGES = {
         "Die Formel berechnet keine Zeitreihe. Verwenden Sie mindestens einen der Eingänge a, b,"
         " c, d, e, z. B. a * 2. Einzelne Werte wie a.mean() können in einer Formel verwendet"
         " werden, z. B. a - a.mean()."
+    ),
+    "resample_series": (
+        "resample aggregiert eine Zeitreihe mit Zeitpunkten oder eine Liste davon, z. B."
+        ' resample(a, "1h", "mean") oder resample([a, b], "1h", "mean").'
+    ),
+    "resample_frequency": (
+        'resample kennt die Frequenz "{frequency}" nicht. Frequenzen sind größer als 0 und werden'
+        ' wie in pandas geschrieben, z. B. "15min" für 15 Minuten, "1h" für eine Stunde, "1D" für'
+        ' einen Tag, "1W" für eine Woche ab Montag oder "1M" für einen Monat. Groß- und'
+        " Kleinschreibung spielt eine Rolle."
+    ),
+    "resample_method": (
+        '"{method}" ist keine Methode von resample. Schreiben Sie z. B. "mean" oder "mittelwert",'
+        ' "sum" oder "summe", "min", "max", "median", "first" oder "erster", "last" oder'
+        ' "letzter", "count" oder "anzahl" oder "integral".'
+    ),
+    "resample_at": (
+        'resample kennt at="{at}" nicht. Schreiben Sie at="anfang", at="ende" oder at="mitte"'
+        " für die Zeitpunkte der Ergebnisse am Anfang, am Ende oder in der Mitte der Intervalle."
+    ),
+    "resample_center": (
+        'resample setzt die Ergebnisse in die Mitte der Intervalle (at="mitte") bei Intervallen'
+        ' fester Länge wie "30min" oder "1h", bei Tagen ("1D") um 12:00 Uhr und bei Monaten ("1M")'
+        ' am 16. um Mitternacht, aber nicht bei der Frequenz "{frequency}", deren Mitte nicht'
+        " eindeutig ist."
+    ),
+    "resample_interval_type": (
+        'resample kennt interval_type="{interval_type}" nicht. Schreiben Sie "links_geschlossen"'
+        ' (dasselbe wie "rechts_offen") für Intervalle mit ihrem Anfang, "rechts_geschlossen"'
+        ' (dasselbe wie "links_offen") für Intervalle mit ihrem Ende, "geschlossen" für beides'
+        ' oder "offen" für keines.'
+    ),
+    "resample_data_frequency": (
+        'resample kennt data_frequency="{data_frequency}" nicht. Die Datenfrequenz ist die Zeit'
+        ' zwischen den Werten der Zeitreihe, geschrieben wie in pandas, z. B. "5min" für 5'
+        ' Minuten, "1h" für eine Stunde oder "1D" für einen Tag. Groß- und Kleinschreibung spielt'
+        " eine Rolle."
+    ),
+    "resample_max_gap": (
+        'resample kennt max_gap="{max_gap}" nicht. Die längste Lücke ist eine Dauer größer als 0,'
+        ' geschrieben wie in pandas, z. B. "15min" für 15 Minuten, "1h" für eine Stunde oder "1D"'
+        " für einen Tag, aber nicht in Monaten oder Jahren, deren Länge sich ändert. Groß- und"
+        " Kleinschreibung spielt eine Rolle."
+    ),
+    "resample_min_coverage": (
+        "min_coverage={min_coverage} ist kein Anteil. Schreiben Sie eine Zahl von 0 bis 1, z. B."
+        " min_coverage=0.9 für Werte für 90 Prozent der Zeit jedes Intervalls."
+    ),
+    "resample_needs_max_gap": (
+        'resample braucht max_gap, z. B. max_gap="15min", um zu wissen, welche Zeit zwischen zwei'
+        " Werten eine Lücke ist, da die Metadaten der Zeitreihe ihre Datenfrequenz nicht angeben."
+        " Für Zeitreihen mit festem Takt kann stattdessen data_frequency angegeben werden, z. B."
+        ' data_frequency="5min".'
+    ),
+    "resample_data_frequency_alone": (
+        "resample verwendet data_frequency für Lücken, zusammen mit max_gap oder min_coverage,"
+        ' z. B. resample(a, "1D", "sum", data_frequency="5min", max_gap="15min"), um bis zu zwei'
+        " fehlende 5-Minuten-Werte hintereinander zu füllen und die Tage mit längeren Lücken"
+        ' wegzulassen, und für die Methode "integral".'
+    ),
+    "resample_fill": (
+        'resample kennt fill="{fill}" nicht. Schreiben Sie fill="linear" für Werte auf einer'
+        ' Geraden zwischen den Werten vor und nach einer Lücke (Standard), fill="ffill" für den'
+        ' Wert davor, fill="bfill" für den Wert danach oder eine Zahl wie fill=0.'
+    ),
+    "resample_whole_only": (
+        "resample kennt whole_only={whole_only} nicht. Schreiben Sie whole_only=True, um die"
+        " Intervalle wegzulassen, die der abgefragte Zeitraum nicht vollständig enthält, oder"
+        ' "start" oder "end", um nur die an seinem Anfang oder seinem Ende wegzulassen, z. B.'
+        ' whole_only="start" für Tagessummen ohne den unvollständigen ersten Tag, aber mit dem'
+        " laufenden Tag bis jetzt."
+    ),
+    "resample_fill_needs_max_gap": (
+        "resample füllt Lücken bis max_gap, z. B."
+        ' resample(a, "1D", "sum", data_frequency="5min", max_gap="15min", fill=0), um bis zu zwei'
+        " fehlende 5-Minuten-Werte hintereinander als 0 zu zählen. Ohne max_gap ist jeder fehlende"
+        " Wert eine Lücke, die nicht gefüllt wird."
+    ),
+    "resample_fill_needs_data_frequency": (
+        "resample füllt fehlende Werte in Schritten der Datenfrequenz, die die Metadaten der"
+        " Zeitreihe für periodische Werte nicht angeben. Geben Sie sie für Zeitreihen mit festem"
+        ' Takt an, z. B. data_frequency="5min". Zeitreihen ohne festen Takt haben keine fehlenden'
+        " Werte, die man füllen könnte."
+    ),
+    "resample_needs_time_unit": (
+        'Die Methode "integral" von resample braucht die Zeiteinheit der Werte, z. B.'
+        ' time_unit="1h" für die Energie in kWh aus einer Leistung in kW oder time_unit="1s" für'
+        " die Masse in mg aus einem Massenstrom in mg/s."
+    ),
+    "resample_time_unit": (
+        'resample kennt time_unit="{time_unit}" nicht. Die Zeiteinheit ist eine Dauer größer als'
+        ' 0, wie in pandas geschrieben, z. B. "1h" für eine Stunde, "1min" für eine Minute oder'
+        ' "1s" für eine Sekunde, aber nicht in Monaten oder Jahren, deren Länge schwankt.'
+    ),
+    "resample_interpolation": (
+        'resample kennt interpolation="{interpolation}" nicht. Schreiben Sie "linear" für Werte'
+        ' auf einer Geraden zwischen ihren Zeitpunkten oder "step" (Stufe) dafür, dass jeder Wert'
+        " bis zum nächsten gilt."
+    ),
+    "resample_only_integral": (
+        '{name} gilt nur für die Methode "integral" von resample, z. B.'
+        ' resample(a, "1D", "integral", time_unit="1h") für die Tagesenergie in kWh aus einer'
+        " Leistung in kW."
     ),
     "failed": "Die Formel konnte nicht berechnet werden: {error}",
     "failed_in_line": "Die Formel konnte wegen Zeile {line} nicht berechnet werden: {error}",
@@ -809,6 +1268,9 @@ def test_all_inputs_are_used():
         ("quadrat(a)", "formel", "Verfügbare Funktionen: sqrt,"),
         ("MEDIAN(a, b)", "formel", "abcde.median(axis=1)"),
         ("IF(c > 0, a, b)", "formel", "a.where(c > 0, b)"),
+        ("UND(a > 0, b > 0)", "formel", "(a > 0) & (b > 0)"),
+        ("ODER(a > 0, b > 0)", "formel", "(a > 0) | (b > 0)"),
+        ("NICHT(a > 0)", "formel", "~(a > 0)"),
         ("log(a, 2)", "formel", "log(a) / log(2)"),
         ("sqrt(1,5)", "formel", "1.5"),
         ("arctan2(a)", "formel", "zwei Werte"),
@@ -825,7 +1287,79 @@ def test_all_inputs_are_used():
             "formel",
             "die eingebauten Funktionen von Python wie len, die Python-Bibliotheken",
         ),
-        ("quadrat(a)", "formel", ", arctan2, modify_timezone, max_at_noon, die eingebauten"),
+        (
+            "quadrat(a)",
+            "formel",
+            ", arctan2, modify_timezone, max_at_noon, resample, die eingebauten",
+        ),
+        ('resample(a, "1x", "sum")', "formel", 'resample kennt die Frequenz "1x" nicht.'),
+        ('resample(a, "1h", "summen")', "formel", '"summen" ist keine Methode von resample.'),
+        ('resample(a, "1h", "sum", at="mittags")', "formel", 'resample kennt at="mittags" nicht.'),
+        ('resample(a, "1W", "sum", at="Mitte")', "formel", "deren Mitte nicht eindeutig ist"),
+        (
+            'resample(a, "1h", "sum", interval_type="halboffen")',
+            "formel",
+            'resample kennt interval_type="halboffen" nicht.',
+        ),
+        ('resample(abcde, "1h")', "formel", "resample aggregiert eine Zeitreihe mit Zeitpunkten"),
+        ('resample([a, 2], "1h")', "formel", "oder eine Liste davon, z. B. resample(a, "),
+        (
+            'resample(a, "1D", "sum", data_frequency="5min")',
+            "formel",
+            "resample verwendet data_frequency für Lücken, zusammen mit max_gap oder min_coverage",
+        ),
+        (
+            'resample(a, "1D", "sum", min_coverage=0.9)',
+            "formel",
+            'resample braucht max_gap, z. B. max_gap="15min", um zu wissen',
+        ),
+        (
+            'resample(a, "1D", "sum", max_gap="1h", min_coverage=90)',
+            "formel",
+            "min_coverage=90 ist kein Anteil.",
+        ),
+        ('resample(a, "1D", "sum", max_gap="1M")', "formel", 'resample kennt max_gap="1M" nicht.'),
+        (
+            'resample(a, "1D", "sum", data_frequency="5 Minuten", max_gap="1h")',
+            "formel",
+            'resample kennt data_frequency="5 Minuten" nicht.',
+        ),
+        (
+            'resample(a, "1D", "integrieren")',
+            "formel",
+            'Die Methode "integral" von resample braucht die Zeiteinheit der Werte',
+        ),
+        (
+            'resample(a, "1D", "integral", time_unit="1M")',
+            "formel",
+            'resample kennt time_unit="1M" nicht.',
+        ),
+        (
+            'resample(a, "1D", "integral", time_unit="1h", interpolation="Spline")',
+            "formel",
+            'resample kennt interpolation="Spline" nicht.',
+        ),
+        (
+            'resample(a, "1D", "summe", interpolation="Stufe")',
+            "formel",
+            'interpolation gilt nur für die Methode "integral" von resample',
+        ),
+        (
+            'resample(a, "1D", "summe", data_frequency="15min", max_gap="1h", fill="null")',
+            "formel",
+            'resample kennt fill="null" nicht.',
+        ),
+        ('resample(a, "1D", "summe", fill=0)', "formel", "resample füllt Lücken bis max_gap"),
+        (
+            'resample(a, "1D", "summe", whole_only="beide")',
+            "formel",
+            "resample kennt whole_only=beide nicht.",
+        ),
+        (
+            'resample(a, "1D", "summe", max_gap="1h", fill=0)',
+            "formel",
+            "resample füllt fehlende Werte in Schritten der Datenfrequenz",
+        ),
         (
             "def verdoppelt(x):\n    return 2 * x\n",
             "formel",
@@ -840,6 +1374,16 @@ def test_all_inputs_are_used():
         ("def f(x):\n    return x * c\n\nf(a)", "c", "mit dem Eingang c ist keine Zeitreihe"),
         ("sum(a, b)", "formel", "addiert b zur Summe aller Werte von a"),
         ("a * 2\nb * 3", "formel", "nur die letzte Zeile ist die Formel"),
+        (
+            "def double(x): return x * 2; double(a)",
+            "formel",
+            "Nach dem : von def, if, for, while oder with gehört der Rest der Zeile dazu",
+        ),
+        (
+            "s.max() + (s := a)",
+            "formel",
+            "s wird in der Formel verwendet, bevor (s := ...) es zuweist.",
+        ),
         ("max(a, b)", "formel", "Schreiben Sie stattdessen z. B. abcde.max(axis=1)."),
         ("pd(a)", "formel", "Die Funktion pd gibt es hier nicht."),
     ],
