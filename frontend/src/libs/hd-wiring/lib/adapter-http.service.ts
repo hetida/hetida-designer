@@ -22,7 +22,8 @@ export type InputFilters = WiringDateRangeFilter & FreeTextFilters;
 
 export interface InputWiring {
   workflow_input_name: string;
-  adapter_id: string;
+  adapter_id?: string;
+  uri?: string;
   ref_id?: string;
   ref_id_type?: NodeSourceType;
   ref_key?: string;
@@ -33,7 +34,8 @@ export interface InputWiring {
 
 export interface OutputWiring {
   workflow_output_name: string;
-  adapter_id: string;
+  adapter_id?: string;
+  uri?: string;
   ref_id?: string;
   ref_id_type?: NodeSourceType;
   ref_key?: string;
@@ -107,6 +109,7 @@ export const adapterTypeIoTypeMap = {
 
 export interface Adapter {
   id: string;
+  internalUrl?: string;
   name: string;
   url: string;
 }
