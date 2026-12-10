@@ -25,7 +25,7 @@ Some Notes:
   
   ![connection_handles](./../../assets/first_workflow/connection_handles.png)
 
-* Connections must respect types of inputs / outputs (indicated by color). However, some inputs /outputs have type "Any" which means that everything can go out/into them.
+* Connections must respect types of inputs / outputs (indicated by color). However, some inputs /outputs have type "Any" which means that everything can go out/into them. Furthermore, STRING outputs can be connected to [ENUM](../data_types/enum.md) inputs.
 
 * You can also drag workflows from the Workflow sidebar as operators into a workflow, i.e. workflows can be nested. For example, consider a workflow containing a common data preparation pipeline that you want to use in several modeling workflows.
 

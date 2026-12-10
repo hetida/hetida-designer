@@ -163,13 +163,13 @@ Furthermore the response can contain detailed error information including traceb
 
 ### Only "direct_provisiong" for both inputs and outputs
 
-This is the payload for running the Example workflow "Volatility Detection Example" with the default wiring (everything "manual input" respectively "Only Output")
+This is the payload for running the Example workflow "Volatility Detection Example" (1.0.2) with the default wiring (everything "manual input" respectively "Only Output")
 
 #### Payload
 
 ```json
 {
-    "id": "79ce1eb1-3ef8-4c74-9114-c856fd88dc89",
+    "id": "e2f172d7-f3ce-4760-8215-737134acbb15",
     "wiring": {
         "input_wirings": [
             {

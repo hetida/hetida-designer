@@ -38,14 +38,11 @@ When executing via API, the value is provided as string, e.g. `"filters": {"valu
 
 An ENUM input of an operator can be made an input of the workflow. This workflow input is an ENUM input as well, with the allowed values of the operator input. The allowed values are always taken from the operator input, i.e. ultimately from the transformation revision of the operator. They are passed on in the same way if the workflow is used as operator in another workflow.
 
-If an operator is upgraded to a revision with other allowed values, the allowed values of the workflow input change accordingly. Default values, fixed values and manual inputs of the test wiring which are no longer allowed values are then replaced by the default value of the new revision or removed.
+If an operator is upgraded to a revision with other allowed values, the allowed values of the workflow input change accordingly. Default values which are no longer allowed values are replaced by the default value of the new revision. Fixed values and manual inputs of the test wiring which are no longer allowed values are removed, so these inputs have to be set again.
 
 The same applies if an input of type STRING becomes an ENUM input in the new revision, e.g. when a component which offered the choice of a method as free text gets a new revision with an ENUM input: The input keeps its links, fixed value and test wiring, and a workflow input for it becomes an ENUM input with the allowed values of the new revision. Conversely, an ENUM input which becomes a STRING input keeps them as well, and a workflow input for it becomes a STRING input.
 
-In addition to other ENUM inputs and ANY outputs, STRING outputs of other operators can be linked to ENUM inputs:
-
-- STRING output → ENUM input: allowed. Whether the value is one of the allowed values is checked when the workflow is executed.
-- ENUM input of a workflow → ENUM input of an operator: the usual case described above.
+Since there are no ENUM outputs, links into ENUM inputs of operators start at STRING or ANY outputs of other operators. Whether the value is one of the allowed values is checked when the workflow is executed.
 
 There are no sources of type ENUM in adapters. ENUM inputs can be wired to STRING sources (e.g. metadata of type `metadata(str)`), whose values are checked during execution as well.
 
@@ -53,7 +50,7 @@ If a component with ENUM inputs is used as source or sink via the [component ada
 
 ## Checking values during execution
 
-All values for ENUM inputs are checked during execution before the component code is run: manual inputs, values loaded from adapters, default values, fixed values and values from STRING or ANY outputs of other operators. A value which is not one of the allowed values makes the execution fail with an error naming the allowed values, e.g.
+All values for ENUM inputs are checked during execution before the component code is run: manual inputs, values loaded from adapters, fixed values and values from STRING or ANY outputs of other operators. Default values are allowed values anyway, since only those can be saved. A value which is not one of the allowed values makes the execution fail with an error naming the allowed values, e.g.
 
 ```
 'median' is not one of the allowed values: 'sum', 'mean', 'max'

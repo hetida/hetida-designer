@@ -65,7 +65,7 @@ A source component revision must
 - have exactly one output. This output's type determines the type of the source.
 - have inputs `timestampTo` and `timestampFrom` if its type is of one of the types requiring these filters (e.g. MULTITSFRAME, SINGLETSFRAME, SERIES)
 
-It can have additional inputs which are then handled as free text filters. Optional inputs are allowed and lead to default values for filters. Furthermore entering the string `null` for free text filters from such optional inputs will lead to a `None` value when the source component is executed. For inputs of data type [ENUM](../../../user_guide/data_types/enum.md), the filter offers their allowed values for selection, and `null` first for optional inputs.
+It can have additional inputs which are then handled as free text filters. Optional inputs are allowed and lead to default values for filters. Furthermore entering the string `null` for free text filters from such optional inputs will lead to a `None` value when the source component is executed. The filters of inputs of data type [ENUM](../../../user_guide/data_types/enum.md) offer their allowed values for selection, with `null` first for optional inputs.
 
 ### Source component example
 
@@ -203,7 +203,7 @@ A sink component revision must
 - have no output.
 - have an input named `data`. This input's type determines the type of the sink. Output data is send to this input when the component is used as a sink.
 
-It can have additional inputs which are then handled as free text filters. Optional inputs are allowed and lead to default values for filters. Furthermore entering the string `null` for free text filters from such optional inputs will lead to a `None` value when the source component is executed. For inputs of data type [ENUM](../../../user_guide/data_types/enum.md), the filter offers their allowed values for selection, and `null` first for optional inputs.
+It can have additional inputs which are then handled as free text filters. Optional inputs are allowed and lead to default values for filters. Furthermore entering the string `null` for free text filters from such optional inputs will lead to a `None` value when the source component is executed. The filters of inputs of data type [ENUM](../../../user_guide/data_types/enum.md) offer their allowed values for selection, with `null` first for optional inputs.
 
 ### Example sink component
 
