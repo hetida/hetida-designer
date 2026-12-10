@@ -70,6 +70,13 @@ Schreiben Sie Formeln wie in Excel oder auf einem Taschenrechner:
   Intervallen wie 30 Minuten oder Monaten, auch Integrale über die Zeit wie die Tagesenergie
   einer Leistung, mit den Ergebnissen am Anfang, am Ende oder in der Mitte der Intervalle, siehe
   die Beispiele zum Resampling unten.
+* `daily_sum(a)` für die Tagessummen von a, also `resample(a, "1D", "sum")`, und die anderen
+  Kurzformen von resample, benannt nach dem Zeitraum und der Methode, z. B. `hourly_mean(a)` für
+  Stundenmittelwerte oder `monthly_max(a)` für Monatsmaxima, `daily_cumsum(a)` für die laufende
+  Summe von a, die jeden Tag um Mitternacht wieder neu beginnt, und
+  `daily_cumintegral(a, time_unit="1h")` für ihr laufendes Integral, z. B. die bisherige Energie des
+  Tages aus einer Leistung, siehe die Beispiele zu Tages-, Monats- und anderen Werten und zu
+  kumulierten Tages- und Monatssummen unten.
 * `pd`, `np` und `hdhelpers` für die Python-Bibliotheken pandas, numpy und hdhelpers, z. B.
   `pd.Grouper(freq="D")`, `np.sign(a)` oder `hdhelpers.metadata.get_series_info(a, "max")`.
 * Text in Anführungszeichen, z. B. Zeitdauern wie `"1h"` für eine Stunde in
@@ -271,8 +278,10 @@ Tagessumme des 28. März deutscher Zeit um 23:00 Uhr UTC am 27. März.
 `modify_timezone(a, "Europe/Berlin")` rechnet die Zeitpunkte von a in deutsche Zeit um, z. B. für
 Zeitreihen ohne Metadaten. Zeitpunkte ohne Zeitzone werden dann als deutsche Zeit genommen. Andere
 Zeitzonen werden wie `"Europe/London"` oder `"UTC"` geschrieben.
-* `a.groupby(pd.Grouper(freq="D")).cumsum()` : laufende Summe von a, die jeden Tag um Mitternacht
-  wieder neu beginnt
+* `daily_cumsum(a)` : laufende Summe von a, die jeden Tag um Mitternacht wieder neu beginnt, siehe
+  die kumulierten Tagessummen unten
+* `a.groupby(pd.Grouper(freq="D")).cummax()` : der bisher größte Wert von a, der jeden Tag um
+  Mitternacht wieder neu beginnt
 * `a.where(a.index.hour < 6)` : a nur von Mitternacht bis 6:00 Uhr
 * `a.where(a.index.day_of_week < 5)` : a nur von Montag bis Freitag
 * `max_at_noon(a)` : der größte Wert von a an jedem Tag um 12:00 Uhr des Tages, auch an den Tagen,
@@ -290,13 +299,68 @@ Zeitzonen werden wie `"Europe/London"` oder `"UTC"` geschrieben.
   deutscher Zeit, auch wenn die Metadaten von a keine oder eine andere Zeitzone angeben
 * `modify_timezone(a, "UTC").resample("1D").sum()` : Tagessummen für die Tage in UTC
 
+### Tages-, Monats- und andere Werte
+Kurzformen von resample, siehe unten, berechnen einen Wert je Stunde, Tag, Woche, Monat oder Jahr,
+z. B. `daily_sum(a)` für die Tagessummen von a, also `resample(a, "1D", "sum")`. Ihre Namen sind der
+Zeitraum, `hourly` (stündlich), `daily` (täglich), `weekly` (wöchentlich), `monthly` (monatlich)
+oder `yearly` (jährlich), gefolgt von der Methode, `_sum` (Summe), `_mean` (Mittelwert), `_min`,
+`_max` oder `_integral`. Tage, Wochen (ab Montag), Monate und Jahre beginnen um Mitternacht in der
+Zeitzone, in der die Formel berechnet wird, auch an den Tagen mit 23 oder 25 Stunden, siehe die
+Beispiele zu Zeitzonen. Wie bei resample enthält ein Tag standardmäßig die Werte von Mitternacht
+bis vor der nächsten Mitternacht, und sein Ergebnis steht um Mitternacht an seinem Anfang.
+* `daily_sum(a)` : Tagessummen von a, um Mitternacht zu Beginn des Tages
+* `daily_mean(a)` : Tagesmittelwerte von a
+* `daily_max(a)` : der größte Wert jedes Tages (ebenso `daily_min(a)` für den kleinsten)
+* `daily_max(a) - daily_min(a)` : die Differenz zwischen dem größten und dem kleinsten Wert jedes
+  Tages
+* `daily_max(a, at="center")` : der größte Wert jedes Tages um 12:00 Uhr des Tages, wie
+  `max_at_noon(a)`
+* `daily_sum(a, interval_type="right_closed")` : Tagessummen von Werten, die am Ende ihrer
+  Intervalle stehen, z. B. der 5-Minuten-Werte von 00:05 Uhr bis Mitternacht am Ende des Tages, um
+  diese Mitternacht
+* `hourly_mean(a)` : Stundenmittelwerte von a, am Anfang der Stunde
+* `weekly_sum(a)` : Wochensummen von Montag bis Sonntag, um Mitternacht zu Beginn des Montags
+* `monthly_sum(a)` : Monatssummen, um Mitternacht am 1. des Monats
+* `monthly_mean(a, at="center")` : Monatsmittelwerte am 16. des Monats um Mitternacht
+* `yearly_sum(a)` : Jahressummen, um Mitternacht am 1. Januar
+* `daily_integral(a, time_unit="1h")` : die Tagesenergie in kWh einer Leistung in kW, siehe die
+  Methode "integral" von resample unten
+* `daily_integral(a, time_unit="1s")` : die Tagesmasse in mg eines Massenstroms in mg/s, also jeder
+  Wert mal die Sekunden, die er gilt, z. B. für 5-Minuten-Mittelwerte ihre Tagessumme mal 300,
+  siehe unten
+* `daily_sum(a, data_frequency="5min", max_gap="15min")` : Tagessummen von 5-Minuten-Werten, in
+  denen bis zu zwei fehlende Werte hintereinander gefüllt werden, nur für die Tage ohne längere
+  Lücken, siehe die Lücken bei resample unten
+* `daily_sum(a) - daily_sum(b)` : die Differenz zwischen den Tagessummen von a und b
+
+Die Kurzformen nehmen die anderen Parameter von resample, mit Namen angegeben: at, interval_type,
+whole_only, data_frequency, max_gap, min_coverage und fill, und time_unit und interpolation für die
+Methode "integral", siehe die Beispiele zum Resampling unten. Wie resample nehmen sie auch eine
+Liste von Zeitreihen, z. B. `a, b = daily_sum([a, b]); a - b`, und Intervalle ohne Werte haben
+keinen Wert.
+
+Die Menge einer Rate über die Zeit, z. B. die Masse eines Massenstroms in mg/s oder das Volumen
+eines Durchflusses in m³/h, ist ihr Integral, nicht die Summe ihrer Werte. Ist die Einheit in den
+Metadaten von a eine Rate, endet also auf /s, /min, /h oder /d wie mg/s, l/min oder m³/h, ist das
+Integral auch ohne time_unit in ihrer Zeiteinheit, z. B. `daily_integral(a)` für die Tagesmasse in
+mg eines Massenstroms in mg/s und `daily_cumintegral(a)` für die bisherige Masse des Tages, siehe
+die laufenden Integrale unten. Die Integrale haben die Metadaten von a in ihrer Einheit, z. B. mg.
+Für Werte, die jeweils für einen Takt ihrer Datenfrequenz gelten, z. B. 5-Minuten-Mittelwerte, ist das Integral ihre Summe mal die
+Länge des Takts in der Zeiteinheit, z. B. ist `daily_integral(a)` für 5-Minuten-Mittelwerte in mg/s
+`daily_sum(a) * 300`, auch mit Lücken, die in beiden als 0 zählen. Die Metadaten von a geben solche
+Werte an (`recording_aggregation_method`), sonst schreiben Sie
+`daily_integral(a, time_unit="1s", interpolation="step", data_frequency="5min")`, siehe die
+Methode "integral" von resample unten. Anders als eine Summe mal einem Faktor stimmt das Integral
+auch für Werte, die bei Änderung oder zu unregelmäßigen Zeitpunkten aufgezeichnet werden.
+
 ### Resampling
 `resample(a, frequenz, methode)` aggregiert die Werte von a in Intervallen der Frequenz, z. B.
 5-Minuten-Werte in Intervallen von 30 Minuten oder einem Tag, mit einem Ergebnis je Intervall.
 Tage, Wochen und Monate beginnen um Mitternacht in der Zeitzone, in der die Formel berechnet wird,
 auch an den Tagen mit 23 oder 25 Stunden, siehe die Beispiele zu Zeitzonen. Standardmäßig enthält
 ein Intervall wie die Werte von Zeitreihen in den Metadaten-Konventionen die Werte von seinem
-Anfang bis vor sein Ende, und sein Ergebnis steht an seinem Anfang.
+Anfang bis vor sein Ende, und sein Ergebnis steht an seinem Anfang. Für Stunden, Tage, Wochen,
+Monate und Jahre sind die Kurzformen wie `daily_sum(a)` oben leichter zu lesen.
 * `resample(a, "30min", "mean")` : der Mittelwert von jeweils 30 Minuten an ihrem Anfang, z. B.
   um 10:00 Uhr der Mittelwert der Werte von 10:00 Uhr bis vor 10:30 Uhr
 * `resample(a, "30min", "mean", at="center")` : dasselbe in der Mitte der 30 Minuten, z. B. um
@@ -436,7 +500,8 @@ er gilt, sodass das Ergebnis nicht davon abhängt, wie oft Werte aufgezeichnet w
 schreiben Sie:
 * **time_unit**: die Zeiteinheit der Werte, die das Integral braucht, z. B. "1h" für kWh aus kW,
   "1s" für mg aus mg/s oder "1min" für Liter aus l/min, wie in pandas geschrieben. "1D" sind 24
-  Stunden.
+  Stunden. Ohne sie die Zeiteinheit einer Rate in der Einheit der Metadaten von a, also einer
+  Einheit, die auf /s, /min, /h oder /d endet, z. B. "1s" für mg/s oder "1h" für m³/h.
 * **interpolation**: wie die Werte zwischen ihren Zeitpunkten gelten: "linear" auf einer Geraden
   von einem Wert zum nächsten, z. B. für Messwerte zu Zeitpunkten, oder "step" mit jedem Wert bis
   zum nächsten, z. B. für Werte, die bei Änderung aufgezeichnet werden. Beim interval_type
@@ -462,6 +527,13 @@ höchstens max_gap entfernt sind. So enthält das Integral des laufenden Tages e
 jetzt, außer der letzte Wert ist mehr als eine Stunde alt, es fehlen also Werte. min_coverage lässt
 Intervalle weg wie bei den anderen Methoden. Intervalle ohne jede Zeit mit Werten haben keinen Wert.
 
+Die Integrale haben die Metadaten von a wie die anderen Ergebnisse von resample, aber in der Einheit
+des Integrals, z. B. mg für mg/s in Sekunden, kWh für kW in Stunden oder h für Werte 0 und 1 in
+Stunden, z. B. die Betriebsstunden eines Zustands, und ohne das, was die Werte von a und ihre
+Aufzeichnung beschreibt, z. B. ihre Messgröße (measurement) und Datenfrequenz. So nimmt z. B.
+`monthly_sum(daily_integral(a, time_unit="1h"), max_gap="2D")` die Tagesenergien für tägliche
+Werte, nicht für Werte der Datenfrequenz von a.
+
 Mehrere Zeitreihen werden mit einer Liste davon auf dieselbe Weise aggregiert, z. B. mit
 `resample([a, b, c, d], "1D", "sum")` zur Liste der Tagessummen von a, b, c und d, jede gemäß ihren
 eigenen Metadaten, z. B. ihrem abgefragten Zeitraum und ihrer Datenfrequenz. Weisen Sie sie in einer
@@ -479,72 +551,88 @@ Ohne die Methode wird jede Zeitreihe so aggregiert, wie ihre Metadaten angeben
 `meta.a` bleiben die Metadaten des Eingangs a und `abcde` die Tabelle der Werte der Eingänge.
 
 ### Kumulierte Tages- und Monatssummen
-Die folgenden Formeln berechnen, was die Komponenten "Kumulierte Tagessumme" und "Kumulierte
-Monatssumme" berechnen: laufende Summen, die jeden Tag um Mitternacht oder jeden Monat am 1. um
+`daily_cumsum(a)`, `monthly_cumsum(a)` und `yearly_cumsum(a)` berechnen laufende Summen von a, die
+jeden Tag um Mitternacht, jeden Monat am 1. um Mitternacht oder jedes Jahr am 1. Januar um
 Mitternacht wieder neu beginnen, in der Zeitzone, in der die Formel berechnet wird, auch an den
-Tagen mit 23 oder 25 Stunden, siehe die Beispiele zu Zeitzonen. Mit `closed="right"` und
-`interval_type="right_closed"` gehört der Wert um Mitternacht zum Tag, der dann endet, für Werte,
-die am Ende ihrer Intervalle stehen, z. B. 5-Minuten-Werte um 00:05 Uhr für die 5 Minuten von
-00:00 bis 00:05 Uhr (rechtsbuendig, der Standard der Komponenten). Ohne sie beginnt der Wert um
-Mitternacht den neuen Tag, für Werte, die am Anfang ihrer Intervalle stehen (rechtsbuendig False).
-* `a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()` : laufende Summe von a, die jeden Tag
-  um Mitternacht wieder neu beginnt, für Werte, die am Ende ihrer Intervalle stehen
-* `a.groupby(pd.Grouper(freq="D")).cumsum()` : dasselbe für Werte, die am Anfang ihrer Intervalle
-  stehen
-* `a.groupby(pd.Grouper(freq="MS", closed="right")).cumsum()` : laufende Summe von a, die jeden
-  Monat am 1. um Mitternacht wieder neu beginnt (`pd.Grouper(freq="MS")` für Werte, die am Anfang
-  ihrer Intervalle stehen)
-* `(a * 300).groupby(pd.Grouper(freq="D", closed="right")).cumsum() * 0.000001` : laufende
-  Tagessumme in kg aus den 5-Minuten-Werten eines Massenstroms in mg/s: Jeder Wert mal die 300
-  Sekunden seiner 5 Minuten ist seine Masse in mg (faktor_zeiteinheit der Komponenten), und die
-  Summen mal 0.000001 sind in kg (faktor_mengeneinheit).
-* `resample(a, "1h", "sum", interval_type="right_closed").fillna(0).groupby(pd.Grouper(freq="D", closed="right")).cumsum()` :
+Tagen mit 23 oder 25 Stunden, siehe die Beispiele zu Zeitzonen. Fehlende Werte werden übersprungen.
+Sie berechnen also, was die Komponenten "Kumulierte Tagessumme" und "Kumulierte Monatssumme"
+berechnen. Mit `interval_type="right_closed"` gehört der Wert um Mitternacht zum Tag, der dann
+endet, für Werte, die am Ende ihrer Intervalle stehen, z. B. 5-Minuten-Werte um 00:05 Uhr für die 5
+Minuten von 00:00 bis 00:05 Uhr (rechtsbuendig, der Standard der Komponenten). Ohne beginnt der
+Wert um Mitternacht den neuen Tag, für Werte, die am Anfang ihrer Intervalle stehen (rechtsbuendig
+False).
+* `daily_cumsum(a, interval_type="right_closed")` : laufende Summe von a, die jeden Tag um
+  Mitternacht wieder neu beginnt, für Werte, die am Ende ihrer Intervalle stehen
+* `daily_cumsum(a)` : dasselbe für Werte, die am Anfang ihrer Intervalle stehen
+* `monthly_cumsum(a, interval_type="right_closed")` : laufende Summe von a, die jeden Monat am 1.
+  um Mitternacht wieder neu beginnt (`monthly_cumsum(a)` für Werte, die am Anfang ihrer Intervalle
+  stehen)
+* `yearly_cumsum(a)` : laufende Summe von a seit Jahresbeginn
+* `daily_cumsum(a * 300, interval_type="right_closed") * 0.000001` : laufende Tagessumme in kg aus
+  den 5-Minuten-Werten eines Massenstroms in mg/s: Jeder Wert mal die 300 Sekunden seiner 5 Minuten
+  ist seine Masse in mg (faktor_zeiteinheit der Komponenten), und die Summen mal 0.000001 sind in kg
+  (faktor_mengeneinheit).
+* `daily_cumsum(hourly_sum(a, interval_type="right_closed").fillna(0), interval_type="right_closed")` :
   die Summe des Tages bis zu jeder vollen Stunde, z. B. um 10:00 Uhr die Summe von Mitternacht bis
   10:00 Uhr, auch für Stunden ohne Werte (frequenz "1h" der Komponenten)
-* `resample(a, "1h", "sum").fillna(0).groupby(pd.Grouper(freq="D")).cumsum()` : dasselbe für
-  Werte, die am Anfang ihrer Intervalle stehen, z. B. um 10:00 Uhr die Summe des Tages bis
-  11:00 Uhr
-* `resample(a, "1D", "sum", interval_type="right_closed").fillna(0)` : die Summe jedes ganzen
-  Tages um Mitternacht an seinem Ende (frequenz "1D")
-* `resample(a.groupby(pd.Grouper(freq="D", closed="right")).cumsum(), "1D", "max", at="center", interval_type="right_closed")` :
+* `daily_cumsum(hourly_sum(a).fillna(0))` : dasselbe für Werte, die am Anfang ihrer Intervalle
+  stehen, z. B. um 10:00 Uhr die Summe des Tages bis 11:00 Uhr
+* `daily_sum(a, interval_type="right_closed").fillna(0)` : die Summe jedes ganzen Tages um
+  Mitternacht an seinem Ende (frequenz "1D")
+* `daily_max(daily_cumsum(a, interval_type="right_closed"), at="center", interval_type="right_closed")` :
   die größte laufende Summe jedes Tages um 12:00 Uhr des Tages (nur_maximum_bei "mitte"), mit
   `at="start"` oder `at="end"` um Mitternacht am Anfang oder am Ende des Tages ("links" oder
   "rechts")
-* `max_at_noon(a.groupby(pd.Grouper(freq="D", closed="right")).cumsum(), interval_type="right_closed")` :
+* `max_at_noon(daily_cumsum(a, interval_type="right_closed"), interval_type="right_closed")` :
   dasselbe um 12:00 Uhr (nur_maximum_bei "mitte"). Für das Ergebnis der Komponente "Kumulierte
   Tagessumme" (rechtsbuendig) ist `max_at_noon(a, interval_type="right_closed")` ebenso die größte
   laufende Summe jedes Tages, mit den Tagen in der Zeitzone, in der die Formel berechnet wird, da
   das Ergebnis keine Metadaten hat. `max_at_noon(a)` würde seinen Wert um Mitternacht, der die Summe
   des Tages ist, der dann endet, dem neuen Tag zurechnen.
-* `resample(a, "1D", "sum", at="center", interval_type="right_closed")` : die Summe jedes Tages um
-  12:00 Uhr des Tages, die seine größte laufende Summe ist, wenn a keine negativen Werte hat
-* `resample(a, "1M", "sum", at="center", interval_type="right_closed")` : die Summe jedes Monats
-  am 16. um Mitternacht, die seine größte laufende Summe ist, wenn a keine negativen Werte hat
+* `daily_sum(a, at="center", interval_type="right_closed")` : die Summe jedes Tages um 12:00 Uhr des
+  Tages, die seine größte laufende Summe ist, wenn a keine negativen Werte hat
+* `monthly_sum(a, at="center", interval_type="right_closed")` : die Summe jedes Monats am 16. um
+  Mitternacht, die seine größte laufende Summe ist, wenn a keine negativen Werte hat
+
+`daily_cumintegral(a)`, `monthly_cumintegral(a)` und `yearly_cumintegral(a)` berechnen die
+laufenden Integrale von a, die wie die laufenden Summen jeden Tag, Monat oder jedes Jahr wieder neu
+beginnen, z. B. die bisherige Energie des Tages aus einer Leistung oder die Masse aus einem
+Massenstrom. Sie integrieren wie `daily_integral(a)` mit dessen Parametern time_unit,
+interpolation, data_frequency, max_gap und fill, siehe die Methode "integral" von resample unten,
+vom Anfang des Tages bis zu jedem Wert: mit `interval_type="right_closed"` bis zu seinem Zeitpunkt,
+sonst bis zum nächsten Wert, höchstens bis Mitternacht, sodass das laufende Integral die Zeit
+enthält, in der der Wert gilt. So ist das laufende Integral des letzten Wertes eines Tages das
+Integral des Tages, wenn die Werte bis zu seinem Ende reichen.
+* `daily_cumintegral(a, time_unit="1h")` : die Energie in kWh einer Leistung in kW seit
+  Mitternacht, z. B. einer Leistung, die bei Änderung aufgezeichnet wird, bis zu ihrer nächsten
+  Änderung
+* `daily_cumintegral(a, time_unit="1s", interval_type="right_closed") * 0.000001` : laufende
+  Tagessumme in kg eines Massenstroms in mg/s. Für 5-Minuten-Mittelwerte, die am Ende ihrer
+  Intervalle stehen und die die Metadaten angeben (`recording_aggregation_method`), oder mit
+  `interpolation="step", data_frequency="5min"` ist das die laufende Summe
+  `daily_cumsum(a * 300, interval_type="right_closed") * 0.000001` oben. time_unit kann
+  weggelassen werden, wenn die Einheit in den Metadaten von a mg/s ist.
+* `monthly_cumintegral(a, time_unit="1h")` : die bisherige Energie des Monats in kWh, auch mit
+  `whole_only="start"` wie bei den laufenden Summen unten
 
 Beginnt der abgefragte Zeitraum mitten am Tag, z. B. bei den letzten 24 Stunden, sind die
 laufenden Summen seines ersten Tages zu klein, da die Werte dieses Tages vor dem Beginn fehlen. Wie
-die Komponenten lässt Folgendes diesen Tag weg, d. h. die Werte bis zur ersten Mitternacht ab dem
-Beginn des abgefragten Zeitraums:
+die Komponenten lässt `whole_only="start"` diesen Tag weg, sodass
+`daily_cumsum(a, interval_type="right_closed", whole_only="start")` die laufenden Summen der
+Komponente "Kumulierte Tagessumme" mit ihren Standardwerten berechnet und
+`daily_cumsum(a, whole_only="start")` die mit rechtsbuendig False, ebenso
+`monthly_cumsum(a, interval_type="right_closed", whole_only="start")` die der "Kumulierten
+Monatssumme". Mit `interval_type="right_closed"` gehört der Wert genau um die erste Mitternacht ab
+dem Beginn des abgefragten Zeitraums zum Vortag und wird mit ihm weggelassen. Ohne abgefragten
+Zeitraum in den Metadaten von a, z. B. bei manuellen Eingaben, werden alle Werte aufsummiert. Wie
+bei resample lässt `whole_only=True` auch den letzten Tag weg, wenn der abgefragte Zeitraum ihn
+nicht vollständig enthält, z. B. den aktuellen Tag bis jetzt, und `whole_only="end"` nur diesen
+Tag.
 
-```python
-start = hdhelpers.metadata.get_queried_interval(a)[0]
-if start is not None:
-    first_day = pd.Timestamp(start).tz_convert(a.index.tz).ceil("D")
-    a = a[a.index > first_day]
-
-a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()
-```
-
-Der Wert genau um diese Mitternacht gehört zum Vortag und wird mit ihm weggelassen. Für Werte, die
-am Anfang ihrer Intervalle stehen, schreiben Sie `a.index >= first_day` und
-`pd.Grouper(freq="D")`. Für Monate ist `pd.offsets.MonthBegin().rollforward(first_day)` der erste
-1. um Mitternacht ab dem Beginn, der an die Stelle von `first_day` tritt, mit
-`pd.Grouper(freq="MS", closed="right")`. Ohne abgefragten Zeitraum in den Metadaten von a, z. B.
-bei manuellen Eingaben, werden alle Werte aufsummiert.
-
-Mit resample lässt `whole_only="start"` den unvollständigen ersten Tag oder Monat ebenso weg, z. B.
-`resample(a, "1D", "sum", at="center", interval_type="right_closed", whole_only="start")` für die
-Summe jedes Tages um 12:00 Uhr ab dem ersten vollständigen Tag, einschließlich des laufenden Tages.
+Die Summen von resample und seinen Kurzformen lassen mit `whole_only="start"` den unvollständigen
+ersten Tag oder Monat ebenso weg, z. B.
+`daily_sum(a, at="center", interval_type="right_closed", whole_only="start")` für die Summe jedes
+Tages um 12:00 Uhr ab dem ersten vollständigen Tag, einschließlich des aktuellen Tages.
 
 ### Fehlende Werte
 * `a.fillna(0)` : a mit 0 statt fehlender Werte
@@ -683,7 +771,9 @@ z. B. `double = lambda x: x * 2; double(a) + double(b)`.
   Eulersche Zahl und `exp(a)` für e hoch a.
 * **True und False** als Werte eines Eingangs zählen als 1 und 0.
 * **Fehlermeldungen** sagen Ihnen, was Sie ändern müssen, z. B. wenn die Formel b verwendet, aber
-  mit dem Eingang b nichts verbunden ist.
+  mit dem Eingang b nichts verbunden ist, für `tagessumme(a)` statt `daily_sum(a)` oder für
+  `daily_sum(a, time_unit="1s")` statt `daily_integral(a, time_unit="1s")` für die Summe einer
+  Rate.
 
 ## Details
 Die Formel wird mit der pandas-Funktion eval berechnet, siehe die
@@ -698,8 +788,10 @@ die [pandas-Dokumentation von Series](https://pandas.pydata.org/docs/reference/s
 Zusätzlich zu pandas eval können `pi`, `abcde`, `meta`, die Python-Bibliotheken pandas als `pd`,
 numpy als `np` und hdhelpers als `hdhelpers`, die Funktion `modify_timezone` von hdhelpers, siehe
 die [hdhelpers-Dokumentation](https://hetida.github.io/hdhelpers/) (auf Englisch), die Funktionen
-`max_at_noon` und `resample` und die eingebauten Funktionen von Python verwendet werden, und die
-Formel darf mit `=` beginnen.
+`max_at_noon` und `resample`, die Kurzformen von resample wie `daily_sum`, die laufenden Summen
+`daily_cumsum`, `monthly_cumsum` und `yearly_cumsum`, die laufenden Integrale `daily_cumintegral`,
+`monthly_cumintegral` und `yearly_cumintegral` und die eingebauten Funktionen von Python verwendet
+werden, und die Formel darf mit `=` beginnen.
 
 Die Teile der Formel, die pandas eval nicht berechnet, wie `x if bedingung else y`, `lambda`,
 Comprehensions, Dictionaries, Sets, f-Strings, `is`, `:=` und `*` oder `**` in Aufrufen, werden mit
@@ -745,6 +837,39 @@ Eingabe ohne Zeitpunkte, ist `max_at_noon(a)` a, und für eine Liste von Zeitrei
 ihrer Ergebnisse. `max_at_noon(a, exclude_today=True)` ist `max_at_noon(a)` ohne die Ergebnisse des
 aktuellen Tages, der um Mitternacht in derselben Zeitzone beginnt, oder in UTC, wenn a keine hat,
 und späterer Tage. Standardmäßig (`exclude_today=False`) wird der aktuelle Tag einbezogen.
+
+`daily_sum(a, ...)` und die anderen Kurzformen von resample sind
+`resample(a, frequenz, methode, ...)` mit den anderen Parametern von resample, mit Namen angegeben,
+wobei der Anfang ihres Namens die Frequenz ist, "1h" für hourly, "1D" für daily, "1W" für weekly,
+"1M" für monthly und "1Y" für yearly, und das Ende ihres Namens die Methode, "sum", "mean", "min",
+"max" oder "integral", z. B. ist `monthly_mean(a, at="center")`
+`resample(a, "1M", "mean", at="center")`. time_unit und interpolation gelten nur für die, deren
+Name auf `_integral` endet. Fehlermeldungen zu ihren Parametern nennen den Aufruf von resample, der
+sie sind.
+
+`daily_cumsum(a)` ist `a.groupby(pd.Grouper(freq="D")).cumsum()` für das nach seinen Zeitpunkten
+sortierte a, `monthly_cumsum(a)` dasselbe mit `freq="MS"` und `yearly_cumsum(a)` mit `freq="YS"`,
+also die laufenden Summen der Tage, Monate oder Jahre des Kalenders der Zeitzone der Zeitpunkte von
+a, in denen fehlende Werte fehlend bleiben und übersprungen werden. Mit
+`interval_type="right_closed"` (dasselbe wie "left_open") ist es `closed="right"`, sodass ein Wert
+am Anfang eines Zeitraums zu dem gehört, der dort endet. Die anderen Intervalltypen sind nicht
+möglich. Die Zeiträume sind die Intervalle von resample mit den Frequenzen "1D", "1M" und "1Y",
+auch für whole_only, das die laufenden Summen der Zeiträume weglässt, die resample weglässt. Die
+laufenden Summen behalten die Metadaten von a, wie die Ergebnisse von resample, z. B. für
+whole_only bei einem resample von ihnen. Hat a gar keine Werte, ist `daily_cumsum(a)` a, und für
+eine Liste von Zeitreihen ist es die Liste ihrer Ergebnisse.
+
+`daily_cumintegral(a, ...)`, `monthly_cumintegral(a, ...)` und `yearly_cumintegral(a, ...)`
+integrieren die Funktion der Zeit von `resample(a, frequenz, "integral", ...)` mit dessen Parametern
+time_unit, interpolation, data_frequency, max_gap und fill, siehe unten, vom Anfang des Zeitraums
+jedes Wertes: mit `interval_type="right_closed"` bis zu seinem Zeitpunkt, sonst bis zum nächsten
+Wert, auch einem gefüllten, höchstens bis zum Ende des Zeitraums. Die Zeiträume sind die der
+laufenden Summen, auch für whole_only. Fehlende Werte bleiben fehlend, und Werte, deren laufendes
+Integral keine Zeit abdeckt, z. B. der letzte Wert nach einer Lücke ohne Datenfrequenz, haben keinen
+Wert. Anders als bei resample lässt max_gap keine Zeiträume weg, und min_coverage ist nicht möglich.
+Die laufenden Integrale haben die Metadaten von a in der Einheit des Integrals, wie die Integrale
+von resample. Hat a gar keine Werte, ist `daily_cumintegral(a, ...)` a, und für eine Liste von
+Zeitreihen ist es die Liste ihrer Ergebnisse.
 
 `resample(a, frequenz, methode, at, interval_type, whole_only, data_frequency=..., max_gap=...,
 min_coverage=..., fill=..., time_unit=..., interpolation=...)` aggregiert mit der pandas-Methode
@@ -797,7 +922,22 @@ max_gap auseinanderliegen, aber bis zu max_gap vor dem ersten und nach dem letzt
 Anfang des ersten und zum Ende des letzten Intervalls oder des abgefragten Zeitraums wie beim Anteil
 der Zeit oben. In diesen Zeiten gilt auch bei "linear" der Wert daneben. Ohne Datenfrequenz und
 max_gap verläuft die Funktion vom ersten bis zum letzten Wert. Werte zum selben Zeitpunkt sind ein
-Sprung der Funktion, und fehlende Werte (NaN) werden weggelassen.
+Sprung der Funktion, und fehlende Werte (NaN) werden weggelassen. Ohne time_unit ist die Zeiteinheit
+die einer Rate in der Einheit (`unit`) der Metadaten von a, also einer Menge gefolgt von / und s,
+min, h oder d (24 Stunden), z. B. "1s" für mg/s, sonst ist das Integral nicht möglich.
+
+Das Integral hat die Metadaten von a, in denen die Einheit (`unit`) der Wertdimension "value" die
+Einheit des Integrals ist: bei einer Rate in ihrer Zeiteinheit die Menge, z. B. mg für mg/s in
+Sekunden oder "" für 1/min in Minuten, sonst die Einheit mal dem Symbol der Zeiteinheit, s, min, h
+oder d, direkt hinter Einheiten der Leistung und des Stroms wie kW, mA, kVA oder kvar geschrieben
+(kWh), sonst hinter · (°C·h), mit einem / der Einheit dahinter (Wh/m² für W/m²) und "h" für
+dimensionslose Werte in Stunden. Sie ist unbekannt (null) für andere Zeiteinheiten, z. B. 15
+Minuten, und für eine Rate in einer anderen Zeiteinheit, z. B. l/min in Stunden. Ihre Messgröße
+(`measurement`), ihr `deadband`, ihre `default_aggregation_method` und ihre Aufzeichnung, also
+`recording_mode`, `data_frequency`, `data_frequency_offset`, `data_frequency_timezone` und
+`recording_aggregation_method` sowie `ref_data_frequency`, `ref_data_frequency_offset` und
+`ref_data_frequency_timezone` der Datensatz-Metadaten, sind unbekannt (null), auch in der Metrik und
+in `value_dimensions_shared`, da sie die integrierten Werte beschreiben.
 """
 
 import re
@@ -848,9 +988,11 @@ MESSAGES = {
     "unknown_name": (
         "{name} ist unbekannt. Die Formel kann die Eingänge a, b, c, d, e (kleingeschrieben), die"
         " Tabelle abcde aus allen, ihre Metadaten wie meta.a.max, Zahlen, die Zahl pi, die"
-        " Funktionen modify_timezone, max_at_noon und resample, die eingebauten Funktionen von"
-        " Python wie len, die Python-Bibliotheken pandas als pd, numpy als np und hdhelpers und"
-        " Namen verwenden, die Zeilen mit Python-Code vor der Formel definieren."
+        " Funktionen modify_timezone, max_at_noon und resample, die Kurzformen von resample wie"
+        " daily_sum, die laufenden Summen wie daily_cumsum und die laufenden Integrale wie"
+        " daily_cumintegral, die eingebauten Funktionen von Python wie len, die Python-Bibliotheken"
+        " pandas als pd, numpy als np und hdhelpers und Namen verwenden, die Zeilen mit Python-Code"
+        " vor der Formel definieren."
     ),
     "metadata_input": (
         "Nach meta folgt der Eingang, dessen Metadaten die Formel verwendet, z. B. meta.a.max für"
@@ -877,8 +1019,17 @@ MESSAGES = {
     "unknown_function": "Die Funktion {name} gibt es hier nicht.",
     "replacement": " Schreiben Sie stattdessen z. B. {replacement}.",
     "functions": (
-        " Verfügbare Funktionen: {functions}, die eingebauten Funktionen von Python wie len und"
-        " Funktionen, die Zeilen mit Python-Code vor der Formel definieren."
+        " Verfügbare Funktionen: {functions}, die Kurzformen von resample wie daily_sum(a), deren"
+        " Namen hourly (stündlich), daily (täglich), weekly (wöchentlich), monthly (monatlich)"
+        " oder yearly (jährlich) gefolgt von _sum (Summe), _mean (Mittelwert), _min, _max oder"
+        " _integral sind, die laufenden Summen daily_cumsum(a), monthly_cumsum(a) und"
+        " yearly_cumsum(a), die laufenden Integrale daily_cumintegral(a), monthly_cumintegral(a)"
+        " und yearly_cumintegral(a), die eingebauten Funktionen von Python wie len und Funktionen,"
+        " die Zeilen mit Python-Code vor der Formel definieren."
+    ),
+    "series_and_names": (
+        "{name} braucht die Zeitreihe oder eine Liste davon in den Klammern, danach nur Parameter"
+        " mit ihrem Namen, z. B. {example}."
     ),
     "sum": (
         "sum(a, b) von Python addiert b zur Summe aller Werte von a. Für die Summe zu jedem"
@@ -987,7 +1138,15 @@ MESSAGES = {
     "resample_needs_time_unit": (
         'Die Methode "integral" von resample braucht die Zeiteinheit der Werte, z. B.'
         ' time_unit="1h" für die Energie in kWh aus einer Leistung in kW oder time_unit="1s" für'
-        " die Masse in mg aus einem Massenstrom in mg/s."
+        " die Masse in mg aus einem Massenstrom in mg/s. Ohne sie ist die Zeiteinheit die einer"
+        ' Einheit pro Zeit aus den Metadaten der Zeitreihe, z. B. "1s" für mg/s, aber die Zeitreihe'
+        " hat keine Einheit in ihren Metadaten."
+    ),
+    "resample_time_unit_of_unit": (
+        'Die Methode "integral" von resample braucht die Zeiteinheit der Werte, z. B.'
+        ' time_unit="1h" für die Energie in kWh aus einer Leistung in kW. Ohne sie ist die'
+        ' Zeiteinheit die einer Einheit pro Zeit aus den Metadaten der Zeitreihe, z. B. "1s" für'
+        ' mg/s, aber ihre Einheit ist "{unit}".'
     ),
     "resample_time_unit": (
         'resample kennt time_unit="{time_unit}" nicht. Die Zeiteinheit ist eine Dauer größer als'
@@ -1003,6 +1162,39 @@ MESSAGES = {
         '{name} gilt nur für die Methode "integral" von resample, z. B.'
         ' resample(a, "1D", "integral", time_unit="1h") für die Tagesenergie in kWh aus einer'
         " Leistung in kW."
+    ),
+    "resample_total_of_rate": (
+        "time_unit gilt nur für Integrale: Die Summe einer Rate über die Zeit, z. B. die Masse in"
+        " mg aus einem Massenstrom in mg/s, ist ihr Integral, z. B. {integral}. Für periodische"
+        " Werte, die jeweils für ihre Periode gelten, z. B. Mittelwerte von 5 Minuten, ist sie"
+        " {total} mal die Länge der Periode in der Zeiteinheit, z. B. mal 300 für 5 Minuten in"
+        " Sekunden."
+    ),
+    "shortcut": "{shortcut} ist {equivalent}. ",
+    "running_integral": "{shortcut} integriert wie {equivalent}. ",
+    "cumsum_series": (
+        "{name} summiert eine Zeitreihe mit Zeitpunkten oder eine Liste davon auf, z. B. {name}(a)"
+        " oder {name}([a, b])."
+    ),
+    "cumintegral_series": (
+        "{name} integriert eine Zeitreihe mit Zeitpunkten oder eine Liste davon, z. B."
+        ' {name}(a, time_unit="1h") oder {name}([a, b], time_unit="1h").'
+    ),
+    "cumsum_interval_type": (
+        '{name} kennt interval_type="{interval_type}" nicht. Schreiben Sie "links_geschlossen"'
+        ' (dasselbe wie "rechts_offen", Standard) für Werte, die am Anfang ihrer Intervalle'
+        " stehen, deren Wert am Anfang eines Zeitraums, z. B. um Mitternacht, den neuen Zeitraum"
+        ' beginnt, oder "rechts_geschlossen" (dasselbe wie "links_offen" oder "rechtsbündig") für'
+        " Werte, die am Ende ihrer Intervalle stehen, deren Wert dort zum Zeitraum gehört, der"
+        " dann endet."
+    ),
+    "cumsum_whole_only": (
+        "{name} kennt whole_only={whole_only} nicht. Schreiben Sie whole_only=True, um die"
+        " laufenden Summen der Tage, Monate oder Jahre wegzulassen, die der abgefragte Zeitraum"
+        ' nicht vollständig enthält, oder "start" oder "end", um nur die an seinem Anfang oder'
+        ' seinem Ende wegzulassen, z. B. whole_only="start" ohne den unvollständigen ersten Tag,'
+        " dessen laufenden Summen die Werte vor dem Beginn der Abfrage fehlen, aber mit dem"
+        " aktuellen Tag bis jetzt."
     ),
     "failed": "Die Formel konnte nicht berechnet werden: {error}",
     "failed_in_line": "Die Formel konnte wegen Zeile {line} nicht berechnet werden: {error}",
@@ -1290,7 +1482,79 @@ def test_all_inputs_are_used():
         (
             "quadrat(a)",
             "formel",
-            ", arctan2, modify_timezone, max_at_noon, resample, die eingebauten",
+            (
+                ", arctan2, modify_timezone, max_at_noon, resample, die Kurzformen von resample wie"
+                " daily_sum(a), deren Namen hourly (stündlich), daily (täglich), weekly (wöchentlich),"
+                " monthly (monatlich) oder yearly (jährlich) gefolgt von _sum (Summe), _mean"
+                " (Mittelwert), _min, _max oder _integral sind, die laufenden Summen daily_cumsum(a),"
+                " monthly_cumsum(a) und yearly_cumsum(a), die laufenden Integrale"
+                " daily_cumintegral(a), monthly_cumintegral(a) und yearly_cumintegral(a), die"
+                " eingebauten"
+            ),
+        ),
+        ("Tagessumme(a)", "formel", "Schreiben Sie stattdessen z. B. daily_sum(a)."),
+        ("Monatsmittelwert(a)", "formel", "Schreiben Sie stattdessen z. B. monthly_mean(a)."),
+        ("kumulierte_Tagessumme(a)", "formel", "z. B. daily_cumsum(a)."),
+        (
+            'daily_sum(a, at="mittags")',
+            "formel",
+            'daily_sum(a, ...) ist resample(a, "1D", "sum", ...). resample kennt at="mittags" nicht.',
+        ),
+        (
+            'max_at_noon(a, interval_type="rechts")',
+            "formel",
+            'max_at_noon(a, ...) ist resample(a, "1D", "max", at="center", ...). resample kennt',
+        ),
+        (
+            'daily_sum(a, "mitte")',
+            "formel",
+            (
+                "daily_sum braucht die Zeitreihe oder eine Liste davon in den Klammern, danach nur"
+                ' Parameter mit ihrem Namen, z. B. daily_sum(a, at="center").'
+            ),
+        ),
+        (
+            'daily_cumsum(a, interval_type="geschlossen")',
+            "formel",
+            'daily_cumsum kennt interval_type="geschlossen" nicht. Schreiben Sie "links_geschlossen"',
+        ),
+        (
+            'monthly_cumsum(a, whole_only="beide")',
+            "formel",
+            "monthly_cumsum kennt whole_only=beide nicht. Schreiben Sie whole_only=True",
+        ),
+        (
+            "yearly_cumsum(abcde)",
+            "formel",
+            "yearly_cumsum summiert eine Zeitreihe mit Zeitpunkten oder eine Liste davon auf",
+        ),
+        (
+            'daily_sum(a, time_unit="1s")',
+            "formel",
+            (
+                "time_unit gilt nur für Integrale: Die Summe einer Rate über die Zeit, z. B. die"
+                " Masse in mg aus einem Massenstrom in mg/s, ist ihr Integral, z. B."
+                ' daily_integral(a, time_unit="1s"). Für periodische Werte, die jeweils für ihre'
+                " Periode gelten, z. B. Mittelwerte von 5 Minuten, ist sie daily_sum(a) mal die"
+                " Länge der Periode in der Zeiteinheit, z. B. mal 300 für 5 Minuten in Sekunden."
+            ),
+        ),
+        (
+            "daily_cumintegral(a)",
+            "formel",
+            (
+                'daily_cumintegral(a, ...) integriert wie resample(a, "1D", "integral", ...). Die'
+                ' Methode "integral" von resample braucht die Zeiteinheit der Werte, z. B.'
+                ' time_unit="1h" für die Energie in kWh aus einer Leistung in kW oder'
+                ' time_unit="1s" für die Masse in mg aus einem Massenstrom in mg/s. Ohne sie ist die'
+                ' Zeiteinheit die einer Einheit pro Zeit aus den Metadaten der Zeitreihe, z. B. "1s"'
+                " für mg/s, aber die Zeitreihe hat keine Einheit in ihren Metadaten."
+            ),
+        ),
+        (
+            'monthly_cumintegral(abcde, time_unit="1h")',
+            "formel",
+            "monthly_cumintegral integriert eine Zeitreihe mit Zeitpunkten oder eine Liste davon",
         ),
         ('resample(a, "1x", "sum")', "formel", 'resample kennt die Frequenz "1x" nicht.'),
         ('resample(a, "1h", "summen")', "formel", '"summen" ist keine Methode von resample.'),
@@ -1449,6 +1713,18 @@ def with_metadata(series, inherited):
         ),
         ('a > meta.a["oberer Grenzwert"]', "formel", "enthalten kein Feld oberer Grenzwert"),
         ("a > meta.b.max", "b", "Die mit dem Eingang b verbundene Zeitreihe hat keine Metadaten"),
+        # in m, which is no rate
+        (
+            "daily_integral(a)",
+            "formel",
+            (
+                'daily_integral(a, ...) ist resample(a, "1D", "integral", ...). Die Methode'
+                ' "integral" von resample braucht die Zeiteinheit der Werte, z. B. time_unit="1h"'
+                " für die Energie in kWh aus einer Leistung in kW. Ohne sie ist die Zeiteinheit die"
+                ' einer Einheit pro Zeit aus den Metadaten der Zeitreihe, z. B. "1s" für mg/s, aber'
+                ' ihre Einheit ist "m".'
+            ),
+        ),
     ],
 )
 def test_metadata_errors_explain_what_to_change(formula, invalid_input, message_part):

@@ -109,14 +109,14 @@ Im Ergebnis stehen die Zeitpunkte in UTC, im Winter eine Stunde früher, z. B. 2
   ist es die größte Summe des Rasters, sonst die größte bei den Zeitpunkten der Zeitreihe.
 * Das Ergebnis hat weder einen Namen noch Metadaten, da es eine neue Größe in einer anderen Einheit
   ist.
-* **Als Formel** berechnet der Formelrechner (englisch Formula Calculator) dieselben Summen, z. B.
-  `a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()`, und kann sie in derselben Formel
-  weiterverrechnen. Seine Beispiele zu kumulierten Tages- und Monatssummen zeigen die Formeln für
-  faktor_zeiteinheit, faktor_mengeneinheit, rechtsbuendig, frequenz und nur_maximum_bei und den
-  Code, der wie diese Komponente den unvollständigen ersten Tag weglässt. Die Tage beginnen
-  dort in der Zeitzone, in der die Formel berechnet wird und die wie hier aus den Metadaten kommt.
-  Dem Eingang zeitzone, z. B. `Europe/Berlin`, entspricht dort `modify_timezone(a, "Europe/Berlin")`
-  an Stelle von `a`.
+* **Als Formel** berechnet der Formelrechner (englisch Formula Calculator) dieselben Summen mit
+  `daily_cumsum(a, interval_type="right_closed", whole_only="start")`, mit rechtsbuendig False mit
+  `daily_cumsum(a, whole_only="start")`, und kann sie in derselben Formel weiterverrechnen.
+  `whole_only="start"` lässt dabei wie diese Komponente den unvollständigen ersten Tag weg. Seine
+  Beispiele zu kumulierten Tages- und Monatssummen zeigen die Formeln für faktor_zeiteinheit,
+  faktor_mengeneinheit, frequenz und nur_maximum_bei. Die Tage beginnen dort in der Zeitzone, in
+  der die Formel berechnet wird und die wie hier aus den Metadaten kommt. Dem Eingang zeitzone,
+  z. B. `Europe/Berlin`, entspricht dort `modify_timezone(a, "Europe/Berlin")` an Stelle von `a`.
 
 ## Details
 Die Summen werden wie mit der pandas-Formel

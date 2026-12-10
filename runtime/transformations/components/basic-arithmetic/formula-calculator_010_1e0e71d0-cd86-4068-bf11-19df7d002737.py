@@ -65,6 +65,12 @@ Write formulas like in Excel or on a calculator:
   like 30 minutes or months, also integrals over time like the daily energy of a power, with the
   results at the start, the end or the center of the intervals, see the examples for resampling
   below.
+* `daily_sum(a)`, which is `resample(a, "1D", "sum")`, and the other shortcuts of resample named
+  after the period and the method, e.g. `hourly_mean(a)` or `monthly_max(a)`, `daily_cumsum(a)`
+  for the running total of a, which starts again every day at midnight, and
+  `daily_cumintegral(a, time_unit="1h")` for its running integral, e.g. the energy of the day so
+  far of a power, see the examples for daily, monthly and other values and for cumulative daily and
+  monthly totals below.
 * `pd`, `np` and `hdhelpers` for the Python libraries pandas, numpy and hdhelpers, e.g.
   `pd.Grouper(freq="D")`, `np.sign(a)` or `hdhelpers.metadata.get_series_info(a, "max")`.
 * Text in quotes, e.g. durations like `"1h"` for one hour in `a.rolling("1h").mean()`.
@@ -254,8 +260,10 @@ daily total of 28 March in German time at 23:00 UTC on 27 March.
 `modify_timezone(a, "Europe/Berlin")` converts the points in time of a to German time, e.g. for
 timeseries without metadata. Points in time without a time zone are taken as German time then.
 Other time zones are written like `"Europe/London"` or `"UTC"`.
-* `a.groupby(pd.Grouper(freq="D")).cumsum()` : running total of a, which starts again at midnight
-  every day
+* `daily_cumsum(a)` : running total of a, which starts again at midnight every day, see the
+  cumulative daily totals below
+* `a.groupby(pd.Grouper(freq="D")).cummax()` : the largest value of a so far, which starts again
+  at midnight every day
 * `a.where(a.index.hour < 6)` : a only from midnight to 6:00
 * `a.where(a.index.day_of_week < 5)` : a only from Monday to Friday
 * `max_at_noon(a)` : the largest value of a on each day at 12:00 of the day, also on the days on
@@ -273,13 +281,64 @@ Other time zones are written like `"Europe/London"` or `"UTC"`.
   time, also if the metadata of a specify no or another time zone
 * `modify_timezone(a, "UTC").resample("1D").sum()` : daily totals for the days in UTC
 
+### Daily, monthly and other values
+Shortcuts of resample, see below, calculate one value per hour, day, week, month or year, e.g.
+`daily_sum(a)` for the daily totals of a, which is `resample(a, "1D", "sum")`. Their names are the
+period, `hourly`, `daily`, `weekly`, `monthly` or `yearly`, followed by the method, `_sum`,
+`_mean`, `_min`, `_max` or `_integral`. Days, weeks (from Monday), months and years start at
+midnight in the time zone the formula is calculated in, also on the days with 23 or 25 hours, see
+the examples for time zones. Like with resample, a day contains the values from midnight to before
+the next midnight by default, and its result is at midnight at its start.
+* `daily_sum(a)` : daily totals of a, at midnight at the start of the day
+* `daily_mean(a)` : daily means of a
+* `daily_max(a)` : the largest value of each day (also `daily_min(a)`)
+* `daily_max(a) - daily_min(a)` : the difference between the largest and the smallest value of
+  each day
+* `daily_max(a, at="center")` : the largest value of each day at 12:00 of the day, like
+  `max_at_noon(a)`
+* `daily_sum(a, interval_type="right_closed")` : daily totals of values stamped at the end of their
+  intervals, e.g. of the 5-minute values from 00:05 to midnight at the end of the day, at this
+  midnight
+* `hourly_mean(a)` : hourly means of a, at the start of the hour
+* `weekly_sum(a)` : weekly totals from Monday to Sunday, at midnight at the start of Monday
+* `monthly_sum(a)` : monthly totals, at midnight on the 1st of the month
+* `monthly_mean(a, at="center")` : monthly means on the 16th of the month at midnight
+* `yearly_sum(a)` : yearly totals, at midnight on 1 January
+* `daily_integral(a, time_unit="1h")` : the daily energy in kWh of a power in kW, see the method
+  "integral" of resample below
+* `daily_integral(a, time_unit="1s")` : the daily mass in mg of a mass flow in mg/s, i.e. each
+  value times the seconds it holds, e.g. for 5-minute means their daily total times 300, see below
+* `daily_sum(a, data_frequency="5min", max_gap="15min")` : daily totals of 5-minute values, in
+  which up to two missing values in a row are filled in, only for the days without longer gaps, see
+  the gaps of resample below
+* `daily_sum(a) - daily_sum(b)` : the difference between the daily totals of a and b
+
+The shortcuts take the other parameters of resample, given by name: at, interval_type, whole_only,
+data_frequency, max_gap, min_coverage and fill, and time_unit and interpolation for the method
+"integral", see the examples for resampling below. Like resample, they also take a list of
+timeseries, e.g. `a, b = daily_sum([a, b]); a - b`, and intervals without values have no value.
+
+The amount of a rate over time, e.g. the mass of a mass flow in mg/s or the volume of a flow in
+m³/h, is its integral, not the total of its values. If the unit of the metadata of a is a rate,
+i.e. ends with /s, /min, /h or /d like mg/s, l/min or m³/h, the integral is in its time unit
+without time_unit, e.g. `daily_integral(a)` for the daily mass in mg of a mass flow in mg/s and
+`daily_cumintegral(a)` for the mass of the day so far, see the running integrals below. The
+integrals have the metadata of a in their unit, e.g. mg. For values which each hold for one period of their data frequency, e.g. 5-minute means, the
+integral is their total times the length of the period in the time unit, e.g. `daily_integral(a)`
+is `daily_sum(a) * 300` for 5-minute means in mg/s, also with gaps, which count as 0 in both. The
+metadata of a specify such values (`recording_aggregation_method`), otherwise write
+`daily_integral(a, time_unit="1s", interpolation="step", data_frequency="5min")`, see the method
+"integral" of resample below. Unlike a total times a factor, the integral is also right for values
+recorded on change or at irregular points in time.
+
 ### Resampling
 `resample(a, frequency, method)` aggregates the values of a in intervals of the frequency, e.g.
 5-minute values in intervals of 30 minutes or of a day, with one result per interval. Days, weeks
 and months start at midnight in the time zone the formula is calculated in, also on the days with
 23 or 25 hours, see the examples for time zones. By default, like the values of timeseries in the
 metadata conventions, an interval contains the values from its start to before its end, and its
-result is at its start.
+result is at its start. For hours, days, weeks, months and years, the shortcuts like `daily_sum(a)`
+above are easier to read.
 * `resample(a, "30min", "mean")` : the mean of each 30 minutes at their start, e.g. at 10:00 the
   mean of the values from 10:00 to before 10:30
 * `resample(a, "30min", "mean", at="center")` : the same at the center of the 30 minutes, e.g. at
@@ -408,7 +467,8 @@ the energy in kWh of each day from a power in kW. Each value counts with the tim
 that the result does not depend on how often values were recorded. For this, write:
 * **time_unit**: the time unit of the values, which the integral needs, e.g. "1h" for kWh from
   kW, "1s" for mg from mg/s or "1min" for liters from l/min, written like in pandas. "1D" are 24
-  hours.
+  hours. Without it, the time unit of a rate in the unit of the metadata of a, i.e. a unit ending
+  with /s, /min, /h or /d, e.g. "1s" for mg/s or "1h" for m³/h.
 * **interpolation**: how the values hold between their points in time: "linear" on a straight
   line from one value to the next, e.g. for measurements at points in time, or "step" with each
   value until the next one, e.g. for values recorded on change. With the interval_type
@@ -432,6 +492,13 @@ an hour includes the time from the last value up to now, unless the last value i
 old, i.e. values are missing. min_coverage leaves out intervals like for the other methods.
 Intervals without any time with values have no value.
 
+The integrals have the metadata of a like the other results of resample, but in the unit of the
+integral, e.g. mg for mg/s in seconds, kWh for kW in hours or h for values 0 and 1 in hours, e.g.
+the operating hours of a state, and without what describes the values of a and how they were
+recorded, e.g. their measurement and data frequency. So e.g.
+`monthly_sum(daily_integral(a, time_unit="1h"), max_gap="2D")` takes the daily energies for daily
+values, not for values of the data frequency of a.
+
 Several timeseries are resampled the same way with a list of them, e.g.
 `resample([a, b, c, d], "1D", "sum")` for the list of the daily totals of a, b, c and d, each
 according to its own metadata, e.g. its queried period and data frequency. If a line before the
@@ -449,69 +516,83 @@ Without the method, each timeseries is aggregated as its metadata specify
 remains the metadata of the input a, and `abcde` the table of the values of the inputs.
 
 ### Cumulative daily and monthly totals
-The following formulas calculate what the components "Kumulierte Tagessumme" and "Kumulierte
-Monatssumme" calculate: running totals which start again every day at midnight or on the 1st of
-every month at midnight, in the time zone the formula is calculated in, also on the days with 23 or
-25 hours, see the examples for time zones. With `closed="right"` and
+`daily_cumsum(a)`, `monthly_cumsum(a)` and `yearly_cumsum(a)` calculate running totals of a, which
+start again every day at midnight, on the 1st of every month at midnight or on 1 January at
+midnight, in the time zone the formula is calculated in, also on the days with 23 or 25 hours, see
+the examples for time zones. Missing values are skipped. So they calculate what the components
+"Kumulierte Tagessumme" and "Kumulierte Monatssumme" calculate. With
 `interval_type="right_closed"`, the value at midnight belongs to the day ending then, for values
 stamped at the end of their intervals, e.g. 5-minute values at 00:05 for the 5 minutes from 00:00
-to 00:05 (rechtsbuendig, the default of the components). Without them, the value at midnight
-starts the new day, for values stamped at the start of their intervals (rechtsbuendig False).
-* `a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()` : running total of a, which starts
-  again every day at midnight, for values stamped at the end of their intervals
-* `a.groupby(pd.Grouper(freq="D")).cumsum()` : the same for values stamped at the start of their
-  intervals
-* `a.groupby(pd.Grouper(freq="MS", closed="right")).cumsum()` : running total of a, which starts
-  again on the 1st of every month at midnight (`pd.Grouper(freq="MS")` for values stamped at the
-  start of their intervals)
-* `(a * 300).groupby(pd.Grouper(freq="D", closed="right")).cumsum() * 0.000001` : daily running
-  total in kg of the 5-minute values of a mass flow in mg/s: Each value times the 300 seconds of
-  its 5 minutes is its mass in mg (faktor_zeiteinheit of the components), and the totals times
-  0.000001 are in kg (faktor_mengeneinheit).
-* `resample(a, "1h", "sum", interval_type="right_closed").fillna(0).groupby(pd.Grouper(freq="D", closed="right")).cumsum()` :
+to 00:05 (rechtsbuendig, the default of the components). Without it, the value at midnight starts
+the new day, for values stamped at the start of their intervals (rechtsbuendig False).
+* `daily_cumsum(a, interval_type="right_closed")` : running total of a, which starts again every
+  day at midnight, for values stamped at the end of their intervals
+* `daily_cumsum(a)` : the same for values stamped at the start of their intervals
+* `monthly_cumsum(a, interval_type="right_closed")` : running total of a, which starts again on
+  the 1st of every month at midnight (`monthly_cumsum(a)` for values stamped at the start of their
+  intervals)
+* `yearly_cumsum(a)` : running total of a since the start of the year (year to date)
+* `daily_cumsum(a * 300, interval_type="right_closed") * 0.000001` : daily running total in kg of
+  the 5-minute values of a mass flow in mg/s: Each value times the 300 seconds of its 5 minutes is
+  its mass in mg (faktor_zeiteinheit of the components), and the totals times 0.000001 are in kg
+  (faktor_mengeneinheit).
+* `daily_cumsum(hourly_sum(a, interval_type="right_closed").fillna(0), interval_type="right_closed")` :
   the total of the day up to each full hour, e.g. at 10:00 the total from midnight to 10:00, also
   for hours without values (frequenz "1h" of the components)
-* `resample(a, "1h", "sum").fillna(0).groupby(pd.Grouper(freq="D")).cumsum()` : the same for
-  values stamped at the start of their intervals, e.g. at 10:00 the total of the day up to 11:00
-* `resample(a, "1D", "sum", interval_type="right_closed").fillna(0)` : the total of each whole day
-  at midnight at its end (frequenz "1D")
-* `resample(a.groupby(pd.Grouper(freq="D", closed="right")).cumsum(), "1D", "max", at="center", interval_type="right_closed")` :
+* `daily_cumsum(hourly_sum(a).fillna(0))` : the same for values stamped at the start of their
+  intervals, e.g. at 10:00 the total of the day up to 11:00
+* `daily_sum(a, interval_type="right_closed").fillna(0)` : the total of each whole day at midnight
+  at its end (frequenz "1D")
+* `daily_max(daily_cumsum(a, interval_type="right_closed"), at="center", interval_type="right_closed")` :
   the largest running total of each day at 12:00 of the day (nur_maximum_bei "mitte"), with
   `at="start"` or `at="end"` at midnight at the start or the end of the day ("links" or "rechts")
-* `max_at_noon(a.groupby(pd.Grouper(freq="D", closed="right")).cumsum(), interval_type="right_closed")` :
-  the same at 12:00 (nur_maximum_bei "mitte"). For the result of the component "Kumulierte
+* `max_at_noon(daily_cumsum(a, interval_type="right_closed"), interval_type="right_closed")` : the
+  same at 12:00 (nur_maximum_bei "mitte"). For the result of the component "Kumulierte
   Tagessumme" (rechtsbuendig), `max_at_noon(a, interval_type="right_closed")` is the largest running
   total of each day as well, with the days in the time zone the formula is calculated in, since the
   result has no metadata. `max_at_noon(a)` would count its value at midnight, which is the total of
   the day ending then, to the new day.
-* `resample(a, "1D", "sum", at="center", interval_type="right_closed")` : the total of each day at
-  12:00 of the day, which is its largest running total if a has no negative values
-* `resample(a, "1M", "sum", at="center", interval_type="right_closed")` : the total of each month
-  on the 16th at midnight, which is its largest running total if a has no negative values
+* `daily_sum(a, at="center", interval_type="right_closed")` : the total of each day at 12:00 of the
+  day, which is its largest running total if a has no negative values
+* `monthly_sum(a, at="center", interval_type="right_closed")` : the total of each month on the 16th
+  at midnight, which is its largest running total if a has no negative values
+
+`daily_cumintegral(a)`, `monthly_cumintegral(a)` and `yearly_cumintegral(a)` calculate the
+running integrals of a, which start again every day, month or year like the running totals, e.g.
+the energy of the day so far of a power or the mass of a mass flow. They integrate like
+`daily_integral(a)` with its parameters time_unit, interpolation, data_frequency, max_gap and fill,
+see the method "integral" of resample below, from the start of the day up to each value: with
+`interval_type="right_closed"` up to its point in time, otherwise up to the next value, at most up
+to midnight, so that the running integral includes the time the value holds. So the running
+integral of the last value of a day is the integral of the day, if the values reach its end.
+* `daily_cumintegral(a, time_unit="1h")` : the energy in kWh of a power in kW since midnight, e.g.
+  of a power recorded on change up to its next change
+* `daily_cumintegral(a, time_unit="1s", interval_type="right_closed") * 0.000001` : the daily
+  running total in kg of a mass flow in mg/s. For 5-minute means stamped at the end of their
+  intervals, whose metadata specify them (`recording_aggregation_method`), or with
+  `interpolation="step", data_frequency="5min"`, this is the running total
+  `daily_cumsum(a * 300, interval_type="right_closed") * 0.000001` above. time_unit can be left out
+  if the unit of the metadata of a is mg/s.
+* `monthly_cumintegral(a, time_unit="1h")` : the energy in kWh of the month so far, also with
+  `whole_only="start"` like the running totals below
 
 If the queried period starts in the middle of a day, e.g. for the last 24 hours, the running totals
 of its first day are too small, since the values of this day before the start are missing. Like the
-components, the following leaves out this day, i.e. the values up to the first midnight from the
-start of the queried period on:
+components, `whole_only="start"` leaves out this day, so that
+`daily_cumsum(a, interval_type="right_closed", whole_only="start")` calculates the running totals
+of the component "Kumulierte Tagessumme" with its defaults and
+`daily_cumsum(a, whole_only="start")` those with rechtsbuendig False, likewise
+`monthly_cumsum(a, interval_type="right_closed", whole_only="start")` those of "Kumulierte
+Monatssumme". With `interval_type="right_closed"`, the value exactly at the first midnight from the
+start of the queried period on belongs to the day before and is left out with it. Without a queried
+period in the metadata of a, e.g. for manual inputs, all values are summed up. Like for resample,
+`whole_only=True` also leaves out the last day if the queried period does not contain it
+completely, e.g. the current day up to now, and `whole_only="end"` only this day.
 
-```python
-start = hdhelpers.metadata.get_queried_interval(a)[0]
-if start is not None:
-    first_day = pd.Timestamp(start).tz_convert(a.index.tz).ceil("D")
-    a = a[a.index > first_day]
-
-a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()
-```
-
-The value exactly at this midnight belongs to the day before and is left out with it. For values
-stamped at the start of their intervals, write `a.index >= first_day` and `pd.Grouper(freq="D")`.
-For months, `pd.offsets.MonthBegin().rollforward(first_day)` is the first 1st at midnight from the
-start on, which takes the place of `first_day`, with `pd.Grouper(freq="MS", closed="right")`.
-Without a queried period in the metadata of a, e.g. for manual inputs, all values are summed up.
-
-With resample, `whole_only="start"` leaves out the incomplete first day or month as well, e.g.
-`resample(a, "1D", "sum", at="center", interval_type="right_closed", whole_only="start")` for the
-total of each day at 12:00 from the first whole day on, including the current day.
+The totals of resample and its shortcuts leave out the incomplete first day or month with
+`whole_only="start"` as well, e.g.
+`daily_sum(a, at="center", interval_type="right_closed", whole_only="start")` for the total of each
+day at 12:00 from the first whole day on, including the current day.
 
 ### Missing values
 * `a.fillna(0)` : a with 0 instead of missing values
@@ -646,7 +727,8 @@ e.g. `double = lambda x: x * 2; double(a) + double(b)`.
   `exp(a)` for e to the power of a.
 * **True and False** values of an input count as 1 and 0.
 * **Error messages** tell you what to change, e.g. if the formula uses b but nothing is connected
-  to the input b.
+  to the input b, `day_sum(a)` instead of `daily_sum(a)` or `daily_sum(a, time_unit="1s")` instead
+  of `daily_integral(a, time_unit="1s")` for the total of a rate.
 
 ## Details
 The formula is calculated with the pandas function eval, see the
@@ -661,7 +743,10 @@ pandas Series, and of `abcde`, which is a pandas DataFrame, see the
 addition to pandas eval, `pi`, `abcde`, `meta`, the Python libraries pandas as `pd`, numpy as `np`
 and hdhelpers as `hdhelpers`, the function `modify_timezone` of hdhelpers, see the
 [hdhelpers documentation](https://hetida.github.io/hdhelpers/), the functions `max_at_noon` and
-`resample` and the built-in functions of Python can be used, and the formula may start with `=`.
+`resample`, the shortcuts of resample like `daily_sum`, the running totals `daily_cumsum`,
+`monthly_cumsum` and `yearly_cumsum`, the running integrals `daily_cumintegral`,
+`monthly_cumintegral` and `yearly_cumintegral` and the built-in functions of Python can be used,
+and the formula may start with `=`.
 
 The parts of the formula which pandas eval does not calculate, like `x if condition else y`,
 `lambda`, comprehensions, dictionaries, sets, f-strings, `is`, `:=` and `*` or `**` in calls, are
@@ -706,6 +791,37 @@ without points in time, `max_at_noon(a)` is a, and for a list of timeseries, it 
 results. `max_at_noon(a, exclude_today=True)` is `max_at_noon(a)` without the results of the current
 day, which starts at midnight in the same time zone, or in UTC if a has none, and of later days. By
 default (`exclude_today=False`), the current day is included.
+
+`daily_sum(a, ...)` and the other shortcuts of resample are `resample(a, frequency, method, ...)`
+with the other parameters of resample, given by name, in which the start of their name is the
+frequency, "1h" for hourly, "1D" for daily, "1W" for weekly, "1M" for monthly and "1Y" for yearly,
+and the end of their name the method, "sum", "mean", "min", "max" or "integral", e.g.
+`monthly_mean(a, at="center")` is `resample(a, "1M", "mean", at="center")`. time_unit and
+interpolation are only meaningful for those ending with `_integral`. Error messages about their
+parameters name the call of resample they are.
+
+`daily_cumsum(a)` is `a.groupby(pd.Grouper(freq="D")).cumsum()` for a sorted by its points in time,
+`monthly_cumsum(a)` the same with `freq="MS"` and `yearly_cumsum(a)` with `freq="YS"`, i.e. the
+running totals of the days, months or years of the calendar of the time zone of the points in time
+of a, in which missing values stay missing and are skipped. With `interval_type="right_closed"`
+(the same as "left_open"), it is `closed="right"`, so that a value at the start of a period belongs
+to the one ending there. The other interval types are not possible. The periods are the intervals
+of resample with the frequencies "1D", "1M" and "1Y", also for whole_only, which leaves out the
+running totals of the periods resample leaves out. The running totals keep the metadata of a, like
+the results of resample, e.g. for whole_only in a resample of them. If a has no values at all,
+`daily_cumsum(a)` is a, and for a list of timeseries, it is the list of their results.
+
+`daily_cumintegral(a, ...)`, `monthly_cumintegral(a, ...)` and `yearly_cumintegral(a, ...)`
+integrate the function of time of `resample(a, frequency, "integral", ...)` with its parameters
+time_unit, interpolation, data_frequency, max_gap and fill, see below, from the start of the period
+of each value: with `interval_type="right_closed"` up to its point in time, otherwise up to the next
+value, also one filled in, at most up to the end of the period. The periods are those of the
+running totals, also for whole_only. Missing values stay missing, and values whose running integral
+covers no time, e.g. the last value after a gap without a data frequency, have no value. Unlike for
+resample, max_gap leaves out no periods and min_coverage is not possible. The running integrals have
+the metadata of a in the unit of the integral, like the integrals of resample. If a has no values at
+all, `daily_cumintegral(a, ...)` is a, and for a list of timeseries, it is the list of their
+results.
 
 `resample(a, frequency, method, at, interval_type, whole_only, data_frequency=..., max_gap=...,
 min_coverage=..., fill=..., time_unit=..., interpolation=...)` aggregates with the pandas method
@@ -756,18 +872,34 @@ first and after the last value as far as the start of the first and the end of t
 of the queried interval like for the share of time above. In these periods, the value next to them
 holds also for "linear". Without data frequency and max_gap, the function runs from the first to the
 last value. Values at the same point in time are a jump of the function, and missing values (NaN)
-are left out.
+are left out. Without time_unit, the time unit is the one of a rate in the `unit` of the metadata of
+a, i.e. an amount followed by / and s, min, h or d (24 hours), e.g. "1s" for mg/s, otherwise the
+integral is not possible.
+
+The integral has the metadata of a, in which the `unit` of the value dimension "value" is the unit
+of the integral: of a rate in its time unit the amount, e.g. mg for mg/s in seconds or "" for 1/min
+in minutes, otherwise the unit times the symbol of the time unit, s, min, h or d, written directly
+after units of power and current like kW, mA, kVA or kvar (kWh), otherwise after · (°C·h), with a
+/ of the unit after it (Wh/m² for W/m²) and "h" for dimensionless values in hours. It is unknown
+(null) for other time units, e.g. 15 minutes, and for a rate in another time unit, e.g. l/min in
+hours. Its `measurement`, `deadband`, `default_aggregation_method` and recording, i.e.
+`recording_mode`, `data_frequency`, `data_frequency_offset`, `data_frequency_timezone` and
+`recording_aggregation_method` and `ref_data_frequency`, `ref_data_frequency_offset` and
+`ref_data_frequency_timezone` of the dataset metadata, are unknown (null), also in the metric and in
+`value_dimensions_shared`, since they describe the values integrated.
 """
 
 import ast
 import builtins
 import contextvars
 import dataclasses
+import difflib
 import re
 import textwrap
 import traceback
 import types
 import warnings
+from collections.abc import Callable
 from typing import Any
 
 import hdhelpers
@@ -782,7 +914,9 @@ from hdhelpers.metadata import (
     get_series_default_timezone,
     get_series_info,
     get_series_recording,
+    get_series_unit,
     read_metadata,
+    set_metadata,
 )
 from hdhelpers.metadata.conventions import IntervalType, MetricMetadata, ValueDimensionMetadata
 
@@ -876,15 +1010,32 @@ def start_of_today(index: pd.DatetimeIndex) -> pd.Timestamp:
 
 
 class ResampleError(ValueError):
-    """A mistake in a call of resample, explained by the message with the key in MESSAGES
+    """A mistake in a call of resample or one of its shortcuts, e.g. daily_sum, explained by the
+    message with the key in MESSAGES
 
-    The calculation explains it in the language of the component.
+    Also of a running total like daily_cumsum. The calculation explains it in the language of the
+    component.
     """
 
     def __init__(self, key: str, **values: str):
         super().__init__(MESSAGES[key].format(**values))
         self.key = key
         self.values = values
+        # the shortcut of resample the mistake was made in, e.g. daily_sum(a, ...), and the call
+        # of resample it is, by the placeholders of the message shortcut_key, None for resample
+        self.shortcut: dict[str, str] | None = None
+        self.shortcut_key = "shortcut"
+
+    def made_in(self, shortcut: str, equivalent: str, *, key: str = "shortcut") -> None:
+        """Note the shortcut the mistake was made in and the call of resample it is
+
+        E.g. daily_sum(a, ...) and resample(a, "1D", "sum", ...), for messages naming resample,
+        which the message with the key in MESSAGES puts before them, e.g. "running_integral" for
+        daily_cumintegral(a, ...), which integrates like resample(a, "1D", "integral", ...).
+        """
+        if self.shortcut is None:
+            self.shortcut = {"shortcut": shortcut, "equivalent": equivalent}
+            self.shortcut_key = key
 
 
 def variant_key(text: str) -> str:
@@ -973,6 +1124,14 @@ INTERPOLATIONS = {
     **dict.fromkeys(("linear", "linearly", "trapezoid", "trapez"), "linear"),
     **dict.fromkeys(("step", "steps", "hold", "stufe", "stufen", "treppe", "halten"), "step"),
 }
+
+# The time units of the integral by the symbols of units of time, e.g. "1s" for s, for rates like
+# mg/s, whose integral is in their time unit by default, and for the units of integrals, e.g. kWh
+RATE_TIME_UNITS = {"s": "1s", "min": "1min", "h": "1h", "d": "1D"}
+
+# Units which are written directly before the symbol of a unit of time in the unit of their
+# integral, e.g. kWh, mAh or kvarh, instead of with a multiplication sign like °C·h
+UNITS_BEFORE_TIME = re.compile(r"[A-Za-zµ]*(W|A|VA|var)")
 
 # How resample fills in the missing values in gaps up to max_gap, besides with a fixed value, by
 # the variant_key of their variants, in English and German: on a straight line between the values
@@ -1479,6 +1638,70 @@ def time_unit_length(time_unit: Any) -> float:
     return length / pd.Timedelta(1, "ns")
 
 
+# The symbols of the units of time by their length in nanoseconds, e.g. s for a second
+TIME_SYMBOLS = {
+    pd.Timedelta(time_unit) / pd.Timedelta(1, "ns"): symbol
+    for symbol, time_unit in RATE_TIME_UNITS.items()
+}
+
+
+def rate_time_unit(unit: str | None) -> str | None:
+    """The time unit of a rate in the unit, e.g. "1s" for mg/s, None for other units
+
+    A rate is an amount per unit of time, written with / followed by the symbol of the unit of
+    time: s, min, h or d for 24 hours, e.g. mg/s, l/min, m³/h or 1/min. Its integral in its time
+    unit is the amount, e.g. in mg.
+
+    >>> rate_time_unit("mg/s"), rate_time_unit("m³ / h"), rate_time_unit("kW"), rate_time_unit("m/s²")
+    ('1s', '1h', None, None)
+    """
+    if unit is None:
+        return None
+    amount, per, time = unit.rpartition("/")
+    if not per or not amount.strip():
+        return None
+    return RATE_TIME_UNITS.get(time.strip())
+
+
+def unit_of_integral(unit: str | None, time_unit: float) -> str | None:
+    """The unit of the integral of values in the unit over time in the time unit, None if unknown
+
+    The time unit is its length in nanoseconds. The integral of a rate in its time unit is the
+    amount, e.g. in mg for a mass flow in mg/s in seconds or in "" (dimensionless) for 1/min in
+    minutes. Of other units, it is the unit times the time unit, e.g. kWh for a power in kW in
+    hours, °C·h for a temperature or h for a dimensionless 0 or 1 in hours. It is unknown for an
+    unknown unit, for a time unit without a symbol, e.g. 15 minutes, and for a rate in another time
+    unit, e.g. l/min in hours.
+
+    >>> hour = pd.Timedelta("1h") / pd.Timedelta(1, "ns")
+    >>> unit_of_integral("m³/h", hour), unit_of_integral("kW", hour), unit_of_integral("°C", hour)
+    ('m³', 'kWh', '°C·h')
+    >>> unit_of_integral("", hour), unit_of_integral("W/m²", hour), unit_of_integral("1/h", hour)
+    ('h', 'Wh/m²', '')
+    >>> unit_of_integral("l/min", hour) is None, unit_of_integral(None, hour) is None
+    (True, True)
+    """
+    symbol = TIME_SYMBOLS.get(time_unit)
+    if unit is None or symbol is None:
+        return None
+    unit = unit.strip()
+    if (time := rate_time_unit(unit)) is not None:
+        if RATE_TIME_UNITS[symbol] != time:
+            return None
+        amount = unit.rpartition("/")[0].strip()
+        return "" if amount == "1" else amount
+    # e.g. Wh/m² for W/m²
+    amount, per, rest = unit.partition("/")
+    amount = amount.strip()
+    if amount in {"", "1"}:
+        times = symbol
+    elif UNITS_BEFORE_TIME.fullmatch(amount):
+        times = amount + symbol
+    else:
+        times = f"{amount}·{symbol}"
+    return times + per + rest
+
+
 def default_interpolation(series: pd.Series) -> str:
     """How the values of the series hold between their points in time, as the metadata specify
 
@@ -1506,14 +1729,21 @@ def integration(
 ) -> Integration | None:
     """How resample integrates the series, None for other methods than "integral"
 
-    The data frequency and max_gap are those of gap handling, also without it: the data frequency
-    given or those of the metadata, e.g. the heartbeat of values recorded on change as max_gap.
+    The time unit is the one given, otherwise the one of a rate in the unit of the metadata, e.g.
+    "1s" for mg/s, see rate_time_unit. The data frequency and max_gap are those of gap handling,
+    also without it: the data frequency given or those of the metadata, e.g. the heartbeat of
+    values recorded on change as max_gap.
     """
     if method != "integral":
         for name, value in (("time_unit", time_unit), ("interpolation", interpolation)):
             if value is not None:
                 raise ResampleError("resample_only_integral", name=name)
         return None
+    if time_unit is None:
+        unit = get_series_unit(series)
+        time_unit = rate_time_unit(unit)
+        if time_unit is None and unit is not None:
+            raise ResampleError("resample_time_unit_of_unit", unit=unit)
     length = time_unit_length(time_unit)
     holding = (
         default_interpolation(series)
@@ -1652,6 +1882,83 @@ def integrals(
     return pd.Series(np.where(times > 0, areas / integrated.time_unit, np.nan), index=starts)
 
 
+# The fields of the metadata of a series describing the values integrated and how they were
+# recorded, which are unknown for their integrals, see with_metadata_of_integral
+FIELDS_OF_THE_VALUES_INTEGRATED = (
+    "measurement",
+    "deadband",
+    "default_aggregation_method",
+    "recording_mode",
+    "data_frequency",
+    "data_frequency_offset",
+    "data_frequency_timezone",
+    "recording_aggregation_method",
+)
+
+# The fields of the dataset metadata on how the values were recorded, see FIELDS_OF_THE_VALUES_...
+RECORDING_OF_THE_DATASET = (
+    "ref_data_frequency",
+    "ref_data_frequency_offset",
+    "ref_data_frequency_timezone",
+)
+
+
+def with_metadata_of_integral(result: pd.Series, series: pd.Series, time_unit: float) -> pd.Series:
+    """The result, an integral of the series, with the metadata of the series in its unit
+
+    Like the results of resample, which keep the metadata of the series, but in the unit of the
+    integral, see unit_of_integral, e.g. mg for a mass flow in mg/s, and without the fields which
+    describe the values integrated and how they were recorded, see
+    FIELDS_OF_THE_VALUES_INTEGRATED, e.g. their measurement and data frequency, also not in the
+    dataset metadata. So e.g. resample(daily_integral(...), "1M", "sum", max_gap="2D") does not
+    take the integrals for 5-minute values. The time unit is its length in nanoseconds. Without
+    metadata of the series following the conventions, the result has no metadata either.
+    """
+    meta = read_metadata(series, "SERIES")
+    if meta is None:
+        result.attrs = {}
+        return result
+    unit = unit_of_integral(meta.unit(), time_unit)
+
+    def unknown(model: Any, *fields: str) -> dict[str, None]:
+        """The fields of FIELDS_OF_THE_VALUES_INTEGRATED and the other fields the model has, set
+        to None"""
+        given = model.model_dump()
+        return {
+            field: None
+            for field in (*FIELDS_OF_THE_VALUES_INTEGRATED, *fields)
+            if given.get(field) is not None
+        }
+
+    # Missing (None) fields of the value dimension "value" fall back to the metric and to
+    # value_dimensions_shared, and the recording of the metric to the dataset metadata
+    meta = meta.with_metric(None, **unknown(meta.metric(), "unit"))
+    if meta.dataset_metadata.ref_data_frequency is not None:
+        meta = meta.with_dataset_metadata(**dict.fromkeys(RECORDING_OF_THE_DATASET))
+    shared = meta.value_dimensions_shared or ()
+    if any(dimension.column == "value" for dimension in shared):
+        meta = meta.model_copy(
+            update={
+                "value_dimensions_shared": tuple(
+                    type(dimension).model_validate(
+                        dimension.model_dump() | unknown(dimension, "unit")
+                    )
+                    if dimension.column == "value"
+                    else dimension
+                    for dimension in shared
+                )
+            }
+        )
+    value = next(
+        dimension for dimension in meta.metric().value_dimensions if dimension.column == "value"
+    )
+    # which the metadata of a series have, see the conventions
+    meta = meta.with_value_dimension(None, "value", **unknown(value), unit=unit)
+    result.attrs = dict(series.attrs)
+    set_metadata(result, meta)
+    return result
+
+
 def aggregation(resampler: Any, method: Any, in_range: slice) -> pd.Series:
     """The values aggregated with the method in the intervals of the range, at their starts
 
@@ -1778,6 +2085,12 @@ def resample(
         method = get_series_default_aggregation_method(series)
     if isinstance(method, str):
         method = METHOD_ALIASES.get(variant_key(method), method.strip().lower())
+    if method == "sum" and time_unit is not None:
+        raise ResampleError(
+            "resample_total_of_rate",
+            integral=f'resample(a, {written(frequency)}, "integral", time_unit={written(time_unit)})',
+            total=f'resample(a, {written(frequency)}, "sum")',
+        )
     gaps = gap_handling(
         series, data_frequency, max_gap, min_coverage, fill, integral=method == "integral"
     )
@@ -1830,11 +2143,18 @@ def resample(
     if (in_resolution == stamps).all():
         stamps = in_resolution
     result = aggregated.set_axis(stamps)
+    if integrated is not None:
+        result = with_metadata_of_integral(result, series, integrated.time_unit)
     if at_start or at_end:
         result = result[
             whole_intervals(series, starts, ends, interval_type, at_start=at_start, at_end=at_end)
         ]
     return result
+
+
+def written(value: Any) -> str:
+    """The value as written in a formula, e.g. "1h" with quotes for a text, for messages"""
+    return f'"{value}"' if isinstance(value, str) else str(value)
 
 
 def before_today(series: pd.Series) -> pd.Series:
@@ -1888,18 +2208,22 @@ def max_at_noon(
     2026-03-30 12:00:00+02:00    2.0
     dtype: float64
     """
-    result = resample(
-        series,
-        "1D",
-        "max",
-        at="center",
-        interval_type=interval_type,
-        whole_only=whole_only,
-        data_frequency=data_frequency,
-        max_gap=max_gap,
-        min_coverage=min_coverage,
-        fill=fill,
-    )
+    try:
+        result = resample(
+            series,
+            "1D",
+            "max",
+            at="center",
+            interval_type=interval_type,
+            whole_only=whole_only,
+            data_frequency=data_frequency,
+            max_gap=max_gap,
+            min_coverage=min_coverage,
+            fill=fill,
+        )
+    except ResampleError as error:
+        error.made_in("max_at_noon(a, ...)", 'resample(a, "1D", "max", at="center", ...)')
+        raise
     if not exclude_today:
         return result
     if isinstance(result, list):
@@ -1907,13 +2231,521 @@ def max_at_noon(
     return before_today(result)
 
 
+# The frequencies of the periods of the shortcuts of resample by the start of their names, e.g.
+# daily for daily_sum(a), which is resample(a, "1D", "sum")
+PERIODS = {"hourly": "1h", "daily": "1D", "weekly": "1W", "monthly": "1M", "yearly": "1Y"}
+
+# The methods of resample the shortcuts aggregate with, the end of their names, e.g. sum in the
+# name daily_sum
+SHORTCUT_METHODS = ("sum", "mean", "min", "max", "integral")
+
+# The periods in which running totals start again, the start of their names, e.g. daily in the
+# name daily_cumsum
+RUNNING_TOTAL_PERIODS = ("daily", "monthly", "yearly")
+
+
+def resample_shortcut(period: str, method: str) -> Callable[..., pd.Series | list[pd.Series]]:
+    """The shortcut of resample for the period and the method, e.g. daily_sum
+
+    daily_sum(a, ...) is resample(a, "1D", "sum", ...) with the other parameters of resample,
+    given by name. Mistakes in them are explained like for resample, after the call of resample
+    the shortcut is, since the messages name resample.
+
+    >>> a = pd.Series(
+    ...     [1.0, 2.0, 4.0],
+    ...     index=pd.date_range("2026-03-29T00:00", periods=3, freq="12h", tz="Europe/Berlin"),
+    ... )
+    >>> daily_sum = resample_shortcut("daily", "sum")
+    >>> daily_sum(a, at="center")
+    2026-03-29 12:00:00+02:00    3.0
+    2026-03-30 12:00:00+02:00    4.0
+    dtype: float64
+    """
+    name = f"{period}_{method}"
+    frequency = PERIODS[period]
+
+    def shortcut(
+        series: pd.Series | list[pd.Series] | tuple[pd.Series, ...],
+        *,
+        at: str | None = None,
+        interval_type: str | None = None,
+        whole_only: bool | str = False,
+        data_frequency: Any = None,
+        max_gap: Any = None,
+        min_coverage: Any = None,
+        fill: Any = None,
+        time_unit: Any = None,
+        interpolation: Any = None,
+    ) -> pd.Series | list[pd.Series]:
+        if method == "sum" and time_unit is not None:
+            # e.g. daily_integral(a, time_unit="1s") for the daily total of a rate
+            raise ResampleError(
+                "resample_total_of_rate",
+                integral=f"{period}_integral(a, time_unit={written(time_unit)})",
+                total=f"{name}(a)",
+            )
+        try:
+            return resample(
+                series,
+                frequency,
+                method,
+                at,
+                interval_type,
+                whole_only,
+                data_frequency=data_frequency,
+                max_gap=max_gap,
+                min_coverage=min_coverage,
+                fill=fill,
+                time_unit=time_unit,
+                interpolation=interpolation,
+            )
+        except ResampleError as error:
+            error.made_in(f"{name}(a, ...)", f'resample(a, "{frequency}", "{method}", ...)')
+            raise
+
+    # e.g. for Python's errors about its parameters, like "daily_sum() got an unexpected ..."
+    shortcut.__name__ = shortcut.__qualname__ = name
+    shortcut.__doc__ = f'resample(series, "{frequency}", "{method}", ...), see resample'
+    return shortcut
+
+
+def interval_type_of_running_totals(interval_type: Any, name: str) -> IntervalType:
+    """Which period a value at the boundary of two periods belongs to for the running totals
+
+    The one starting there (left_closed, the default) or the one ending there (right_closed),
+    like for the interval types of resample. Running totals start again at the boundary, so
+    that a value there belongs to exactly one of them.
+
+    >>> interval_type_of_running_totals("Rechtsbündig", "daily_cumsum")
+    <IntervalType.RIGHT_CLOSED: 'right_closed'>
+    """
+    if interval_type is None:
+        return DEFAULT_INTERVAL_TYPE
+    meaning = (
+        INTERVAL_TYPES.get(variant_key(interval_type)) if isinstance(interval_type, str) else None
+    )
+    if meaning not in {IntervalType.LEFT_CLOSED, IntervalType.RIGHT_CLOSED}:
+        raise ResampleError("cumsum_interval_type", name=name, interval_type=str(interval_type))
+    return meaning
+
+
+def periods_of(
+    index: pd.DatetimeIndex, offset: pd.DateOffset, interval_type: IntervalType
+) -> tuple[np.ndarray, pd.DatetimeIndex, pd.DatetimeIndex]:
+    """The period of the frequency each point in time belongs to, and the starts and ends of the
+    periods
+
+    The periods are the intervals of resample from the one of the first point in time to the one
+    of the last, numbered from 0, e.g. the days from midnight to midnight in the time zone of the
+    sorted points in time. A point in time at the boundary of two periods belongs to the one
+    starting there, or for the interval type right_closed to the one ending there.
+    """
+    times = index.as_unit("ns")
+    if interval_type is IntervalType.RIGHT_CLOSED:
+        # just before the boundary, in the period ending there, like with_interval_type does
+        times = times - pd.Timedelta(1, "ns")
+    points = pd.Series(0, index=times)
+    starts = points.resample(offset, closed="left", label="left").size().index
+    ends = points.resample(offset, closed="left", label="right").size().index
+    return starts.searchsorted(times, side="right") - 1, starts, ends
+
+
+def running_totals(
+    series: pd.Series | list[pd.Series] | tuple[pd.Series, ...],
+    period: str,
+    interval_type: Any,
+    whole_only: Any,
+) -> pd.Series | list[pd.Series]:
+    """The running totals of the series, which start again in each period, e.g. every day
+
+    The periods follow the calendar of the time zone of the points in time, e.g. days from
+    midnight to midnight, also with 23 or 25 hours, like the intervals of resample with the
+    frequency of the period, see PERIODS. A value at the boundary of two periods belongs to the
+    one starting there, or with the interval type right_closed to the one ending there, see
+    interval_type_of_running_totals. Missing values stay missing and are skipped. With
+    whole_only, the running totals of the periods which the queried interval of the metadata
+    does not contain whole are left out, like the intervals of resample, see whole_sides. The
+    running totals keep the metadata of the series, like the results of resample.
+
+    A series without values, e.g. an empty manual input without points in time, stays as it is.
+    A list (or tuple) of series results in the list of the results of each of them.
+
+    >>> a = pd.Series(
+    ...     [1.0, 2.0, 4.0],
+    ...     index=pd.DatetimeIndex(["2026-03-29T12:00", "2026-03-29T18:00", "2026-03-30T00:00"]),
+    ... ).tz_localize("Europe/Berlin")
+    >>> running_totals(a, "daily", None, False)
+    2026-03-29 12:00:00+02:00    1.0
+    2026-03-29 18:00:00+02:00    3.0
+    2026-03-30 00:00:00+02:00    4.0
+    dtype: float64
+    >>> running_totals(a, "daily", "right_closed", False)
+    2026-03-29 12:00:00+02:00    1.0
+    2026-03-29 18:00:00+02:00    3.0
+    2026-03-30 00:00:00+02:00    7.0
+    dtype: float64
+    """
+    name = f"{period}_cumsum"
+    holding = interval_type_of_running_totals(interval_type, name)
+    try:
+        at_start, at_end = whole_sides(whole_only)
+    except ResampleError as error:
+        raise ResampleError("cumsum_whole_only", name=name, whole_only=str(whole_only)) from error
+    if isinstance(series, list | tuple):
+        return [running_totals(single, period, interval_type, whole_only) for single in series]
+    if not isinstance(series, pd.Series):
+        raise ResampleError("cumsum_series", name=name)
+    if series.empty:
+        return series
+    if not isinstance(series.index, pd.DatetimeIndex):
+        raise ResampleError("cumsum_series", name=name)
+
+    values = series.sort_index(kind="stable")
+    periods, starts, ends = periods_of(values.index, resample_offset(PERIODS[period]), holding)
+    totals = values.groupby(periods).cumsum()
+    if at_start or at_end:
+        whole = whole_intervals(series, starts, ends, holding, at_start=at_start, at_end=at_end)
+        totals = totals[whole[periods]]
+    totals.attrs = series.attrs
+    return totals
+
+
+def running_total(period: str) -> Callable[..., pd.Series | list[pd.Series]]:
+    """The running total starting again in each period, e.g. daily_cumsum for every day
+
+    daily_cumsum(a) is a.groupby(pd.Grouper(freq="D")).cumsum() for a sorted by its points in
+    time, see running_totals.
+    """
+    name = f"{period}_cumsum"
+
+    def running_total(
+        series: pd.Series | list[pd.Series] | tuple[pd.Series, ...],
+        *,
+        interval_type: str | None = None,
+        whole_only: bool | str = False,
+        time_unit: Any = None,
+    ) -> pd.Series | list[pd.Series]:
+        if time_unit is not None:
+            # only to explain that the running totals of a rate are its running integrals
+            raise ResampleError(
+                "resample_total_of_rate",
+                integral=f"{period}_cumintegral(a, time_unit={written(time_unit)})",
+                total=f"{name}(a)",
+            )
+        return running_totals(series, period, interval_type, whole_only)
+
+    # e.g. for Python's errors about its parameters, like "daily_cumsum() got an unexpected ..."
+    running_total.__name__ = running_total.__qualname__ = name
+    running_total.__doc__ = f"The running totals starting again in each period, see {name}"
+    return running_total
+
+
+def running_integrals(
+    series: pd.Series | list[pd.Series] | tuple[pd.Series, ...],
+    period: str,
+    *,
+    time_unit: Any,
+    interpolation: Any,
+    interval_type: Any,
+    whole_only: Any,
+    data_frequency: Any,
+    max_gap: Any,
+    fill: Any,
+) -> pd.Series | list[pd.Series]:
+    """The running integrals of the series, which start again in each period, e.g. every day
+
+    The integral of each period, like resample(series, frequency, "integral", ...) with the
+    frequency of the period, see PERIODS, from its start up to each value: With the interval type
+    right_closed, for values stamped at the end of their intervals, up to its point in time, and
+    otherwise, for values stamped at their start, up to the next value, at most up to the end of
+    the period, so that it includes the time the value holds. So the running integral of the last
+    value of a period is its integral if the values reach its end. The time unit, interpolation,
+    data frequency, max_gap and fill are those of resample, see Integration and Gaps, and a value at
+    the boundary of two periods belongs to one of them like for running_totals. Missing values stay
+    missing, and values whose running integral covers no time have no value, like the intervals of
+    resample. The running integrals have the metadata of the series in the unit of the integral,
+    see with_metadata_of_integral.
+
+    A series without values, e.g. an empty manual input without points in time, stays as it is.
+    A list (or tuple) of series results in the list of the results of each of them.
+
+    >>> a = pd.Series(
+    ...     [1.0, 2.0, 4.0],
+    ...     index=pd.DatetimeIndex(["2026-03-29T12:00", "2026-03-29T18:00", "2026-03-30T00:00"]),
+    ... ).tz_localize("Europe/Berlin")
+    >>> parameters = dict(time_unit="1h", interpolation="step", data_frequency="6h")
+    >>> running_integrals(
+    ...     a, "daily", interval_type=None, whole_only=False, max_gap=None, fill=None, **parameters
+    ... )
+    2026-03-29 12:00:00+02:00     6.0
+    2026-03-29 18:00:00+02:00    18.0
+    2026-03-30 00:00:00+02:00    24.0
+    dtype: float64
+    """
+    name = f"{period}_cumintegral"
+    holding = interval_type_of_running_totals(interval_type, name)
+    try:
+        at_start, at_end = whole_sides(whole_only)
+    except ResampleError as error:
+        raise ResampleError("cumsum_whole_only", name=name, whole_only=str(whole_only)) from error
+    if isinstance(series, list | tuple):
+        return [
+            running_integrals(
+                single,
+                period,
+                time_unit=time_unit,
+                interpolation=interpolation,
+                interval_type=interval_type,
+                whole_only=whole_only,
+                data_frequency=data_frequency,
+                max_gap=max_gap,
+                fill=fill,
+            )
+            for single in series
+        ]
+    if not isinstance(series, pd.Series):
+        raise ResampleError("cumintegral_series", name=name)
+    try:
+        gaps = gap_handling(series, data_frequency, max_gap, None, fill, integral=True)
+        integrated = integration(series, "integral", time_unit, interpolation, data_frequency, gaps)
+    except ResampleError as error:
+        frequency = PERIODS[period]
+        error.made_in(
+            f"{name}(a, ...)",
+            f'resample(a, "{frequency}", "integral", ...)',
+            key="running_integral",
+        )
+        raise
+    if series.empty:
+        return series
+    if not isinstance(series.index, pd.DatetimeIndex):
+        raise ResampleError("cumintegral_series", name=name)
+
+    values = series.sort_index(kind="stable")
+    numbers = values.set_axis(values.index.as_unit("ns"))
+    if gaps is not None and gaps.frequency is not None and gaps.max_gap is not None:
+        numbers = with_filled_gaps(numbers, gaps.frequency, gaps.max_gap, gaps.fill)
+    present = numbers.dropna()
+    periods, starts, ends = periods_of(values.index, resample_offset(PERIODS[period]), holding)
+    pieces = integrated_function(
+        present,
+        covered_since(series, present.index, starts),
+        covered_until(series, present.index, ends),
+        integrated,
+        end_stamped=holding is IntervalType.RIGHT_CLOSED,
+    )
+    times = values.index.as_unit("ns").asi8
+    since = starts.as_unit("ns").asi8[periods]
+    if holding is IntervalType.RIGHT_CLOSED:
+        until = times
+    else:
+        # up to the next value, also one filled in, at most up to the end of the period
+        later = present.index.asi8
+        following = np.append(later, np.iinfo(np.int64).max)[
+            np.searchsorted(later, times, side="right")
+        ]
+        until = np.minimum(following, ends.as_unit("ns").asi8[periods])
+    areas = integral_up_to(until, *pieces) - integral_up_to(since, *pieces)
+    covered = covered_time(until, *pieces[:2]) - covered_time(since, *pieces[:2])
+    integrals = pd.Series(
+        np.where(covered > 0, areas / integrated.time_unit, np.nan),
+        index=values.index,
+        name=series.name,
+    ).where(values.notna().to_numpy())
+    integrals = with_metadata_of_integral(integrals, series, integrated.time_unit)
+    if at_start or at_end:
+        whole = whole_intervals(series, starts, ends, holding, at_start=at_start, at_end=at_end)
+        integrals = integrals[whole[periods]]
+    return integrals
+
+
+def running_integral(period: str) -> Callable[..., pd.Series | list[pd.Series]]:
+    """The running integral starting again in each period, e.g. daily_cumintegral for every day
+
+    daily_cumintegral(a, ...) integrates like resample(a, "1D", "integral", ...) up to each value,
+    see running_integrals.
+    """
+    name = f"{period}_cumintegral"
+
+    def running_integral(
+        series: pd.Series | list[pd.Series] | tuple[pd.Series, ...],
+        *,
+        time_unit: Any = None,
+        interpolation: Any = None,
+        interval_type: str | None = None,
+        whole_only: bool | str = False,
+        data_frequency: Any = None,
+        max_gap: Any = None,
+        fill: Any = None,
+    ) -> pd.Series | list[pd.Series]:
+        return running_integrals(
+            series,
+            period,
+            time_unit=time_unit,
+            interpolation=interpolation,
+            interval_type=interval_type,
+            whole_only=whole_only,
+            data_frequency=data_frequency,
+            max_gap=max_gap,
+            fill=fill,
+        )
+
+    # e.g. for Python's errors about its parameters, like "daily_cumintegral() got an ..."
+    running_integral.__name__ = running_integral.__qualname__ = name
+    running_integral.__doc__ = f"The running integrals starting again in each period, see {name}"
+    return running_integral
+
+
+# The shortcuts of resample, e.g. daily_sum(a) for resample(a, "1D", "sum"), the running totals,
+# e.g. daily_cumsum(a), and the running integrals, e.g. daily_cumintegral(a), by name
+SHORTCUTS = {
+    **{
+        f"{period}_{method}": resample_shortcut(period, method)
+        for period in PERIODS
+        for method in SHORTCUT_METHODS
+    },
+    **{f"{period}_cumsum": running_total(period) for period in RUNNING_TOTAL_PERIODS},
+    **{f"{period}_cumintegral": running_integral(period) for period in RUNNING_TOTAL_PERIODS},
+}
+
 # Functions which are called in Python, unlike the FUNCTIONS of pandas eval, e.g. for
-# modify_timezone(a, "Europe/Berlin") or max_at_noon(a) * b in a formula
+# modify_timezone(a, "Europe/Berlin"), max_at_noon(a) * b or daily_sum(a) in a formula
 HELPER_FUNCTIONS = {
     "modify_timezone": hdhelpers.modify_timezone,
     "max_at_noon": max_at_noon,
     "resample": resample,
+    **SHORTCUTS,
 }
+
+# The helper functions which take a timeseries, or a list of them, and only parameters given by
+# name
+SERIES_FUNCTIONS = ("max_at_noon", *SHORTCUTS)
+
+# Words for the periods in other names of the shortcuts, e.g. tages in Tagessumme for daily_sum,
+# written as variant_key writes them, by the period. German adjectives ending with lich, like
+# täglich, also count with the endings e, er and es, e.g. in tägliches_maximum.
+PERIOD_WORDS = {
+    "hourly": ("hourly", "hour", "stunden", "stuendlich"),
+    "daily": ("daily", "day", "tages", "taeglich"),
+    "weekly": ("weekly", "week", "wochen", "woechentlich"),
+    "monthly": ("monthly", "month", "monats", "monatlich"),
+    "yearly": ("yearly", "year", "annual", "jahres", "jaehrlich"),
+}
+
+# Words for the methods in other names of the shortcuts, e.g. summe in Tagessumme for daily_sum,
+# by the method
+METHOD_WORDS = {
+    "sum": ("sum", "total", "summe"),
+    "mean": ("mean", "avg", "average", "mittel", "mittelwert", "durchschnitt"),
+    "min": ("min", "minimum"),
+    "max": ("max", "maximum"),
+    "integral": ("integral",),
+}
+
+# Words for running totals in other names of them, e.g. kumulierte in kumulierte_tagessumme for
+# daily_cumsum
+CUMULATIVE_WORDS = ("cumulative", "cumulated", "running", "kumulierte", "kumuliert", "laufende")
+
+
+def shortcut_aliases() -> dict[str, str]:
+    """The shortcuts other names of them stand for, by the variant_key of these names
+
+    E.g. daily_sum for Tagessumme, day_sum or daily_total, daily_cumsum for
+    kumulierte_tagessumme and daily_cumintegral for running_daily_integral, which the messages
+    explaining mistakes suggest instead.
+
+    >>> aliases = shortcut_aliases()
+    >>> aliases["tagessumme"], aliases["daytotal"], aliases["kumuliertetagessumme"]
+    ('daily_sum', 'daily_sum', 'daily_cumsum')
+    >>> aliases["taeglichesmaximum"], aliases["runningdailyintegral"]
+    ('daily_max', 'daily_cumintegral')
+    """
+    aliases = {}
+    for period, words in PERIOD_WORDS.items():
+        period_words = [
+            *words,
+            *(
+                word + ending
+                for word in words
+                if word.endswith("lich")
+                for ending in ("e", "er", "es")
+            ),
+        ]
+        for period_word in period_words:
+            for method, method_words in METHOD_WORDS.items():
+                for method_word in method_words:
+                    aliases[period_word + method_word] = f"{period}_{method}"
+            if period in RUNNING_TOTAL_PERIODS:
+                aliases[period_word + "cumsum"] = f"{period}_cumsum"
+                aliases[period_word + "cumintegral"] = f"{period}_cumintegral"
+                for cumulative in CUMULATIVE_WORDS:
+                    for sum_word in METHOD_WORDS["sum"]:
+                        aliases[cumulative + period_word + sum_word] = f"{period}_cumsum"
+                        aliases[period_word + cumulative + sum_word] = f"{period}_cumsum"
+                    aliases[cumulative + period_word + "integral"] = f"{period}_cumintegral"
+                    aliases[period_word + cumulative + "integral"] = f"{period}_cumintegral"
+    return aliases
+
+
+SHORTCUT_ALIASES = shortcut_aliases()
+
+
+def helper_function_meant(name: str) -> str | None:
+    """The helper function an unknown function name stands for, None if not clear
+
+    The helper function in other letter cases, e.g. daily_sum for Daily_Sum, the shortcut other
+    names of it stand for, e.g. daily_sum for Tagessumme, or one with a similar name, e.g.
+    daily_sum for dayly_sum.
+
+    >>> helper_function_meant("Tagessumme"), helper_function_meant("dayly_sum")
+    ('daily_sum', 'daily_sum')
+    >>> helper_function_meant("quadrat") is None
+    True
+    """
+    if name.lower() in HELPER_FUNCTIONS:
+        return name.lower()
+    if (alias := SHORTCUT_ALIASES.get(variant_key(name))) is not None:
+        return alias
+    similar = difflib.get_close_matches(name.lower(), list(HELPER_FUNCTIONS), n=1, cutoff=0.8)
+    return similar[0] if similar else None
+
+
+def helper_example(name: str, *, with_parameter: bool = False) -> str:
+    """An example of a call of the helper function, e.g. daily_sum(a)
+
+    With a parameter given by name for the helper functions in SERIES_FUNCTIONS.
+
+    >>> helper_example("daily_sum"), helper_example("daily_sum", with_parameter=True)
+    ('daily_sum(a)', 'daily_sum(a, at="center")')
+    >>> helper_example("daily_integral"), helper_example("resample")
+    ('daily_integral(a, time_unit="1h")', 'resample(a, "1h", "mean")')
+    """
+    if name.endswith("integral"):
+        return f'{name}(a, time_unit="1h")'
+    examples = {
+        "modify_timezone": 'modify_timezone(a, "Europe/Berlin")',
+        "resample": 'resample(a, "1h", "mean")',
+    }
+    if name in examples or not with_parameter:
+        return examples.get(name, f"{name}(a)")
+    if name == "max_at_noon":
+        return "max_at_noon(a, exclude_today=True)"
+    parameter = 'interval_type="right_closed"' if name.endswith("_cumsum") else 'at="center"'
+    return f"{name}(a, {parameter})"
+
+
+def takes_one_series(call: ast.Call) -> bool:
+    """Whether the call gives one value without a name, or by the name series, and only
+    parameters with their names otherwise, unless unpacked values hide this, e.g. in f(*values)
+    """
+    if any(isinstance(value, ast.Starred) for value in call.args) or any(
+        keyword.arg is None for keyword in call.keywords
+    ):
+        # Python checks the values unpacked
+        return True
+    by_name = [keyword.arg for keyword in call.keywords]
+    return len(call.args) + by_name.count("series") == 1
+
 
 # The names formulas can use in addition to the inputs, abcde and meta
 PREDEFINED_NAMES = CONSTANTS | MODULES | HELPER_FUNCTIONS
@@ -2016,9 +2848,11 @@ MESSAGES = {
     "unknown_name": (
         "{name} is unknown. The formula can use the inputs a, b, c, d, e (in lowercase letters),"
         " the table abcde of all of them, their metadata like meta.a.max, numbers, the number pi,"
-        " the functions modify_timezone, max_at_noon and resample, the built-in functions of"
-        " Python like len, the Python libraries pandas as pd, numpy as np and hdhelpers, and names"
-        " defined in lines of Python code before the formula."
+        " the functions modify_timezone, max_at_noon and resample, the shortcuts of resample like"
+        " daily_sum, the running totals like daily_cumsum and the running integrals like"
+        " daily_cumintegral, the built-in functions of Python like len, the Python libraries"
+        " pandas as pd, numpy as np and hdhelpers, and names defined in lines of Python code before"
+        " the formula."
     ),
     "metadata_input": (
         "meta is followed by the input whose metadata the formula uses, e.g. meta.a.max for the"
@@ -2044,8 +2878,16 @@ MESSAGES = {
     "unknown_function": "The function {name} does not exist here.",
     "replacement": " Write for example {replacement} instead.",
     "functions": (
-        " Available functions: {functions}, the built-in functions of Python like len and"
-        " functions defined in lines of Python code before the formula."
+        " Available functions: {functions}, the shortcuts of resample like daily_sum(a), whose"
+        " names are hourly, daily, weekly, monthly or yearly followed by _sum, _mean, _min, _max"
+        " or _integral, the running totals daily_cumsum(a), monthly_cumsum(a) and"
+        " yearly_cumsum(a), the running integrals daily_cumintegral(a), monthly_cumintegral(a)"
+        " and yearly_cumintegral(a), the built-in functions of Python like len and functions"
+        " defined in lines of Python code before the formula."
+    ),
+    "series_and_names": (
+        "{name} needs the timeseries or a list of them in its brackets, followed only by"
+        " parameters with their names, e.g. {example}."
     ),
     "sum": (
         "sum(a, b) of Python adds b to the sum of all values of a. For the sum at each point in"
@@ -2147,7 +2989,15 @@ MESSAGES = {
     "resample_needs_time_unit": (
         'The method "integral" of resample needs the time unit of the values, e.g.'
         ' time_unit="1h" for the energy in kWh of a power in kW or time_unit="1s" for the mass in'
-        " mg of a mass flow in mg/s."
+        " mg of a mass flow in mg/s. Without it, the time unit is the one of a unit per time of"
+        ' the metadata of the timeseries, e.g. "1s" for mg/s, but the timeseries has no unit in'
+        " its metadata."
+    ),
+    "resample_time_unit_of_unit": (
+        'The method "integral" of resample needs the time unit of the values, e.g.'
+        ' time_unit="1h" for the energy in kWh of a power in kW. Without it, the time unit is the'
+        ' one of a unit per time of the metadata of the timeseries, e.g. "1s" for mg/s, but its'
+        ' unit is "{unit}".'
     ),
     "resample_time_unit": (
         'resample does not know time_unit="{time_unit}". The time unit is a duration greater than'
@@ -2163,6 +3013,36 @@ MESSAGES = {
         '{name} is only meaningful for the method "integral" of resample, e.g.'
         ' resample(a, "1D", "integral", time_unit="1h") for the daily energy in kWh of a power in'
         " kW."
+    ),
+    "resample_total_of_rate": (
+        "time_unit is only meaningful for integrals: The total of a rate over time, e.g. the mass"
+        " in mg of a mass flow in mg/s, is its integral, e.g. {integral}. For periodic values"
+        " which each hold for their period, e.g. means of 5 minutes, it is {total} times the length"
+        " of the period in the time unit, e.g. times 300 for 5 minutes in seconds."
+    ),
+    "shortcut": "{shortcut} is {equivalent}. ",
+    "running_integral": "{shortcut} integrates like {equivalent}. ",
+    "cumsum_series": (
+        "{name} sums up a timeseries with points in time or a list of them, e.g. {name}(a) or"
+        " {name}([a, b])."
+    ),
+    "cumintegral_series": (
+        "{name} integrates a timeseries with points in time or a list of them, e.g."
+        ' {name}(a, time_unit="1h") or {name}([a, b], time_unit="1h").'
+    ),
+    "cumsum_interval_type": (
+        '{name} does not know interval_type="{interval_type}". Write "left_closed" (the same as'
+        ' "right_open", the default) for values stamped at the start of their intervals, whose'
+        " value at the start of a period, e.g. at midnight, starts the new period, or"
+        ' "right_closed" (the same as "left_open") for values stamped at the end of their'
+        " intervals, whose value there belongs to the period ending then."
+    ),
+    "cumsum_whole_only": (
+        "{name} does not know whole_only={whole_only}. Write whole_only=True to leave out the"
+        " running totals of the days, months or years the queried period does not contain"
+        ' completely, or "start" or "end" to leave out only those at its start or its end, e.g.'
+        ' whole_only="start" without the incomplete first day, whose running totals lack the'
+        " values before the start of the query, but with the current day up to now."
     ),
     "failed": "The formula could not be calculated: {error}",
     "failed_in_line": "The formula could not be calculated because of line {line}: {error}",
@@ -2219,7 +3099,18 @@ def check_function_call(call: ast.Call, language: Language, defined: set[str]) -
         # a missing * between a number or input and a bracket, like in 2(a + b) or a(b + c)
         raise formula_error(language.messages["multiplication"], language)
     name = call.func.id
-    if name in defined or name in HELPER_FUNCTIONS:
+    if name in defined:
+        # Python checks the values in the brackets
+        return
+    if name in HELPER_FUNCTIONS:
+        if name in SERIES_FUNCTIONS and not takes_one_series(call):
+            # e.g. daily_sum(a, "center") instead of daily_sum(a, at="center")
+            raise formula_error(
+                language.messages["series_and_names"].format(
+                    name=name, example=helper_example(name, with_parameter=True)
+                ),
+                language,
+            )
         # Python checks the values in the brackets
         return
     if name in BUILTINS:
@@ -2238,13 +3129,25 @@ def check_function_call(call: ast.Call, language: Language, defined: set[str]) -
             replacement = function_example(name.lower())
         if replacement is None and name.lower() in BUILTINS:
             replacement = f"{name.lower()}(a)"
+        if replacement is None and (helper := helper_function_meant(name)) is not None:
+            # e.g. daily_sum(a) for Tagessumme(a)
+            replacement = helper_example(helper)
         raise formula_error(
             language.messages["unknown_function"].format(name=name)
             + (
                 language.messages["replacement"].format(replacement=replacement)
                 if replacement is not None
                 else language.messages["functions"].format(
-                    functions=", ".join([*FUNCTIONS, *HELPER_FUNCTIONS])
+                    functions=", ".join(
+                        [
+                            *FUNCTIONS,
+                            *(
+                                function
+                                for function in HELPER_FUNCTIONS
+                                if function not in SHORTCUTS
+                            ),
+                        ]
+                    )
                 )
             ),
             language,
@@ -2826,9 +3729,11 @@ def calculate(
             error.input_name, error.field, series_inputs[error.input_name], language
         ) from error
     except ResampleError as error:
-        raise formula_error(
-            language.messages[error.key].format(**error.values), language
-        ) from error
+        message = language.messages[error.key].format(**error.values)
+        if error.shortcut is not None:
+            # e.g. daily_sum(a, ...) is resample(a, "1D", "sum", ...). resample does not know ...
+            message = language.messages[error.shortcut_key].format(**error.shortcut) + message
+        raise formula_error(message, language) from error
     except NameError as error:
         if type(error) is NameError and error.name is not None:
             # e.g. an input which is not connected, used in the lines of code before the formula
@@ -3099,47 +4004,41 @@ def assert_sums_of_the_component(formula, periods, a, **inputs):
     )
 
 
-CUMULATIVE_DAILY_TOTAL = 'a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()'
+RUNNING_DAILY_TOTAL = 'daily_cumsum(a, interval_type="right_closed")'
 
 
-def largest_cumulative_daily_total(at):
-    return (
-        f'resample({CUMULATIVE_DAILY_TOTAL}, "1D", "max", at="{at}", interval_type="right_closed")'
-    )
+def largest_running_daily_total(at):
+    return f'daily_max({RUNNING_DAILY_TOTAL}, at="{at}", interval_type="right_closed")'
 
 
 @pytest.mark.parametrize(
     ("formula", "periods", "inputs"),
     [
-        (CUMULATIVE_DAILY_TOTAL, "days", {}),
-        ('a.groupby(pd.Grouper(freq="D")).cumsum()', "days", {"rechtsbuendig": False}),
-        ('a.groupby(pd.Grouper(freq="MS", closed="right")).cumsum()', "months", {}),
+        (RUNNING_DAILY_TOTAL, "days", {}),
+        ("daily_cumsum(a)", "days", {"rechtsbuendig": False}),
+        ('monthly_cumsum(a, interval_type="right_closed")', "months", {}),
         (
-            '(a * 300).groupby(pd.Grouper(freq="D", closed="right")).cumsum() * 0.000001',
+            'daily_cumsum(a * 300, interval_type="right_closed") * 0.000001',
             "days",
             {"faktor_zeiteinheit": 300.0, "faktor_mengeneinheit": 0.000001},
         ),
         (
             (
-                'resample(a, "1h", "sum", interval_type="right_closed").fillna(0)'
-                '.groupby(pd.Grouper(freq="D", closed="right")).cumsum()'
+                'daily_cumsum(hourly_sum(a, interval_type="right_closed").fillna(0),'
+                ' interval_type="right_closed")'
             ),
             "days",
             {"frequenz": "1h"},
         ),
         (
-            'resample(a, "1h", "sum").fillna(0).groupby(pd.Grouper(freq="D")).cumsum()',
+            "daily_cumsum(hourly_sum(a).fillna(0))",
             "days",
             {"frequenz": "1h", "rechtsbuendig": False},
         ),
+        ('daily_sum(a, interval_type="right_closed").fillna(0)', "days", {"frequenz": "1D"}),
+        (largest_running_daily_total("center"), "days", {"nur_maximum_bei": "mitte"}),
         (
-            'resample(a, "1D", "sum", interval_type="right_closed").fillna(0)',
-            "days",
-            {"frequenz": "1D"},
-        ),
-        (largest_cumulative_daily_total("center"), "days", {"nur_maximum_bei": "mitte"}),
-        (
-            f'max_at_noon({CUMULATIVE_DAILY_TOTAL}, interval_type="right_closed")',
+            f'max_at_noon({RUNNING_DAILY_TOTAL}, interval_type="right_closed")',
             "days",
             {"nur_maximum_bei": "mitte"},
         ),
@@ -3154,11 +4053,11 @@ def test_documented_cumulative_totals_are_those_of_the_components(formula, perio
 @pytest.mark.parametrize(
     ("formula", "periods", "inputs"),
     [
-        ('a.groupby(pd.Grouper(freq="MS")).cumsum()', "months", {"rechtsbuendig": False}),
-        (largest_cumulative_daily_total("start"), "days", {"nur_maximum_bei": "links"}),
-        (largest_cumulative_daily_total("end"), "days", {"nur_maximum_bei": "rechts"}),
+        ("monthly_cumsum(a)", "months", {"rechtsbuendig": False}),
+        (largest_running_daily_total("start"), "days", {"nur_maximum_bei": "links"}),
+        (largest_running_daily_total("end"), "days", {"nur_maximum_bei": "rechts"}),
         (
-            'resample(a.groupby(pd.Grouper(freq="D")).cumsum(), "1D", "max", at="center")',
+            'daily_max(daily_cumsum(a), at="center")',
             "days",
             {"nur_maximum_bei": "mitte", "rechtsbuendig": False},
         ),
@@ -3173,8 +4072,8 @@ def test_described_variants_of_the_cumulative_totals_are_those_of_the_components
 @pytest.mark.parametrize(
     ("formula", "periods"),
     [
-        ('resample(a, "1D", "sum", at="center", interval_type="right_closed")', "days"),
-        ('resample(a, "1M", "sum", at="center", interval_type="right_closed")', "months"),
+        ('daily_sum(a, at="center", interval_type="right_closed")', "days"),
+        ('monthly_sum(a, at="center", interval_type="right_closed")', "months"),
     ],
 )
 def test_documented_totals_are_the_largest_cumulative_totals_without_negative_values(
@@ -3184,19 +4083,6 @@ def test_documented_totals_are_the_largest_cumulative_totals_without_negative_va
 
     a = values_to_sum_up(periods, negative=False)
     assert_sums_of_the_component(formula, periods, a, nur_maximum_bei="mitte")
-
-
-def code_for_whole_periods(periods, rechtsbuendig):
-    """The documented code for the cumulative totals of whole days, or as described for months
-    and for values stamped at the start of their intervals"""
-    (code,) = [code for code in documented_code(__doc__) if "first_day" in code]
-    if periods == "months":
-        code = code.replace(
-            "a.index > first_day", "a.index > pd.offsets.MonthBegin().rollforward(first_day)"
-        ).replace('freq="D"', 'freq="MS"')
-    if not rechtsbuendig:
-        code = code.replace(" > ", " >= ").replace(', closed="right"', "")
-    return code
 
 
 # The periods and the starts of their queries the components drop the first period for, or not
@@ -3214,34 +4100,50 @@ QUERIED_STARTS = [
 ]
 
 
+def running_totals_of_whole_periods(periods, rechtsbuendig):
+    """The running totals the components calculate by default, leaving out the incomplete first
+    day or month, or with rechtsbuendig False"""
+    function = {"days": "daily_cumsum", "months": "monthly_cumsum"}[periods]
+    interval_type = ', interval_type="right_closed"' if rechtsbuendig else ""
+    return f'{function}(a{interval_type}, whole_only="start")'
+
+
 @pytest.mark.parametrize("rechtsbuendig", [True, False])
 @pytest.mark.parametrize(("periods", "queried_from"), QUERIED_STARTS)
-def test_documented_code_for_whole_periods_drops_those_the_components_drop(
+def test_running_totals_of_whole_periods_drop_the_periods_the_components_drop(
     periods, queried_from, rechtsbuendig
 ):
-    code = code_for_whole_periods(periods, rechtsbuendig)
+    formula = running_totals_of_whole_periods(periods, rechtsbuendig)
+    if periods == "days" or rechtsbuendig:
+        assert f"`{formula}`" in __doc__
     a = values_to_sum_up(periods, queried_from=queried_from)
 
-    assert_sums_of_the_component(code, periods, a, rechtsbuendig=rechtsbuendig)
+    assert_sums_of_the_component(formula, periods, a, rechtsbuendig=rechtsbuendig)
 
 
-def test_documented_code_for_whole_days_sums_up_all_values_without_queried_period():
+@pytest.mark.parametrize("rechtsbuendig", [True, False])
+@pytest.mark.parametrize("periods", ["days", "months"])
+def test_the_components_point_to_their_running_totals(periods, rechtsbuendig):
+    formula = running_totals_of_whole_periods(periods, rechtsbuendig)
+
+    assert f"`{formula}`" in cumulative_sum_component(periods).__doc__
+
+
+def test_running_totals_of_whole_days_sum_up_all_values_without_queried_period():
     a = values_to_sum_up("days")
     a.attrs = {}
 
-    assert_sums_of_the_component(code_for_whole_periods("days", True), "days", a)
+    assert_sums_of_the_component(running_totals_of_whole_periods("days", True), "days", a)
 
 
 @pytest.mark.parametrize(("periods", "queried_from"), QUERIED_STARTS)
 def test_documented_totals_from_the_first_whole_period_on_are_those_of_the_components(
     periods, queried_from
 ):
-    formula = (
-        'resample(a, "1D", "sum", at="center", interval_type="right_closed", whole_only="start")'
-    )
+    formula = 'daily_sum(a, at="center", interval_type="right_closed", whole_only="start")'
     assert f"`{formula}`" in __doc__
     if periods == "months":
-        formula = formula.replace('"1D"', '"1M"')
+        formula = formula.replace("daily_sum", "monthly_sum")
     a = values_to_sum_up(periods, queried_from=queried_from, negative=False)
 
     assert_sums_of_the_component(formula, periods, a, nur_maximum_bei="mitte")
@@ -4139,8 +5041,19 @@ def test_resample_can_be_combined_with_other_timeseries():
             'resample does not know interpolation="spline"',
         ),
         (
-            'resample(a, "1h", "sum", time_unit="1h")',
+            'resample(a, "1h", "max", time_unit="1h")',
             'time_unit is only meaningful for the method "integral"',
+        ),
+        # the total of a rate is its integral
+        (
+            'resample(a, "1h", "Summe", time_unit="1s")',
+            (
+                "time_unit is only meaningful for integrals: The total of a rate over time, e.g. the"
+                " mass in mg of a mass flow in mg/s, is its integral, e.g."
+                ' resample(a, "1h", "integral", time_unit="1s"). For periodic values which each hold'
+                ' for their period, e.g. means of 5 minutes, it is resample(a, "1h", "sum") times the'
+                " length of the period in the time unit, e.g. times 300 for 5 minutes in seconds."
+            ),
         ),
         (
             'resample(a, "1h", "mean", interpolation="step")',
@@ -4185,11 +5098,161 @@ def test_resample_can_be_combined_with_other_timeseries():
             "resample fills in missing values in steps of the data frequency",
         ),
         # max_at_noon is resample with its parameters except those of the method "integral"
-        ('max_at_noon(a, interval_type="rechts")', 'resample does not know interval_type="rechts"'),
+        (
+            'max_at_noon(a, interval_type="rechts")',
+            (
+                'max_at_noon(a, ...) is resample(a, "1D", "max", at="center", ...). resample does not'
+                ' know interval_type="rechts"'
+            ),
+        ),
         ('max_at_noon(a, whole_only="middle")', "resample does not know whole_only=middle"),
         (
             'max_at_noon(a, time_unit="1h")',
             "max_at_noon() got an unexpected keyword argument 'time_unit'",
+        ),
+        ("max_at_noon(a, True)", "e.g. max_at_noon(a, exclude_today=True)."),
+        # the shortcuts of resample
+        (
+            'daily_sum(a, at="mittags")',
+            (
+                'daily_sum(a, ...) is resample(a, "1D", "sum", ...). resample does not know'
+                ' at="mittags".'
+            ),
+        ),
+        (
+            'monthly_mean(a, interval_type="halboffen")',
+            (
+                'monthly_mean(a, ...) is resample(a, "1M", "mean", ...). resample does not know'
+                ' interval_type="halboffen"'
+            ),
+        ),
+        (
+            'weekly_max(a, at="center")',
+            (
+                'weekly_max(a, ...) is resample(a, "1W", "max", ...). resample puts the results in the'
+                " center"
+            ),
+        ),
+        (
+            'hourly_min(a, time_unit="1h")',
+            (
+                'hourly_min(a, ...) is resample(a, "1h", "min", ...). time_unit is only meaningful for'
+                ' the method "integral"'
+            ),
+        ),
+        (
+            "yearly_integral(a)",
+            (
+                'yearly_integral(a, ...) is resample(a, "1Y", "integral", ...). The method "integral" of'
+                " resample needs the time unit"
+            ),
+        ),
+        (
+            'daily_sum(a, whole_only="both")',
+            (
+                'daily_sum(a, ...) is resample(a, "1D", "sum", ...). resample does not know'
+                " whole_only=both"
+            ),
+        ),
+        ("daily_sum(abcde)", "resample aggregates a timeseries with points in time"),
+        (
+            'daily_sum(a, "center")',
+            (
+                "daily_sum needs the timeseries or a list of them in its brackets, followed only by"
+                ' parameters with their names, e.g. daily_sum(a, at="center").'
+            ),
+        ),
+        ("daily_sum()", "daily_sum needs the timeseries or a list of them in its brackets"),
+        ('daily_integral(a, "1h")', 'e.g. daily_integral(a, time_unit="1h").'),
+        ('daily_sum(a, method="max")', "daily_sum() got an unexpected keyword argument 'method'"),
+        (
+            'daily_sum(a, time_unit="1s")',
+            (
+                "time_unit is only meaningful for integrals: The total of a rate over time, e.g. the"
+                " mass in mg of a mass flow in mg/s, is its integral, e.g."
+                ' daily_integral(a, time_unit="1s"). For periodic values which each hold for their'
+                " period, e.g. means of 5 minutes, it is daily_sum(a) times the length of the period"
+            ),
+        ),
+        # the running totals
+        (
+            'daily_cumsum(a, interval_type="closed")',
+            'daily_cumsum does not know interval_type="closed". Write "left_closed"',
+        ),
+        (
+            'monthly_cumsum(a, interval_type="halboffen")',
+            'monthly_cumsum does not know interval_type="halboffen".',
+        ),
+        ("yearly_cumsum(a, interval_type=1)", 'yearly_cumsum does not know interval_type="1".'),
+        (
+            'daily_cumsum(a, whole_only="both")',
+            "daily_cumsum does not know whole_only=both. Write whole_only=True",
+        ),
+        (
+            "daily_cumsum(abcde)",
+            (
+                "daily_cumsum sums up a timeseries with points in time or a list of them, e.g."
+                " daily_cumsum(a) or daily_cumsum([a, b])."
+            ),
+        ),
+        ("monthly_cumsum([a, 2])", "monthly_cumsum sums up a timeseries with points in time"),
+        ("daily_cumsum(a.index)", "daily_cumsum sums up a timeseries with points in time"),
+        (
+            'daily_cumsum(a, "right_closed")',
+            'e.g. daily_cumsum(a, interval_type="right_closed").',
+        ),
+        ('daily_cumsum(a, at="center")', "daily_cumsum() got an unexpected keyword argument 'at'"),
+        (
+            'monthly_cumsum(a, time_unit="1h")',
+            (
+                'is its integral, e.g. monthly_cumintegral(a, time_unit="1h"). For periodic values'
+                " which each hold for their period, e.g. means of 5 minutes, it is monthly_cumsum(a)"
+                " times the length"
+            ),
+        ),
+        # the running integrals
+        (
+            "daily_cumintegral(a)",
+            (
+                'daily_cumintegral(a, ...) integrates like resample(a, "1D", "integral", ...). The'
+                ' method "integral" of resample needs the time unit'
+            ),
+        ),
+        (
+            'yearly_cumintegral(a, time_unit="1 parsec")',
+            (
+                'yearly_cumintegral(a, ...) integrates like resample(a, "1Y", "integral", ...).'
+                ' resample does not know time_unit="1 parsec".'
+            ),
+        ),
+        (
+            'daily_cumintegral(a, time_unit="1h", fill=0)',
+            'integrates like resample(a, "1D", "integral", ...). resample fills in gaps up to max_gap',
+        ),
+        (
+            'monthly_cumintegral(a, time_unit="1h", interval_type="closed")',
+            'monthly_cumintegral does not know interval_type="closed". Write "left_closed"',
+        ),
+        (
+            'daily_cumintegral(a, time_unit="1h", whole_only="both")',
+            "daily_cumintegral does not know whole_only=both. Write whole_only=True",
+        ),
+        (
+            'daily_cumintegral(abcde, time_unit="1h")',
+            (
+                "daily_cumintegral integrates a timeseries with points in time or a list of them,"
+                ' e.g. daily_cumintegral(a, time_unit="1h") or'
+                ' daily_cumintegral([a, b], time_unit="1h").'
+            ),
+        ),
+        (
+            'daily_cumintegral(a.index, time_unit="1h")',
+            "daily_cumintegral integrates a timeseries with points in time",
+        ),
+        ('daily_cumintegral(a, "1h")', 'e.g. daily_cumintegral(a, time_unit="1h").'),
+        (
+            'daily_cumintegral(a, time_unit="1h", at="center")',
+            "daily_cumintegral() got an unexpected keyword argument 'at'",
         ),
     ],
 )
@@ -5157,6 +6220,486 @@ def test_resample_integral_jumps_between_values_at_the_same_point_in_time(settin
     assert by_time(result, "Europe/Berlin") == expected
 
 
+@pytest.mark.parametrize("period", list(PERIODS))
+@pytest.mark.parametrize("method", ["sum", "mean", "min", "max"])
+def test_shortcuts_are_resample_with_the_frequency_and_the_method_of_their_name(period, method):
+    a = values_to_sum_up("months")
+
+    result = main(formula=f"{period}_{method}(a)", a=a)["result"]
+
+    expected = main(formula=f'resample(a, "{PERIODS[period]}", "{method}")', a=a)["result"]
+    assert len(result) > 0
+    pd.testing.assert_series_equal(result, expected)
+
+
+@pytest.mark.parametrize("period", list(PERIODS))
+def test_shortcuts_integrate_like_resample(period):
+    a = values_to_sum_up("months")
+    parameters = 'time_unit="1h", interpolation="step"'
+
+    result = main(formula=f"{period}_integral(a, {parameters})", a=a)["result"]
+
+    frequency = PERIODS[period]
+    expected = main(formula=f'resample(a, "{frequency}", "integral", {parameters})', a=a)["result"]
+    assert result.notna().any()
+    pd.testing.assert_series_equal(result, expected)
+
+
+@pytest.mark.parametrize("parameters", ['at="center"', 'at="end"', *MAX_AT_NOON_PARAMETERS])
+def test_shortcuts_take_the_parameters_of_resample(parameters):
+    a = running_totals_with_gaps()
+
+    result = main(formula=f"daily_sum(a, {parameters})", a=a)["result"]
+
+    expected = main(formula=f'resample(a, "1D", "sum", {parameters})', a=a)["result"]
+    pd.testing.assert_series_equal(result, expected)
+    assert not result.equals(main(formula="daily_sum(a)", a=a)["result"])
+
+
+@pytest.mark.parametrize("parameters", ["", *MAX_AT_NOON_PARAMETERS])
+def test_the_largest_values_of_days_at_their_center_are_max_at_noon(parameters):
+    a = running_totals_with_gaps()
+    with_parameters = f", {parameters}" if parameters else ""
+
+    result = main(formula=f'daily_max(a, at="center"{with_parameters})', a=a)["result"]
+
+    expected = main(formula=f"max_at_noon(a{with_parameters})", a=a)["result"]
+    pd.testing.assert_series_equal(result, expected)
+
+
+@pytest.mark.parametrize(
+    ("function", "parameters"),
+    [
+        ("daily_sum", ', at="center"'),
+        ("monthly_integral", ', time_unit="1h"'),
+        ("daily_cumsum", ', interval_type="right_closed", whole_only="start"'),
+        ("daily_cumintegral", ', time_unit="1h", interval_type="right_closed"'),
+    ],
+)
+def test_shortcuts_of_a_list_are_the_lists_of_the_results_of_each_timeseries(function, parameters):
+    a = running_totals_with_gaps()
+    b = values_to_sum_up("days")
+
+    result = main(formula=f"x, y = {function}([a, b]{parameters}); x - y", a=a, b=b)["result"]
+
+    expected = main(formula=f"{function}(a{parameters}) - {function}(b{parameters})", a=a, b=b)
+    assert result.notna().any()
+    pd.testing.assert_series_equal(result, expected["result"])
+
+
+@pytest.mark.parametrize("a", EMPTY_TIMESERIES)
+@pytest.mark.parametrize(
+    "formula",
+    [
+        "daily_sum(a)",
+        'monthly_integral(a, time_unit="1h")',
+        "daily_cumsum(a)",
+        'yearly_cumsum(a, interval_type="right_closed", whole_only=True)',
+        'daily_cumintegral(a, time_unit="1h")',
+    ],
+)
+def test_shortcuts_of_a_timeseries_without_values_are_the_timeseries(formula, a):
+    pd.testing.assert_series_equal(main(formula=formula, a=a)["result"], a)
+
+
+def values_around_new_year():
+    """Hourly values from 30 December 2025 to 2 January 2026 in German time, also at midnight on
+    1 January, with missing and negative values"""
+    index = pd.date_range("2025-12-30T00:00", "2026-01-02T00:00", freq="1h", tz="Europe/Berlin")
+    values = pd.Series(np.arange(len(index)) % 5 - 1.0, index=index)
+    values.iloc[::7] = np.nan
+    return with_time_zone(values.tz_convert("UTC"), "Europe/Berlin")
+
+
+@pytest.mark.parametrize(
+    ("running_total", "pandas_formula", "periods"),
+    [
+        ("daily_cumsum(a)", 'a.groupby(pd.Grouper(freq="D")).cumsum()', "days"),
+        (
+            'daily_cumsum(a, interval_type="right_closed")',
+            'a.groupby(pd.Grouper(freq="D", closed="right")).cumsum()',
+            "days",
+        ),
+        ("monthly_cumsum(a)", 'a.groupby(pd.Grouper(freq="MS")).cumsum()', "months"),
+        (
+            'monthly_cumsum(a, interval_type="left_open")',
+            'a.groupby(pd.Grouper(freq="MS", closed="right")).cumsum()',
+            "months",
+        ),
+        ("yearly_cumsum(a)", 'a.groupby(pd.Grouper(freq="YS")).cumsum()', "years"),
+        (
+            'yearly_cumsum(a, interval_type="Rechtsbündig")',
+            'a.groupby(pd.Grouper(freq="YS", closed="right")).cumsum()',
+            "years",
+        ),
+    ],
+)
+def test_running_totals_are_those_of_the_documented_pandas_formulas(
+    running_total, pandas_formula, periods
+):
+    assert '`daily_cumsum(a)` is `a.groupby(pd.Grouper(freq="D")).cumsum()`' in __doc__
+    a = values_around_new_year() if periods == "years" else values_to_sum_up(periods)
+
+    result = main(formula=running_total, a=a)["result"]
+
+    expected = main(formula=pandas_formula, a=a)["result"]
+    # with missing values, which are skipped
+    assert result.isna().any()
+    assert result.notna().any()
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_running_totals_are_those_of_the_values_sorted_by_their_points_in_time():
+    a = values_to_sum_up("days")
+    shuffled = a.sample(frac=1, random_state=1)
+    shuffled.attrs = a.attrs
+
+    result = main(formula="daily_cumsum(a)", a=shuffled)["result"]
+
+    expected = main(formula="daily_cumsum(a)", a=a)["result"]
+    pd.testing.assert_series_equal(result, expected, check_freq=False)
+
+
+@pytest.mark.parametrize(
+    ("whole_only", "days"),
+    [
+        (False, [28, 29, 30, 31]),
+        ("start", [29, 30, 31]),
+        ("Anfang", [29, 30, 31]),
+        ("end", [28, 29, 30]),
+        (True, [29, 30]),
+    ],
+)
+def test_running_totals_can_leave_out_the_periods_the_queried_interval_does_not_contain_whole(
+    whole_only, days
+):
+    # 5-minute values from 28 to 31 March queried from 08:00 on 28 March to 06:00 on 31 March in
+    # German time
+    a = values_to_sum_up("days", queried_from="2026-03-28T07:00:00+00:00")
+    a.attrs["dataset_metadata"]["ref_interval_end_timestamp"] = "2026-03-31T04:00:00+00:00"
+
+    result = main(formula=f"daily_cumsum(a, whole_only={whole_only!r})", a=a)["result"]
+
+    assert sorted({timestamp.tz_convert("Europe/Berlin").day for timestamp in result.index}) == days
+
+
+def test_running_totals_keep_the_metadata_of_the_timeseries():
+    # queried from 08:00 in German time on 28 March, so that this day is not whole
+    a = values_to_sum_up("days", queried_from="2026-03-28T07:00:00+00:00")
+
+    result = main(formula='daily_max(daily_cumsum(a), whole_only="start")', a=a)["result"]
+
+    expected = main(formula="daily_max(daily_cumsum(a))", a=a)["result"]
+    assert len(expected) > 1
+    pd.testing.assert_series_equal(result, expected.iloc[1:], check_freq=False)
+
+
+# 5-minute means, each of which holds for the 5 minutes from its point in time on
+FIVE_MINUTE_MEANS = {
+    "recording_mode": "periodic",
+    "data_frequency": "5min",
+    "recording_aggregation_method": "MEAN",
+}
+
+
+def with_unit(series, unit):
+    series.attrs["metrics"][0]["value_dimensions"][0]["unit"] = unit
+    return series
+
+
+@pytest.mark.parametrize("interval_type", ["left_closed", "right_closed"])
+@pytest.mark.parametrize(
+    ("periods", "given", "recording", "factor"),
+    [
+        ("days", 'time_unit="1s", interpolation="step", data_frequency="5min"', {}, 300),
+        ("days", "", FIVE_MINUTE_MEANS, 300),
+        ("months", 'time_unit="1min", interpolation="step", data_frequency="1h"', {}, 60),
+    ],
+)
+def test_running_integrals_of_values_holding_for_their_period_are_their_running_totals_times_it(
+    interval_type, periods, given, recording, factor
+):
+    # in mg/s, with missing values, which stay missing
+    a = with_unit(values_to_sum_up(periods), "mg/s")
+    a.attrs["metrics"][0] |= recording
+    function = {"days": "daily", "months": "monthly"}[periods]
+    parameters = ", ".join(part for part in (given, f'interval_type="{interval_type}"') if part)
+
+    result = main(formula=f"{function}_cumintegral(a, {parameters})", a=a)["result"]
+
+    expected = main(
+        formula=f'{function}_cumsum(a, interval_type="{interval_type}") * {factor}', a=a
+    )["result"]
+    assert result.isna().any()
+    assert result.notna().any()
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_documented_integral_of_five_minute_means_of_a_rate_is_their_total_times_300():
+    assert "`daily_integral(a)`\nis `daily_sum(a) * 300` for 5-minute means in mg/s" in __doc__
+    # with gaps and missing values
+    a = with_unit(values_to_sum_up("days"), "mg/s")
+    a.attrs["metrics"][0] |= FIVE_MINUTE_MEANS
+
+    result = main(formula="daily_integral(a)", a=a)["result"]
+
+    pd.testing.assert_series_equal(result, main(formula="daily_sum(a) * 300", a=a)["result"])
+
+
+@pytest.mark.parametrize("unit", ["mg/s", "m"])
+def test_documented_running_integral_of_five_minute_means_is_the_running_total_of_the_component(
+    unit,
+):
+    formula = 'daily_cumintegral(a, time_unit="1s", interval_type="right_closed") * 0.000001'
+    assert f"* `{formula}` :" in __doc__
+    a = with_unit(values_to_sum_up("days"), unit)
+    a.attrs["metrics"][0] |= FIVE_MINUTE_MEANS
+    if unit == "mg/s":
+        formula = formula.replace('time_unit="1s", ', "")
+
+    assert_sums_of_the_component(
+        formula, "days", a, faktor_zeiteinheit=300.0, faktor_mengeneinheit=0.000001
+    )
+
+
+@pytest.mark.parametrize("interval_type", ["left_closed", "right_closed"])
+@pytest.mark.parametrize(
+    ("settings", "coverage"),
+    [
+        ('interpolation="linear"', ""),
+        ('interpolation="step"', ""),
+        ('interpolation="step", data_frequency="5min"', ""),
+        ('interpolation="linear", data_frequency="5min"', ""),
+        # with the days with longer gaps, which resample leaves out by default
+        ('max_gap="15min"', ", min_coverage=0"),
+        ('data_frequency="5min", max_gap="15min", fill=0', ", min_coverage=0"),
+    ],
+)
+def test_the_last_running_integral_of_each_day_is_its_integral(interval_type, settings, coverage):
+    a = values_to_sum_up("days")
+    parameters = f'time_unit="1h", interval_type="{interval_type}", {settings}'
+
+    result = main(
+        formula=(
+            f'resample(daily_cumintegral(a, {parameters}), "1D", "last",'
+            f' interval_type="{interval_type}")'
+        ),
+        a=a,
+    )["result"]
+
+    expected = main(formula=f"daily_integral(a, {parameters}{coverage})", a=a)["result"]
+    assert len(expected) == 4
+    pd.testing.assert_series_equal(result, expected)
+
+
+@pytest.mark.parametrize(
+    ("interval_type", "expected"),
+    [
+        # 2 kW for the 18 hours after 06:00, 2 kW for the 17 hours of the day on which daylight
+        # saving time starts up to 18:00 and 4 kW for the 6 hours after, and nothing after the
+        # last value, which holds until the next one
+        ("left_closed", {"28.03. 06:00": 36.0, "29.03. 18:00": 58.0, "31.03. 00:00": None}),
+        # 4 kW for the 17 hours up to 18:00 and 1 kW for the 24 hours up to 31 March, but nothing
+        # before the first value, which holds since the one before it
+        ("right_closed", {"28.03. 06:00": None, "29.03. 18:00": 68.0, "31.03. 00:00": 24.0}),
+    ],
+)
+def test_running_integrals_integrate_from_the_start_of_the_day_including_the_time_values_hold(
+    interval_type, expected
+):
+    a = with_time_zone(
+        pd.Series(
+            [2.0, 4.0, 1.0],
+            index=pd.DatetimeIndex(
+                [
+                    in_german_time("2026-03-28 06:00"),
+                    in_german_time("2026-03-29 18:00"),
+                    in_german_time("2026-03-31 00:00"),
+                ]
+            ).tz_convert("UTC"),
+        ),
+        "Europe/Berlin",
+    )
+    a.attrs["metrics"][0]["recording_mode"] = "on_change"
+    a.attrs["dataset_metadata"]["ref_data_frequency"] = None
+
+    result = main(
+        formula=f'daily_cumintegral(a, time_unit="1h", interval_type="{interval_type}")', a=a
+    )["result"]
+
+    assert by_time(result, "Europe/Berlin", "%d.%m. %H:%M") == expected
+
+
+def test_running_integrals_are_those_of_the_values_sorted_by_their_points_in_time():
+    a = values_to_sum_up("days")
+    shuffled = a.sample(frac=1, random_state=1)
+    shuffled.attrs = a.attrs
+
+    result = main(formula='daily_cumintegral(a, time_unit="1h")', a=shuffled)["result"]
+
+    expected = main(formula='daily_cumintegral(a, time_unit="1h")', a=a)["result"]
+    pd.testing.assert_series_equal(result, expected, check_freq=False)
+
+
+@pytest.mark.parametrize("whole_only", [False, "start", "end", True])
+@pytest.mark.parametrize("interval_type", ["left_closed", "right_closed"])
+def test_running_integrals_leave_out_the_periods_running_totals_leave_out(
+    whole_only, interval_type
+):
+    a = values_to_sum_up("days", queried_from="2026-03-28T07:00:00+00:00")
+    a.attrs["dataset_metadata"]["ref_interval_end_timestamp"] = "2026-03-31T04:00:00+00:00"
+    parameters = f'interval_type="{interval_type}", whole_only={whole_only!r}'
+
+    result = main(formula=f'daily_cumintegral(a, time_unit="1h", {parameters})', a=a)["result"]
+
+    expected = main(formula=f"daily_cumsum(a, {parameters})", a=a)["result"]
+    assert len(result) > 0
+    pd.testing.assert_index_equal(result.index, expected.index)
+
+
+@pytest.mark.parametrize(
+    ("unit", "time_unit"),
+    [("mg/s", "1s"), ("l/min", "1min"), ("m³ / h", "1h"), ("kg/d", "1D"), ("1/h", "1h")],
+)
+@pytest.mark.parametrize("function", ["daily_integral", "monthly_cumintegral"])
+def test_integrals_are_in_the_time_unit_of_a_rate_in_the_unit_of_the_metadata_by_default(
+    unit, time_unit, function
+):
+    a = with_unit(values_to_sum_up("days"), unit)
+
+    result = main(formula=f"{function}(a)", a=a)["result"]
+
+    expected = main(formula=f'{function}(a, time_unit="{time_unit}")', a=a)["result"]
+    assert result.notna().any()
+    pd.testing.assert_series_equal(result, expected)
+
+
+def test_the_time_unit_given_takes_precedence_over_the_one_of_the_unit():
+    a = with_unit(values_to_sum_up("days"), "mg/s")
+
+    result = main(formula='daily_integral(a, time_unit="1h")', a=a)["result"]
+
+    pd.testing.assert_series_equal(result, main(formula="daily_integral(a) / 3600", a=a)["result"])
+
+
+@pytest.mark.parametrize(
+    ("unit", "message_part"),
+    [
+        ("kW", 'e.g. "1s" for mg/s, but its unit is "kW".'),
+        ("", 'but its unit is "".'),
+        ("m/s²", 'but its unit is "m/s²".'),
+        (None, "but the timeseries has no unit in its metadata."),
+    ],
+)
+@pytest.mark.parametrize("function", ["daily_integral", "monthly_cumintegral"])
+def test_integrals_of_values_without_a_rate_in_their_unit_need_a_time_unit(
+    unit, message_part, function
+):
+    a = with_unit(values_to_sum_up("days"), unit)
+
+    with pytest.raises(ComponentInputValidationException) as exc_info:
+        main(formula=f"{function}(a)", a=a)
+
+    assert message_part in str(exc_info.value)
+
+
+# The integrals of resample and of the running integrals by their name, with the time unit
+INTEGRALS = {
+    "resample": lambda a, time_unit: resample(a, "1D", "integral", time_unit=time_unit),
+    "daily_integral": lambda a, time_unit: SHORTCUTS["daily_integral"](a, time_unit=time_unit),
+    "daily_cumintegral": (
+        lambda a, time_unit: SHORTCUTS["daily_cumintegral"](a, time_unit=time_unit)
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("unit", "time_unit", "expected"),
+    [
+        ("mg/s", "1s", "mg"),
+        ("l/min", "1min", "l"),
+        ("m³/h", "1h", "m³"),
+        ("1/min", "1min", ""),
+        ("kW", "1h", "kWh"),
+        ("W", "1s", "Ws"),
+        ("mA", "1h", "mAh"),
+        ("kvar", "1h", "kvarh"),
+        ("°C", "1D", "°C·d"),
+        # e.g. the operating hours of a state 0 or 1
+        ("", "1h", "h"),
+        ("W/m²", "1h", "Wh/m²"),
+        # unknown
+        ("l/min", "1h", None),
+        ("kW", "15min", None),
+        (None, "1h", None),
+    ],
+)
+@pytest.mark.parametrize("integral", list(INTEGRALS))
+def test_integrals_have_the_metadata_of_the_timeseries_in_the_unit_of_the_integral(
+    unit, time_unit, expected, integral
+):
+    a = with_unit(values_to_sum_up("days"), unit)
+    a.attrs["metrics"][0]["value_dimensions"][0]["deadband"] = 0.5
+    a.attrs["metrics"][0] |= {**FIVE_MINUTE_MEANS, "default_aggregation_method": "SUM"}
+    a.attrs["dataset_metadata"]["ref_data_frequency"] = "5min"
+
+    result = INTEGRALS[integral](a, time_unit)
+
+    meta = read_metadata(result)
+    assert meta.unit() == expected
+    # which describe the values integrated and how they were recorded
+    assert meta.measurement() is None
+    assert metadata_value(result, "deadband") is None
+    assert meta.metric().default_aggregation_method is None
+    assert meta.recording() == Recording()
+    assert meta.dataset_metadata.ref_data_frequency is None
+    # the other metadata
+    assert meta.name() == "Water level"
+    assert meta.default_timezone() == "Europe/Berlin"
+    assert meta.queried_interval() == read_metadata(a).queried_interval()
+    assert hdhelpers.metadata.get_series_unit(a) == unit
+    assert hdhelpers.metadata.get_series_recording(a).data_frequency == "5min"
+
+
+def test_documented_integrals_of_daily_integrals_take_them_as_daily_values():
+    formula = 'monthly_sum(daily_integral(a, time_unit="1h"), max_gap="2D")'
+    assert f"`{formula}`" in __doc__
+    # 5-minute means in March 2026, which has a day with 23 hours
+    a = values_every("5min", "2026-03-01 00:00", "2026-03-31 23:55", **FIVE_MINUTE_MEANS)
+
+    result = main(formula=formula, a=a)["result"]
+
+    expected = main(formula='monthly_integral(a, time_unit="1h")', a=a)["result"]
+    assert expected.tolist() == [743.0]
+    pd.testing.assert_series_equal(result, expected)
+
+
+@pytest.mark.parametrize("fallback", ["metric", "value_dimensions_shared"])
+def test_integrals_have_neither_the_unit_nor_the_measurement_of_the_metric_or_shared_ones(
+    fallback,
+):
+    a = with_unit(values_to_sum_up("days"), None)
+    a.attrs["metrics"][0]["value_dimensions"][0]["measurement"] = None
+    flow = {"unit": "l/min", "measurement": "flow"}
+    if fallback == "metric":
+        a.attrs["metrics"][0] |= flow
+    else:
+        a.attrs["value_dimensions_shared"] = [{"column": "value", **flow}]
+    assert hdhelpers.metadata.get_series_unit(a) == "l/min"
+
+    in_liters = resample(a, "1D", "integral")
+    in_hours = resample(a, "1D", "integral", time_unit="1h")
+
+    assert hdhelpers.metadata.get_series_unit(in_liters) == "l"
+    assert hdhelpers.metadata.get_series_unit(in_hours) is None
+    assert hdhelpers.metadata.get_series_measurement(in_liters) is None
+
+
+@pytest.mark.parametrize("integral", list(INTEGRALS))
+def test_integrals_of_timeseries_without_metadata_have_none(integral):
+    assert INTEGRALS[integral](timeseries(1.0, 2.0, 4.0), "1h").attrs == {}
+
+
 A = (4.0, 16.0, 2.5, -2.5)
 B = (2.0, 8.0, 0.0, 1.0)
 C = (1.0, -1.0, 0.0, 1.0)
@@ -5711,9 +7254,32 @@ def test_result_has_neither_name_nor_metadata():
         (
             "quadrat(a)",
             "formula",
-            ", arctan2, modify_timezone, max_at_noon, resample, the built-in",
+            (
+                ", arctan2, modify_timezone, max_at_noon, resample, the shortcuts of resample like"
+                " daily_sum(a), whose names are hourly, daily, weekly, monthly or yearly followed by"
+                " _sum, _mean, _min, _max or _integral, the running totals daily_cumsum(a),"
+                " monthly_cumsum(a) and yearly_cumsum(a), the running integrals"
+                " daily_cumintegral(a), monthly_cumintegral(a) and yearly_cumintegral(a), the"
+                " built-in"
+            ),
         ),
         ("pd(a)", "formula", "The function pd does not exist here."),
+        # other names of the shortcuts of resample and the running totals
+        ("Tagessumme(a)", "formula", "Write for example daily_sum(a) instead."),
+        ("day_sum(a)", "formula", "Write for example daily_sum(a) instead."),
+        ("dayly_sum(a)", "formula", "Write for example daily_sum(a) instead."),
+        ("monthly_total(a)", "formula", "monthly_sum(a)"),
+        ("Stundenmittelwert(a)", "formula", "hourly_mean(a)"),
+        ("jährliches_maximum(a)", "formula", "yearly_max(a)"),
+        ("Wochenminimum(a)", "formula", "weekly_min(a)"),
+        ("Tagesintegral(a)", "formula", 'daily_integral(a, time_unit="1h")'),
+        ("kumulierte_tagessumme(a)", "formula", "daily_cumsum(a)"),
+        ("running_monthly_total(a)", "formula", "monthly_cumsum(a)"),
+        ("running_daily_integral(a)", "formula", 'daily_cumintegral(a, time_unit="1h")'),
+        ("yearly_cumulative_integral(a)", "formula", 'yearly_cumintegral(a, time_unit="1h")'),
+        ("DAILY_SUM(a)", "formula", "daily_sum(a)"),
+        ("Resample(a)", "formula", 'resample(a, "1h", "mean")'),
+        ("max_at_nooon(a)", "formula", "max_at_noon(a)"),
         ('modify_timezone(a, "Mars/Olympus")', "formula", "could not be calculated"),
     ],
 )

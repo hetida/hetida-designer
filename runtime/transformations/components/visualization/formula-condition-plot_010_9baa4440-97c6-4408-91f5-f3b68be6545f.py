@@ -72,8 +72,9 @@ The formula is written exactly like in the "Formula Calculator", whose documenta
 everything it can contain: the inputs a, b, c, d, e, numbers, `+ - * / **`, functions like
 `sqrt(a)`, methods of the timeseries like `a.mean()`, `abcde` for all connected timeseries, `meta`
 for their metadata, `resample(a, "1h", "mean")` for means, totals and other aggregations in
-intervals like hours or days, Python and lines of Python code before the formula, also in one line
-with it, each followed by `;`. Conditions in particular use:
+intervals like hours or days, its shortcuts like `hourly_mean(a)` or `daily_sum(a)`, running totals
+like `daily_cumsum(a)`, running integrals like `daily_cumintegral(a, time_unit="1h")`, Python and
+lines of Python code before the formula, also in one line with it, each followed by `;`. Conditions in particular use:
 * `>`, `>=`, `<` and `<=` for greater (or equal) and smaller (or equal) than, e.g. `a > 100`
 * `==` for equal and `!=` for not equal (instead of `=` and `<>` in Excel)
 * `&` for and, `|` for or and `~` for not to combine conditions, like with pandas Series, each
@@ -130,17 +131,21 @@ time at which the text after it is true.
 * `a.where(a.index.day_of_week >= 5) > 0` : a is greater than 0 on a Saturday or Sunday
 
 ### Hourly and daily values
-* `resample(a, "1h", "mean") > 100` : the mean of a in an hour is greater than 100, marked at
-  the start of the hour
+* `hourly_mean(a) > 100` : the mean of a in an hour is greater than 100, marked at the start of
+  the hour
 * `resample(a, "30min", "max", at="center") > 100` : the largest value of a in 30 minutes is
   greater than 100, marked at their center, e.g. at 10:15 for 10:00 to 10:30
-* `resample(a, "1D", "sum", at="center") > 1000` : the daily total of a is greater than 1000,
-  marked at 12:00 of the day
-* `resample(a, "1D", "sum", at="center", max_gap="15min") < 1000` : the daily total of a is smaller
-  than 1000, marked at 12:00 of the day, only on the days without gaps longer than 15 minutes, whose
-  missing values would make the total too small
-* `a, b = resample([a, b], "1h", "mean"); a > b` : the hourly mean of a is greater than that of b,
-  marked at the start of the hour, also if a and b have values at different points in time
+* `daily_sum(a, at="center") > 1000` : the daily total of a is greater than 1000, marked at 12:00
+  of the day
+* `daily_sum(a, at="center", max_gap="15min") < 1000` : the daily total of a is smaller than 1000,
+  marked at 12:00 of the day, only on the days without gaps longer than 15 minutes, whose missing
+  values would make the total too small
+* `daily_cumsum(a) > 100` : the running total of a, which starts again every day at midnight, is
+  greater than 100
+* `daily_cumintegral(a, time_unit="1h") > 100` : the energy in kWh of a power a in kW since
+  midnight is greater than 100
+* `a, b = hourly_mean([a, b]); a > b` : the hourly mean of a is greater than that of b, marked at
+  the start of the hour, also if a and b have values at different points in time
 
 ### Missing values
 * `a.isna()` : a has no value, e.g. to see the values of the other timeseries there
@@ -152,12 +157,12 @@ time at which the text after it is true.
   in time, first bring them to common points in time, e.g. with
   `a, b = resample([a, b], "15min", "mean"); a > b` or
   `a.resample("15min").mean() > b.resample("15min").mean()`.
-* **Hourly and daily values**: A condition on `resample(a, ...)` is calculated at the points in time
-  of its results, e.g. at the start of each hour or at 12:00 of each day. The timeseries are marked
-  there if they have a value at these points in time. If lines of Python code before the formula
-  resample the timeseries, e.g. in `a, b = resample([a, b], "1D", "sum", at="center"); a > b`, they
-  are still plotted with their own values, and the legend shows only the formula after these lines,
-  `a > b`.
+* **Hourly and daily values**: A condition on `resample(a, ...)` or its shortcuts like
+  `daily_sum(a)` is calculated at the points in time of its results, e.g. at the start of each hour
+  or at 12:00 of each day. The timeseries are marked there if they have a value at these points in
+  time. If lines of Python code before the formula resample the timeseries, e.g. in
+  `a, b = daily_sum([a, b], at="center"); a > b`, they are still plotted with their own values, and
+  the legend shows only the formula after these lines, `a > b`.
 * **Ranges**: Points in time are consecutive if the condition has no point in time in between at
   which it is false. Points in time of connected timeseries which the formula does not use do
   not matter.
