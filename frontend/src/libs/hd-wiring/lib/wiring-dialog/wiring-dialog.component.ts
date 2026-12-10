@@ -130,6 +130,8 @@ export interface FreeTextFilter {
   value?: string;
   default_value?: string;
   description?: string;
+  // values an adapter allows for the filter, offered for selection instead of free text
+  enum_values?: string[] | null;
 }
 
 export interface TextFilter extends FreeTextFilter {
@@ -148,6 +150,40 @@ interface DialogPositionAndMaxHeight {
 
 type SourceType = 'INPUT_WIRING' | 'OUTPUT_WIRING';
 type SourcesSinksHash = { [id: string]: SourceSinkNode | ThingNode };
+
+/**
+ * The values an adapter allows for a filter, null if it does not restrict them
+ * or they are not a non-empty list of strings, so the filter stays a free text filter.
+ */
+function validFilterEnumValues(enumValues: unknown): string[] | null {
+  return Array.isArray(enumValues) &&
+    enumValues.length > 0 &&
+    enumValues.every(value => typeof value === 'string')
+    ? enumValues
+    : null;
+}
+
+/**
+ * A filter value must be one of the allowed values of the filter. It may be empty
+ * like the value of a free text filter, which is sent as an empty string.
+ */
+function filterEnumValueValidator(enumValues: string[]): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value: unknown = control.value;
+    if (
+      value === null ||
+      value === undefined ||
+      value === '' ||
+      (typeof value === 'string' && enumValues.includes(value))
+    ) {
+      return null;
+    }
+    return {
+      noEnumValue: { value },
+      message: 'not one of the allowed values'
+    };
+  };
+}
 
 @Component({
   selector: 'hd-wiring-dialog',
@@ -790,7 +826,8 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
               controlsKey !== 'required' &&
               controlsKey !== 'name' &&
               controlsKey !== 'default_value' &&
-              controlsKey !== 'description'
+              controlsKey !== 'description' &&
+              controlsKey !== 'enum_values'
             ) {
               const filterValue = (control as FormGroup).get(
                 controlsKey
@@ -1865,14 +1902,35 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
   }
 
   private _getTextFilterFormGroup(filter: TextFilter): FormGroup {
+    const enumValues = validFilterEnumValues(filter.enum_values);
     return this.formBuilder.group({
       filterKey: filter.key,
-      [`value_${filter.key}`]: this.formBuilder.control(filter.value ?? ''),
+      [`value_${filter.key}`]: this.formBuilder.control(
+        filter.value ?? '',
+        enumValues === null ? [] : [filterEnumValueValidator(enumValues)]
+      ),
       required: filter.required,
       name: filter.name ? filter.name : filter.key,
       default_value: filter.default_value,
-      description: filter.description ?? null
+      description: filter.description ?? null,
+      // explicitly a control, since the form builder would interpret an array as control config
+      enum_values: this.formBuilder.control(enumValues)
     });
+  }
+
+  /**
+   * The values offered for a filter instead of a free text input, null for a free text filter.
+   */
+  public _filterEnumValues(filterControl: AbstractControl): string[] | null {
+    return this._getControlOrFail(filterControl, 'enum_values').value ?? null;
+  }
+
+  /**
+   * The text of an allowed value of a filter in the selection. Adapters allowing to leave
+   * the filter empty offer the empty string.
+   */
+  public _filterEnumValueLabel(enumValue: string): string {
+    return enumValue === '' ? '(no value)' : enumValue;
   }
 
   /**

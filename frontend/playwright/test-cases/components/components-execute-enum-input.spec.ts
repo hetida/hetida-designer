@@ -7,6 +7,10 @@ const componentNameFor = (browserName: string, retry: number) =>
   `Test execute enum input component ${browserName} ${retry}`;
 const uriComponentNameFor = (browserName: string, retry: number) =>
   `Test execute enum input uri component ${browserName} ${retry}`;
+const filterComponentNameFor = (browserName: string, retry: number) =>
+  `Test execute enum filter component ${browserName} ${retry}`;
+const filterSourceComponentNameFor = (browserName: string, retry: number) =>
+  `Test enum filter source component ${browserName} ${retry}`;
 
 // Creating a component with an ENUM input through the ui is covered by
 // components-enum-input.spec.ts, here it is about the manual input.
@@ -123,8 +127,99 @@ test('Execute a component with an ENUM input wired via URI', async ({
   ).toContainText("'median' is not one of the allowed values");
 });
 
+// The component adapter provides released components as sources, their inputs become filters.
+// The filters of ENUM inputs offer the allowed values for selection.
+test('Execute a component wired to a component adapter source with an ENUM filter', async ({
+  page,
+  hetidaDesigner,
+  backendApi,
+  browserName
+}, testInfo) => {
+  // Arrange
+  const componentName = filterComponentNameFor(browserName, testInfo.retry);
+  const sourceComponentName = filterSourceComponentNameFor(
+    browserName,
+    testInfo.retry
+  );
+  const enumValues = ['sum', 'mean', 'max'];
+
+  const sourceComponentId = await backendApi.createComponent({
+    name: sourceComponentName,
+    category: componentCategory,
+    description: 'Provides the value of its ENUM input',
+    versionTag: componentTag,
+    inputs: [{ name: 'method', dataType: 'ENUM', enumValues }],
+    outputs: [{ name: 'result', dataType: 'STRING' }],
+    functionBody: 'return {"result": "chosen " + method}',
+    documentation: ''
+  });
+  await backendApi.releaseComponent(sourceComponentId);
+  await backendApi.createComponent({
+    name: componentName,
+    category: componentCategory,
+    description: 'Returns its input',
+    versionTag: componentTag,
+    inputs: [{ name: 'text', dataType: 'STRING' }],
+    outputs: [{ name: 'result', dataType: 'STRING' }],
+    functionBody: 'return {"result": text}',
+    documentation: ''
+  });
+
+  // The navigation is filled on page load.
+  await hetidaDesigner.reloadPage();
+
+  // Act
+  await hetidaDesigner.clickComponentsInNavigation();
+  await hetidaDesigner.clickCategoryInNavigation(componentCategory);
+  await hetidaDesigner.doubleClickItemInNavigation(
+    `${componentName}(${componentTag})`
+  );
+  const executeDialogTitle = `Execute Component ${componentName} ${componentTag}`;
+  await hetidaDesigner.openExecuteDialog(executeDialogTitle);
+
+  await hetidaDesigner.selectItemInDropdown(
+    'text-adapter-list-input-wiring-dialog',
+    'Component Adapter'
+  );
+  await hetidaDesigner.clickByTestId('text-browse-sources-input-wiring-dialog');
+  await page.waitForSelector('mat-dialog-container:has-text("Search Sources")');
+  await hetidaDesigner.typeInInputByTestId(
+    'search-tree-node',
+    sourceComponentName
+  );
+  await hetidaDesigner.selectSourceSearchResult(0);
+  await hetidaDesigner.clickByTestId('text-node-wiring-context-menu');
+  await page.mouse.click(0, 0); // Close context menu
+  await hetidaDesigner.clickByTestId('done-tree-node-modal');
+
+  // The filter of the ENUM input only offers its allowed values
+  const methodFilter = page.getByTestId(
+    'text-method-enum-filter-input-wiring-dialog'
+  );
+  await methodFilter.click();
+  await expect(page.locator('mat-option')).toHaveText(enumValues);
+  await page.getByRole('option', { name: 'max', exact: true }).click();
+
+  await hetidaDesigner.clickByTestId('execute-wiring-dialog');
+  await page.waitForSelector('hd-protocol-viewer >> .protocol-content');
+
+  // Assert
+  await expect(
+    page.locator('hd-protocol-viewer >> .protocol-content >> span >> nth=1')
+  ).toHaveText('chosen max');
+
+  // The selected value is kept in the test wiring
+  await hetidaDesigner.openExecuteDialog(executeDialogTitle);
+  await expect(methodFilter).toHaveText('max');
+});
+
 test.afterEach(async ({ backendApi, browserName }, testInfo) => {
-  for (const nameFor of [componentNameFor, uriComponentNameFor]) {
+  for (const nameFor of [
+    componentNameFor,
+    uriComponentNameFor,
+    filterComponentNameFor,
+    filterSourceComponentNameFor
+  ]) {
     await backendApi.deleteTransformationsByName(
       nameFor(browserName, testInfo.retry)
     );

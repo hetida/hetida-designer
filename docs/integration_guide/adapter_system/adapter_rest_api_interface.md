@@ -96,7 +96,8 @@ Response:
           "type": FILTERTYPE, // enumeration, possible value: "free_text"
           "required": BOOLEAN,
           "default_value": STRING, // optional, prefilled into the filter input field
-          "description": STRING    // optional, shown below the filter input field
+          "description": STRING,   // optional, shown below the filter input field
+          "enum_values": [STRING]  // optional, the values offered for selection
         },
         ...
       }
@@ -117,7 +118,8 @@ Response:
           "type": FILTERTYPE, // enumeration, possible value: "free_text"
           "required": BOOLEAN,
           "default_value": STRING, // optional, prefilled into the filter input field
-          "description": STRING    // optional, shown below the filter input field
+          "description": STRING,   // optional, shown below the filter input field
+          "enum_values": [STRING]  // optional, the values offered for selection
         },
         ...
       }
@@ -138,6 +140,8 @@ Response:
         The value is always sent as a string. If other data types are desired, the value must be parsed accordingly within the adapter. If no value is entered in the user interface, an empty string is sent.
 
 - a filter may provide an optional `default_value`. The execution dialog prefills the input field of that filter with it, so the user only has to enter something if the default does not fit. The prefilled value is treated like any other entered value, i.e. it is stored in the wiring and sent back to the adapter on execution - the adapter does not have to apply the default itself. Like every filter value it is transferred as a string, so structured defaults have to be provided as their json text. The built-in component adapter for example maps the default values of a component's inputs to filter default values and thus sends `{"__DEFAULT__": {"offset": 0.0, "factor": 3.0, "frequency": "1h"}}` for an input with such a value.
+
+- a filter may provide an optional `enum_values`, a non-empty list of the values allowed for it, e.g. `["sum", "mean", "max"]`. The execution dialog then offers these values for selection instead of a free text input field, in the given order. As long as no value is selected, an empty string is sent like for an empty input field. To offer leaving the filter empty explicitly, include the empty string in the list, which is shown as "(no value)". Other values which are not in the list are rejected by the execution dialog. They can still be sent via the REST API (and by hetida designer versions without this field, which ignore it and show a free text input field), so the adapter must check the value itself. The filter stays of type `free_text`. The built-in component adapter provides the allowed values of [ENUM](../../user_guide/data_types/enum.md) inputs this way.
 
 - a filter may provide an optional `description`, a short explanation of what the filter expects. The execution dialog shows it below the input field of that filter and repeats it, together with the `default_value`, in the tooltip of that input field. Since the space below the input field is a single line, only the beginning of a long description is visible there - keep it to a few words and do not use it for multi-sentence documentation.
 

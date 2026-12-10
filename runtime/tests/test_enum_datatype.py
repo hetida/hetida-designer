@@ -14,6 +14,7 @@ import pytest
 from pydantic import ValidationError
 
 from hdutils import DataType, parse_default_value, parse_value
+from hetdesrun.adapters.component_adapter.structure import get_source_by_id
 from hetdesrun.backend.execution import execute_transformation_revision
 from hetdesrun.backend.service.dashboarding import (
     generate_config_panel_div,
@@ -1008,3 +1009,82 @@ def test_dashboard_config_panel_shows_values_of_enum_inputs() -> None:
     assert 'placeholder="a,b"' in html
     assert 'placeholder="null,sum,mean,max"' in html
     assert "comma-separated list of values of this ENUM input" in html
+
+
+# Component adapter
+
+
+def test_component_adapter_filters_offer_values_of_enum_inputs(
+    mocked_clean_test_db_session,
+) -> None:
+    with TrafoCollection(save_to_db=True) as tc:
+        enum_echo = tc.add_from_code(ENUM_ECHO_CODE)
+        string_identity = tc.add_from_code(STRING_IDENTITY_CODE)
+
+    enum_echo_source = get_source_by_id(str(enum_echo.id))
+    assert enum_echo_source is not None
+    assert enum_echo_source.filters == {
+        "mode": {
+            "name": "mode",
+            "type": "free_text",
+            "required": True,
+            "default_value": None,
+            "enum_values": ["a", "b"],
+        },
+        # "null" is offered for optional inputs like their default value None
+        "method": {
+            "name": "method",
+            "type": "free_text",
+            "required": False,
+            "default_value": "mean",
+            "enum_values": ["null", "sum", "mean", "max"],
+        },
+    }
+
+    # filters of other inputs stay free text filters
+    string_identity_source = get_source_by_id(str(string_identity.id))
+    assert string_identity_source is not None
+    assert string_identity_source.filters is not None
+    assert "enum_values" not in string_identity_source.filters["text"]
+
+
+def component_adapter_wiring(source_id: UUID, filters: dict[str, str]) -> WorkflowWiring:
+    return WorkflowWiring(
+        input_wirings=[
+            InputWiring(
+                workflow_input_name="text",
+                adapter_id="component-adapter",
+                ref_id=str(source_id),
+                filters=filters,
+            )
+        ]
+    )
+
+
+@pytest.mark.asyncio
+async def test_execute_with_component_adapter_source_with_enum_filters(
+    mocked_clean_test_db_session,
+) -> None:
+    with TrafoCollection(save_to_db=True) as tc:
+        enum_echo = tc.add_from_code(ENUM_ECHO_CODE)
+        string_identity = tc.add_from_code(STRING_IDENTITY_CODE)
+
+    response = await execute_transformation_revision(
+        ExecByIdInput(
+            id=string_identity.id,
+            wiring=component_adapter_wiring(enum_echo.id, {"mode": "b", "method": "max"}),
+        )
+    )
+    assert response.result == "ok"
+    assert response.output_results_by_output_name["text"] == "b-max"
+
+    # values of filters are checked like all values of ENUM inputs
+    response = await execute_transformation_revision(
+        ExecByIdInput(
+            id=string_identity.id,
+            wiring=component_adapter_wiring(enum_echo.id, {"mode": "b", "method": "median"}),
+        )
+    )
+    assert response.result == "failure"
+    assert response.error is not None
+    assert "'median' is not one of the allowed values" in response.error.message

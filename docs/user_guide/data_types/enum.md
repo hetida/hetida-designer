@@ -49,6 +49,8 @@ In addition to other ENUM inputs and ANY outputs, STRING outputs of other operat
 
 There are no sources of type ENUM in adapters. ENUM inputs can be wired to STRING sources (e.g. metadata of type `metadata(str)`), whose values are checked during execution as well.
 
+If a component with ENUM inputs is used as source or sink via the [component adapter](../../integration_guide/adapter_system/builtin_adapters/component_adapter.md), the filters for its ENUM inputs offer their allowed values for selection. Generic REST adapters can offer allowed values for their filters in the same way, see `enum_values` in the [adapter REST API](../../integration_guide/adapter_system/adapter_rest_api_interface.md).
+
 ## Checking values during execution
 
 All values for ENUM inputs are checked during execution before the component code is run: manual inputs, values loaded from adapters, default values, fixed values and values from STRING or ANY outputs of other operators. A value which is not one of the allowed values makes the execution fail with an error naming the allowed values, e.g.
