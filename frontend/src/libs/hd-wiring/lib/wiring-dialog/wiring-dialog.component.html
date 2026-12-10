@@ -232,7 +232,7 @@
                       placeholder="URI"
                       type="text"
                       attr.data-testid="{{
-                        _getControlOrFail(inputControl, 'uriValue').value +
+                        _getControlOrFail(inputControl, 'ioItemName').value +
                           '-uri-input-wiring-dialog' | lowercase
                       }}"
                     />
@@ -559,7 +559,7 @@
                         placeholder="URI"
                         type="text"
                         attr.data-testid="{{
-                          _getControlOrFail(outputControl, 'uriValue').value +
+                          _getControlOrFail(outputControl, 'ioItemName').value +
                             '-uri-output-wiring-dialog' | lowercase
                         }}"
                       />
