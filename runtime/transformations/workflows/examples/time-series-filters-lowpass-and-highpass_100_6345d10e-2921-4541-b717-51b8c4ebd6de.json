@@ -1213,6 +1213,7 @@
     ]
   },
   "description": "The component compares lowpass and highpass filters on some time series data",
+  "disabled_timestamp": "2026-12-10T12:06:15.087110+00:00",
   "documentation": "# Time Series Filters - Lowpass and Highpass\n\n## Description\nApplies lowpass and highpass filters to a uniformly sampled time series and visualizes original and filtered series on separate y axes using a Plotly chart.\n\n## Inputs\n- **input_data** (Pandas Series):\n    Time series with DatetimeIndex, strictly increasing and exactly constant spacing; values numeric and finite.\n- **cutoff_frequency** (Float):\n    Cut off frequency in periods per unit; must be greater than 0 and below the Nyquist frequency.\n- **legend_lowpass** (String):\n    Legend label for the lowpass trace.\n- **legend_highpass** (String):\n    Legend label for the highpass trace.\n- **legend_original** (String):\n    Legend label for the original trace.\n- **frequency_as_periods_per_unit** (String, default value: \"s\"):\n    Unit for cutoff_frequency; one of \"s\", \"m\", \"h\", \"d\".\n- **order** (Integer, default value: 1):\n    Butterworth filter order; positive integer (>= 1).\n- **forward_backward** (Boolean, default value: true):\n    Apply zero-phase filtering if true; single-pass if false.\n\n## Outputs\n- **plot** (Plotly JSON):\n    Multi axis chart comparing original lowpass and highpass series.\n\n\n## Examples\nThe json input of a typical call of this workflow is\n```json\n{\n  \"cutoff_frequency\": 0.25,\n  \"legend_lowpass\": \"Lowpass Filtered\",\n  \"legend_highpass\": \"Highpass Filtered\",\n  \"legend_original\": \"Original Data\",\n  \"input_data\": {\n    \"2025-01-01 00:00:00.000Z\": 0.0,\n    \"2025-01-01 00:00:00.100Z\": 0.776,\n    \"2025-01-01 00:00:00.200Z\": 1.327,\n    \"2025-01-01 00:00:00.300Z\": 1.513,\n    \"2025-01-01 00:00:00.400Z\": 1.334,\n    \"2025-01-01 00:00:00.500Z\": 0.927,\n    \"2025-01-01 00:00:00.600Z\": 0.517,\n    \"2025-01-01 00:00:00.700Z\": 0.326,\n    \"2025-01-01 00:00:00.800Z\": 0.494,\n    \"2025-01-01 00:00:00.900Z\": 1.02,\n    \"2025-01-01 00:00:01.000Z\": 1.763,\n    \"2025-01-01 00:00:01.100Z\": 2.5,\n    \"2025-01-01 00:00:01.200Z\": 3.005,\n    \"2025-01-01 00:00:01.300Z\": 3.138,\n    \"2025-01-01 00:00:01.400Z\": 2.899,\n    \"2025-01-01 00:00:01.500Z\": 2.427,\n    \"2025-01-01 00:00:01.600Z\": 1.945,\n    \"2025-01-01 00:00:01.700Z\": 1.678,\n    \"2025-01-01 00:00:01.800Z\": 1.763,\n    \"2025-01-01 00:00:01.900Z\": 2.202,\n    \"2025-01-01 00:00:02.000Z\": 2.853,\n    \"2025-01-01 00:00:02.100Z\": 3.494,\n    \"2025-01-01 00:00:02.200Z\": 3.898,\n    \"2025-01-01 00:00:02.300Z\": 3.927,\n    \"2025-01-01 00:00:02.400Z\": 3.582,\n    \"2025-01-01 00:00:02.500Z\": 3.0\n  }\n}\n```\n",
   "id": "6345d10e-2921-4541-b717-51b8c4ebd6de",
   "io_interface": {
@@ -1305,7 +1306,7 @@
   },
   "released_timestamp": "2025-09-09T12:00:00+00:00",
   "revision_group_id": "8143721f-9974-4912-910c-89c03a2b526b",
-  "state": "RELEASED",
+  "state": "DISABLED",
   "test_wiring": {
     "dashboard_positionings": [],
     "input_wirings": [

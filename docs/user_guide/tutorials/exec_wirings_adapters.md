@@ -24,7 +24,7 @@ There we switch the adapter setting for the `timeseries` input from manual input
 
 ![](../../assets/select_input_series_from-demo_adapter.png)
 
-As Timestamp Range we select the last two weeks and for frequency we set `2h`. For `window_size`we enter `6h` and for `window_timestamp_location` we insert `center`.
+As Timestamp Range we select the last two weeks and for frequency we set `2h`. For `window_size`we enter `6h` and for `window_timestamp_location` we select `center`.
 
 Executing with this setting yields a timeseries of volatility scores where input data is coming from the Demo adapter.
 
