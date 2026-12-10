@@ -49,6 +49,7 @@ from hetdesrun.backend.service.dashboarding_utils import (
     infer_col_width_factor_from_dtype,
     parse_dashboard_id,
 )
+from hetdesrun.datatypes import DataType
 from hetdesrun.models.wiring import (
     FilterKey,
     GridstackItemPositioning,
@@ -56,6 +57,7 @@ from hetdesrun.models.wiring import (
     InputWiring,
     WorkflowWiring,
 )
+from hetdesrun.persistence.models.io import InputType, TransformationInput
 from hetdesrun.persistence.models.transformation import TransformationRevision
 from hetdesrun.webservice.config import get_config
 
@@ -496,32 +498,101 @@ def dataframe_to_table_gridstack_div(
     ]
 
 
+def enum_input_values(transformation_input: TransformationInput) -> list[str]:
+    """The values offered for an ENUM input: "null" if it is optional and its allowed values"""
+    return (["null"] if transformation_input.type is InputType.OPTIONAL else []) + (
+        transformation_input.enum_values or []
+    )
+
+
+def allowed_input_values_title(transformation_input: TransformationInput) -> str:
+    if transformation_input.data_type is DataType.Enum:
+        return (
+            "If not empty, this should be a comma-separated list of values of this ENUM input,"
+            " to offer only these. Otherwise all its values are offered."
+        )
+    return "If not empty, this should be a comma-separated list of allowed values for that input."
+
+
+def selectable_input_values(
+    item_positioning: GridstackItemPositioning,
+    transformation_input: TransformationInput | None = None,
+) -> list[str]:
+    """The values an exposed input offers in a dropdown, none for a text field
+
+    These are the allowed input values configured in the dashboard. ENUM inputs always offer
+    their allowed values, and "null" (parsed as None) first if they are optional, like the
+    manual input in the execution dialog. Configured allowed input values only restrict them
+    further: those which are not allowed for the ENUM input are left out, and if none remains,
+    all values of the ENUM input are offered.
+    """
+    configured_values = item_positioning.allowed_input_values
+    if transformation_input is None or transformation_input.data_type is not DataType.Enum:
+        return configured_values
+
+    values_of_enum_input = enum_input_values(transformation_input)
+    restricted_values = [value for value in configured_values if value in values_of_enum_input]
+    return restricted_values if len(restricted_values) > 0 else values_of_enum_input
+
+
+def enum_input_value_from_wiring(
+    transformation_input: TransformationInput, inp_wiring: InputWiring | None
+) -> str | None:
+    """The value an ENUM input gets with its wiring, None if unknown
+
+    That is the manual input value of the wiring, or the default value of an optional input
+    if the wiring has no manual input value for it, "null" for None.
+    """
+    if inp_wiring is not None and not inp_wiring.use_default_value:
+        value_from_wiring = inp_wiring.filters.get(FilterKey("value"))
+        if value_from_wiring is not None:
+            return value_from_wiring
+    if transformation_input.type is InputType.OPTIONAL:
+        return "null" if transformation_input.value is None else str(transformation_input.value)
+    return None
+
+
 def input_value_gridstack_div(
     db_id: str,
     item_positioning: GridstackItemPositioning,
     inp_wirings_by_inp_name: dict[str, InputWiring],
     header: str | None = None,
     input_type: str = "STRING",
+    transformation_input: TransformationInput | None = None,
 ) -> Element:
     name = parse_dashboard_id(db_id)[0]
     show_header_if_not_hovering, header_to_use = show_header(name, header)
 
+    selectable_values = selectable_input_values(item_positioning, transformation_input)
+
     in_wiring = name in inp_wirings_by_inp_name
 
-    if in_wiring:
+    selected_value_for_input: str | None
+    if transformation_input is not None and transformation_input.data_type is DataType.Enum:
+        value_of_enum_input = enum_input_value_from_wiring(
+            transformation_input, inp_wirings_by_inp_name.get(name)
+        )
+        if value_of_enum_input is not None and value_of_enum_input in selectable_values:
+            selected_value_for_input = value_of_enum_input
+        elif len(selectable_values) > 0:
+            selected_value_for_input = selectable_values[0]
+        else:
+            selected_value_for_input = ""
+
+    elif in_wiring:
         val_from_wiring = inp_wirings_by_inp_name[name].filters.get(FilterKey("value"), "")
 
-        val_from_wiring_allowed = (len(item_positioning.allowed_input_values) == 0) or (
-            val_from_wiring in item_positioning.allowed_input_values
+        val_from_wiring_allowed = (len(selectable_values) == 0) or (
+            val_from_wiring in selectable_values
         )
 
         if val_from_wiring_allowed:
             selected_value_for_input = val_from_wiring
         else:
-            selected_value_for_input = item_positioning.allowed_input_values[0]
+            selected_value_for_input = selectable_values[0]
 
-    elif len(item_positioning.allowed_input_values) > 0:
-        selected_value_for_input = item_positioning.allowed_input_values[0]
+    elif len(selectable_values) > 0:
+        selected_value_for_input = selectable_values[0]
     else:
         selected_value_for_input = ""
 
@@ -559,7 +630,7 @@ def input_value_gridstack_div(
                             oninput="input_value_changed()",
                         )[selected_value_for_input]
                     )
-                    if len(item_positioning.allowed_input_values) == 0
+                    if len(selectable_values) == 0
                     else (
                         select(
                             name=name,
@@ -573,7 +644,7 @@ def input_value_gridstack_div(
                                     value=allowed_input_value,
                                     selected=(selected_value_for_input == allowed_input_value),
                                 )[allowed_input_value]
-                                for allowed_input_value in item_positioning.allowed_input_values
+                                for allowed_input_value in selectable_values
                             )
                         ]
                     )
@@ -1168,18 +1239,17 @@ def generate_config_panel_div(
                             label(
                                 for_="allowed_input-values-" + inp.name,
                                 style="margin-left:5em;margin-right:0.25em;",
-                                title=(
-                                    "If not empty, this should be a comma-separated list"
-                                    " of allowed values for that input."
-                                ),
+                                title=allowed_input_values_title(inp),
                             )["Allowed Input values: "],
                             input(
                                 type="text",
                                 id="allowed-input-values-" + inp.name,
                                 name="Allowed input values (comma-separated): " + inp.name,
-                                title=(
-                                    "If not empty, this should be a comma-separated list"
-                                    " of allowed values for that input."
+                                title=allowed_input_values_title(inp),
+                                placeholder=(
+                                    ",".join(enum_input_values(inp))
+                                    if inp.data_type is DataType.Enum
+                                    else None
                                 ),
                                 value=",".join(
                                     positionings_by_inp_name[inp.name].allowed_input_values
@@ -1379,7 +1449,11 @@ def generate_gridstack_div(
     any_file_outputs: dict[str, dict[str, Any]],
     actually_used_wiring: WorkflowWiring,
     exposed_manual_inputs: set[str],
+    inputs_by_name: dict[str, TransformationInput] | None = None,
 ) -> Element:
+    if inputs_by_name is None:
+        inputs_by_name = {}
+
     inp_wirings_by_input_name = {
         inp_wiring.workflow_input_name: inp_wiring
         for inp_wiring in actually_used_wiring.input_wirings
@@ -1518,6 +1592,7 @@ def generate_gridstack_div(
                     ),
                 ),
                 inp_wirings_by_inp_name=inp_wirings_by_input_name,
+                transformation_input=inputs_by_name.get(parse_dashboard_id(db_id)[0]),
             )
             for ind, db_id in enumerate(exposed_manual_inputs)
         ),
@@ -2559,6 +2634,11 @@ def generate_dashboard_html(
                 any_file_outputs,
                 actually_used_wiring,
                 exposed_inputs,
+                inputs_by_name={
+                    inp.name: inp
+                    for inp in transformation_revision.io_interface.inputs
+                    if inp.name is not None
+                },
             )
         ],
         main_scripts,

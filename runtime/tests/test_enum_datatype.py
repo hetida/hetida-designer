@@ -6,6 +6,7 @@ the workflow input belongs to, so they are passed through nested workflows.
 """
 
 import logging
+import re
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -14,10 +15,19 @@ from pydantic import ValidationError
 
 from hdutils import DataType, parse_default_value, parse_value
 from hetdesrun.backend.execution import execute_transformation_revision
+from hetdesrun.backend.service.dashboarding import (
+    generate_config_panel_div,
+    input_value_gridstack_div,
+)
 from hetdesrun.component.code import update_code
 from hetdesrun.models.component import ComponentInput, ComponentOutput
 from hetdesrun.models.execution import ExecByIdInput
-from hetdesrun.models.wiring import InputWiring, WorkflowWiring
+from hetdesrun.models.wiring import (
+    GridstackItemPositioning,
+    GridstackPositioningType,
+    InputWiring,
+    WorkflowWiring,
+)
 from hetdesrun.persistence.dbservice.revision import (
     update_or_create_single_transformation_revision,
 )
@@ -865,3 +875,136 @@ async def test_execute_workflow_after_upgrade_from_string_to_enum_inputs(
     response = await execute(workflow.id, {"text": "a", "wf_method": "median"})
     assert response.result == "failure"
     assert "'median' is not one of the allowed values" in response.error.message
+
+
+# Dashboarding
+
+
+def options_of_exposed_input(html: str, input_name: str) -> list[str]:
+    """The values offered by the dropdown of an exposed input, the selected one marked by *"""
+    [options] = re.findall(
+        r'<select[^>]* id="input-i\.' + input_name + r'"[^>]*>(.*?)</select>', html, re.DOTALL
+    )
+    return [
+        value + ("*" if selected else "")
+        for value, selected in re.findall(r'<option value="([^"]*)"( selected)?>', options)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_dashboard_offers_values_of_exposed_enum_inputs(
+    mocked_clean_test_db_session, async_test_client
+) -> None:
+    with TrafoCollection(save_to_db=True) as tc:
+        enum_echo = tc.add_from_code(ENUM_ECHO_CODE)
+
+    async with async_test_client as client:
+        response = await client.get(
+            f"/api/transformations/{enum_echo.id}/dashboard",
+            params={"exposed_inputs": "mode,method", "i.mode.v": "b"},
+        )
+        assert response.status_code == 200
+        assert "b-mean" in response.text
+        assert options_of_exposed_input(response.text, "mode") == ["a", "b*"]
+        # the default value is selected, optional inputs offer "null" as well
+        assert options_of_exposed_input(response.text, "method") == ["null", "sum", "mean*", "max"]
+        assert 'placeholder="null,sum,mean,max"' in response.text
+
+        response = await client.get(
+            f"/api/transformations/{enum_echo.id}/dashboard",
+            params={"exposed_inputs": "mode,method", "i.mode.v": "a", "i.method.v": "max"},
+        )
+        assert response.status_code == 200
+        assert "a-max" in response.text
+        assert options_of_exposed_input(response.text, "mode") == ["a*", "b"]
+        assert options_of_exposed_input(response.text, "method") == ["null", "sum", "mean", "max*"]
+
+
+def exposed_input_html(
+    inp: TransformationInput,
+    allowed_input_values: list[str] | None = None,
+    inp_wiring: InputWiring | None = None,
+) -> str:
+    assert inp.name is not None
+    return str(
+        input_value_gridstack_div(
+            "i." + inp.name,
+            GridstackItemPositioning(
+                id=inp.name,
+                type=GridstackPositioningType.INPUT,
+                allowed_input_values=allowed_input_values or [],
+            ),
+            {} if inp_wiring is None else {inp.name: inp_wiring},
+            transformation_input=inp,
+        )
+    )
+
+
+def test_dashboard_restricts_values_of_enum_inputs_to_allowed_input_values() -> None:
+    method = TransformationInput(
+        name="method", data_type="ENUM", enum_values=["sum", "mean", "max"]
+    )
+    wiring_with_mean = InputWiring(
+        workflow_input_name="method", adapter_id="direct_provisioning", filters={"value": "mean"}
+    )
+
+    assert options_of_exposed_input(exposed_input_html(method), "method") == [
+        "sum*",
+        "mean",
+        "max",
+    ]
+    assert options_of_exposed_input(
+        exposed_input_html(method, inp_wiring=wiring_with_mean), "method"
+    ) == ["sum", "mean*", "max"]
+
+    # values which are not allowed for the ENUM input are left out
+    assert options_of_exposed_input(
+        exposed_input_html(method, ["max", "median", "sum"], wiring_with_mean), "method"
+    ) == ["max*", "sum"]
+
+    # if no allowed value remains, all values are offered
+    assert options_of_exposed_input(exposed_input_html(method, ["median"]), "method") == [
+        "sum*",
+        "mean",
+        "max",
+    ]
+
+    optional_method = TransformationInput(
+        name="method",
+        data_type="ENUM",
+        enum_values=["sum", "mean", "max"],
+        type=InputType.OPTIONAL,
+        value=None,
+    )
+    assert options_of_exposed_input(
+        exposed_input_html(
+            optional_method,
+            inp_wiring=InputWiring(workflow_input_name="method", use_default_value=True),
+        ),
+        "method",
+    ) == ["null*", "sum", "mean", "max"]
+
+
+def test_dashboard_keeps_text_input_for_exposed_string_inputs() -> None:
+    text = TransformationInput(name="text", data_type="STRING")
+    html = exposed_input_html(
+        text,
+        inp_wiring=InputWiring(
+            workflow_input_name="text", adapter_id="direct_provisioning", filters={"value": "abc"}
+        ),
+    )
+    assert "<select" not in html
+    assert re.search(r'<textarea[^>]* id="input-i\.text"[^>]*>abc</textarea>', html)
+
+    assert options_of_exposed_input(exposed_input_html(text, ["x", "y"]), "text") == ["x*", "y"]
+
+
+def test_dashboard_config_panel_shows_values_of_enum_inputs() -> None:
+    enum_echo = transformation_revision_from_python_code(ENUM_ECHO_CODE)
+    html = str(generate_config_panel_div(enum_echo, WorkflowWiring(), use_release_wiring=False))
+    assert 'id="allowed-input-values-mode" name="Allowed input values (comma-separated): mode"' in (
+        html
+    )
+    assert 'placeholder="a,b"' in html
+    assert 'placeholder="null,sum,mean,max"' in html
+    assert "comma-separated list of values of this ENUM input" in html

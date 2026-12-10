@@ -30,7 +30,7 @@ Via the REST API, the allowed values are the field `enum_values` of an input in 
 
 ## Default values, fixed inputs and manual input
 
-The [default value](../default_values.md) of an optional ENUM input is selected from its allowed values, or `null` for `None`. Likewise, in workflows fixed (constant) values for ENUM inputs of operators and the manual input in the execution dialog are selected from the allowed values.
+The [default value](../default_values.md) of an optional ENUM input is selected from its allowed values, or `null` for `None`. Likewise, in workflows fixed (constant) values for ENUM inputs of operators, the manual input in the execution dialog and inputs exposed in a [dashboard](../dashboarding.md) are selected from the allowed values.
 
 When executing via API, the value is provided as string, e.g. `"filters": {"value": "mean"}` for [direct provisioning](../../integration_guide/adapter_system/builtin_adapters/direct_provisioning.md).
 
