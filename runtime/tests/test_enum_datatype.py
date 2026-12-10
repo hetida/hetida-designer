@@ -429,6 +429,73 @@ async def test_execute_workflow_with_string_output_linked_to_enum_input(
     assert response.error.operator_info.transformation_info.name == "Enum Echo"
 
 
+ANY_SOURCE_CODE = """
+# ***** DO NOT EDIT LINES BELOW *****
+# These lines may be overwritten if component details or inputs/outputs change.
+COMPONENT_INFO = {
+    "inputs": {
+        "kind": {"data_type": "STRING"},
+    },
+    "outputs": {
+        "value": {"data_type": "ANY"},
+    },
+    "name": "Any Source",
+    "category": "Test",
+    "description": "Returns values of different types",
+    "version_tag": "1.0.0",
+    "id": "6c7ce2a1-1a9b-4b6e-9bb3-8f2b7c1e3001",
+    "revision_group_id": "6c7ce2a1-1a9b-4b6e-9bb3-8f2b7c1e3000",
+    "state": "RELEASED",
+    "released_timestamp": "2026-12-10T00:00:00+00:00",
+}
+
+
+def main(*, kind):
+    # entrypoint function for this component
+    # ***** DO NOT EDIT LINES ABOVE *****
+    import pandas as pd
+
+    values = {"series": pd.Series(["a", "b"]), "int": 1, "list": ["a"], "none": None}
+    return {"value": values.get(kind, kind)}
+"""
+
+
+@pytest.mark.asyncio
+async def test_execute_workflow_with_any_output_linked_to_enum_input(
+    mocked_clean_test_db_session,
+) -> None:
+    with TrafoCollection(save_to_db=True) as tc:
+        enum_echo = tc.add_from_code(ENUM_ECHO_CODE)
+        any_source = tc.add_from_code(ANY_SOURCE_CODE)
+        with WorkflowConstructor(tc, name="Any To Enum WF") as wf:
+            source_op = wf.op(any_source)
+            echo_op = wf.op(enum_echo)
+            wf.link(source_op.o.value, echo_op.i.mode)
+            wf.input("kind", source_op.i.kind)
+            wf.constant(echo_op.i.method, "max")
+            wf.output("result", echo_op.o.result)
+
+    assert wf.result is not None
+
+    response = await execute(wf.result.id, {"kind": "b"})
+    assert response.result == "ok"
+    assert response.output_results_by_output_name["result"] == "b-max"
+
+    # values of other types than str are no allowed values, even if they are array-like
+    for kind, description in (
+        ("series", "a value of type Series"),
+        ("int", "1"),
+        ("list", "a value of type list"),
+    ):
+        response = await execute(wf.result.id, {"kind": kind})
+        assert response.result == "failure", kind
+        assert response.error.type == "ComponentInputValidationException"
+        assert f"{description} for input 'mode' is not one of the allowed values 'a', 'b'" in (
+            response.error.message
+        )
+        assert response.error.extra_information == {"invalid_component_inputs": ["mode"]}
+
+
 @pytest.mark.asyncio
 async def test_execute_nested_workflow_passing_enum_input_through(
     mocked_clean_test_db_session,
@@ -559,6 +626,46 @@ def test_upgrade_operator_with_changed_enum_values(caplog: pytest.LogCaptureFixt
         (inp_wiring.workflow_input_name, inp_wiring.filters["value"])
         for inp_wiring in upgraded.test_wiring.input_wirings
     ] == [("wf_method", "sum")]
+
+
+def test_upgrade_operator_replaces_workflow_default_by_operator_default(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A workflow default value which is no longer allowed gets the operator input's default
+
+    That is the previous default value of the operator input if it is still allowed, like the
+    default values of operator inputs of all data types are kept on upgrades.
+    """
+
+    def component(enum_values: list[str], default_value: str) -> TransformationRevision:
+        return component_with_inputs(
+            [
+                TransformationInput(
+                    name="method",
+                    data_type="ENUM",
+                    enum_values=enum_values,
+                    type=InputType.OPTIONAL,
+                    value=default_value,
+                )
+            ],
+            state=State.RELEASED,
+        )
+
+    with WorkflowConstructor(TrafoCollection(), name="Upgrade WF") as wf:
+        op = wf.op(component(["sum", "mean", "max"], "mean"))
+        wf.input("wf_method", op.i.method, optional=True, default_value="max")
+        wf.output("result", op.o.result)
+    workflow = wf.result
+    assert workflow is not None
+    assert isinstance(workflow.content, WorkflowContent)
+
+    upgraded = upgrade_without_fixes(
+        workflow, workflow.content.operators[0], component(["sum", "mean"], "sum"), caplog
+    )
+    assert isinstance(upgraded.content, WorkflowContent)
+    assert upgraded.content.operators[0].inputs[0].value == "mean"
+    [wf_method] = upgraded.io_interface.inputs
+    assert (wf_method.enum_values, wf_method.value) == (["sum", "mean"], "mean")
 
 
 def links_into_operator(workflow: TransformationRevision, operator_id: UUID) -> dict[str, Link]:

@@ -147,6 +147,7 @@
                       "
                       [matChipInputAddOnBlur]="true"
                       (matChipInputTokenEnd)="_addEnumValue($event, ioItem)"
+                      (input)="_clearEnumValueRejection(ioItem)"
                       attr.data-testid="{{
                         ioItem.get('name').value +
                           '-enum-values-input-component-io-dialog' | lowercase
@@ -158,6 +159,18 @@
                   ></mat-error>
                 </mat-form-field>
               </div>
+              @if (_enumValueRejection(ioItem); as rejection) {
+                <div
+                  class="component-io__enum-value-rejection"
+                  role="alert"
+                  attr.data-testid="{{
+                    ioItem.get('name').value +
+                      '-enum-value-rejection-component-io-dialog' | lowercase
+                  }}"
+                >
+                  {{ rejection }}
+                </div>
+              }
             }
             <div class="d-flex">
               @if (_isDefaultParameter(ioItem)) {

@@ -18,6 +18,7 @@ import {
   Adapter,
   AdapterDataType,
   AdapterHttpService,
+  InputWiring,
   SourceSinkNode
 } from '../adapter-http.service';
 import { MaterialModule } from '../material.module';
@@ -680,6 +681,69 @@ describe('WiringDialogComponent', () => {
       expect(componentLocal._filterEnumValues(filterControls[0])).toBeNull();
       expect(componentLocal._filterEnumValues(filterControls[1])).toBeNull();
     });
+  });
+
+  describe('optional ENUM inputs with the default value None', () => {
+    // the backend omits values which are None, so the default value None has no value key
+    const render = (inputWirings: InputWiring[]) => {
+      const mockTransformation: WiringItem = {
+        id: 'mockWiringId1',
+        test_wiring: { input_wirings: inputWirings, output_wirings: [] },
+        io_interface: {
+          inputs: [
+            {
+              id: 'methodId',
+              name: 'method',
+              data_type: IOType.ENUM,
+              enum_values: ['sum', 'mean'],
+              type: IOTypeOption.OPTIONAL
+            }
+          ],
+          outputs: []
+        },
+        name: 'mockWiring',
+        version_tag: '1.1.1.mock'
+      };
+      TestBed.overrideProvider(MAT_DIALOG_DATA, {
+        useValue: {
+          title: 'test',
+          wiringItem: mockTransformation,
+          adapterList: []
+        }
+      });
+      const fixtureLocal = TestBed.createComponent(WiringDialogComponent);
+      const componentLocal = fixtureLocal.componentInstance;
+      componentLocal.adapterList = [];
+      fixtureLocal.detectChanges();
+      return componentLocal.inputFormArray.controls[0] as FormGroup;
+    };
+
+    for (const [description, inputWirings] of [
+      ['without wiring', []],
+      [
+        'with a wiring using the default value',
+        [
+          {
+            workflow_input_name: 'method',
+            adapter_id: 'direct_provisioning',
+            filters: { value: '' },
+            use_default_value: true
+          }
+        ]
+      ]
+    ] as [string, InputWiring[]][]) {
+      it(`should show the default value null ${description}`, () => {
+        const formGroup = render(inputWirings);
+        const rawValue = formGroup.get('rawValue');
+        expect(formGroup.get('useDefaultValue')?.value).toBeTrue();
+        expect(rawValue?.value).toBe('null');
+
+        // the default value is the starting point for another value
+        formGroup.get('useDefaultValue')?.setValue(false);
+        expect(rawValue?.value).toBe('null');
+        expect(rawValue?.valid).toBeTrue();
+      });
+    }
   });
 
   it('should create form control with io item | wire to a source node', () => {

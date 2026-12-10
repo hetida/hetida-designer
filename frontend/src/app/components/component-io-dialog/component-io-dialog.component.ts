@@ -37,6 +37,35 @@ export interface ComponentIoDialogData {
   actionCancel: string;
 }
 
+/**
+ * Why a value entered as allowed value of an ENUM input cannot be added, null if it can
+ */
+function enumValueRejection(
+  value: string,
+  enumValues: string[]
+): string | null {
+  if (value === 'null') {
+    return '"null" stands for None and cannot be an allowed value';
+  }
+  if (enumValues.includes(value)) {
+    return `"${value}" is already an allowed value`;
+  }
+  return null;
+}
+
+/**
+ * The value the default value control of an input starts with
+ *
+ * The backend omits a default value None, and for ENUM inputs "null" is None as well. Both
+ * are shown as the option null of the selection, whose value is null.
+ */
+function initialDefaultValue(io: IO): string | null {
+  if (io.value === undefined) {
+    return null;
+  }
+  return io.data_type === IOType.ENUM && io.value === 'null' ? null : io.value;
+}
+
 @Component({
   selector: 'hd-component-new-revision-modal',
   templateUrl: 'component-io-dialog.component.html',
@@ -63,6 +92,12 @@ export class ComponentIODialogComponent implements AfterViewInit {
   readonly _ioTypeOptions = Object.keys(IOTypeOption);
   // values may contain commas, so only enter separates them
   readonly _enumValueSeparatorKeyCodes = [ENTER] as const;
+
+  // why values entered as allowed values were not added, by input form group
+  private readonly _enumValueRejections = new WeakMap<
+    AbstractControl,
+    string
+  >();
 
   _ioItemForm: FormGroup;
 
@@ -184,10 +219,36 @@ export class ComponentIODialogComponent implements AfterViewInit {
   _addEnumValue(event: MatChipInputEvent, ioItem: AbstractControl): void {
     const value = (event.value ?? '').trim();
     const enumValues = this._enumValues(ioItem);
-    if (value !== '' && !enumValues.includes(value)) {
-      ioItem.get('enum_values').setValue([...enumValues, value]);
+    if (value === '') {
+      event.chipInput.clear();
+      return;
     }
+    const rejection = enumValueRejection(value, enumValues);
+    if (rejection !== null) {
+      // the value stays in the input to be corrected
+      this._enumValueRejections.set(ioItem, rejection);
+      return;
+    }
+    this._enumValueRejections.delete(ioItem);
+    ioItem.get('enum_values').setValue([...enumValues, value]);
     event.chipInput.clear();
+  }
+
+  /**
+   * Removes the reason why an entered value was not added once the value is edited
+   *
+   * Not already when leaving the input, since removing the reason moves the fields below,
+   * e.g. while clicking into one of them.
+   */
+  _clearEnumValueRejection(ioItem: AbstractControl): void {
+    this._enumValueRejections.delete(ioItem);
+  }
+
+  /**
+   * Why the value last entered as allowed value of an input was not added, if it was not
+   */
+  _enumValueRejection(ioItem: AbstractControl): string | null {
+    return this._enumValueRejections.get(ioItem) ?? null;
   }
 
   _removeEnumValue(value: string, ioItem: AbstractControl): void {
@@ -363,7 +424,7 @@ export class ComponentIODialogComponent implements AfterViewInit {
   private _createValueControl(io: IO) {
     const control = this._formBuilder.control(
       {
-        value: io.value,
+        value: initialDefaultValue(io),
         disabled: !this.data.editMode
       },
       [

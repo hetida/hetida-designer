@@ -77,13 +77,15 @@ def enum_value_valid(value: Any, enum_values: list[str] | None, nullable: bool) 
     """Whether a value (e.g. a default or constant value) is a valid value of an ENUM input
 
     If nullable, None and "null" (which is parsed as None) are valid as well.
-    Without known allowed values every value is considered valid.
+    Without known allowed values every value is considered valid. Values of other types than
+    str are never allowed values. They are not compared with the allowed values at all, since
+    comparing e.g. a pandas Series yields no single truth value.
     """
     if enum_values is None:
         return True
-    if nullable and (value is None or value == "null"):
+    if nullable and (value is None or (isinstance(value, str) and value == "null")):
         return True
-    return value in enum_values
+    return isinstance(value, str) and value in enum_values
 
 
 def link_data_types_compatible(start_data_type: DataType, end_data_type: DataType) -> bool:

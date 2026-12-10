@@ -1,20 +1,46 @@
-import { Directive, ElementRef, Input, OnInit } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  Input,
+  OnChanges,
+  OnDestroy,
+  SimpleChanges
+} from '@angular/core';
 import { FormControl } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 @Directive({
   selector: '[hdErrorVisual]',
   standalone: false
 })
-export class ErrorVisualDirective implements OnInit {
+export class ErrorVisualDirective implements OnChanges, OnDestroy {
   @Input('hdErrorVisual') control: FormControl;
+
+  private _statusSubscription: Subscription | undefined;
 
   constructor(private readonly element: ElementRef<HTMLElement>) {}
 
-  public ngOnInit(): void {
+  /**
+   * Follows the bound form control, also if it is replaced by another one, e.g. when the
+   * form of a dialog is set up again while its rendered elements are reused
+   */
+  public ngOnChanges(changes: SimpleChanges): void {
+    if (!('control' in changes)) {
+      return;
+    }
+    this._statusSubscription?.unsubscribe();
+    this._statusSubscription = undefined;
+    if (!this.control) {
+      return;
+    }
     this._setMessageIfControlIsInvalid();
-    this.control.statusChanges.subscribe(() =>
+    this._statusSubscription = this.control.statusChanges.subscribe(() =>
       this._setMessageIfControlIsInvalid()
     );
+  }
+
+  public ngOnDestroy(): void {
+    this._statusSubscription?.unsubscribe();
   }
 
   private _setMessageIfControlIsInvalid(): void {
@@ -50,7 +76,7 @@ export class ErrorVisualDirective implements OnInit {
             case 'noEnumValues':
               return 'Add at least one allowed value';
             case 'nullEnumValue':
-              return 'null is not allowed as allowed value';
+              return '"null" stands for None and cannot be an allowed value';
             case 'noEnumValue':
               return 'Select one of the allowed values';
             default:

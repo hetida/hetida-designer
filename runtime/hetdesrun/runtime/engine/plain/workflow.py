@@ -56,6 +56,17 @@ class Node(Protocol):
     def add_inputs(self, new_inputs: dict[str, tuple[Node, str]]) -> None: ...
 
 
+def describe_enum_input_value(value: Any) -> str:
+    """Short description of a value which is not allowed for an ENUM input, for error messages
+
+    Values of str and simple scalar types are shown as they are, other values like pandas Series
+    only by their type, since their representation may be very long.
+    """
+    if isinstance(value, str | int | float | bool):
+        return repr(value)
+    return "a value of type " + type(value).__name__
+
+
 class ComputationNode:
     """Represents a function computation with multiple outputs together with input information
 
@@ -201,7 +212,8 @@ class ComputationNode:
             return
 
         msg = "Values for ENUM inputs are not allowed: " + "; ".join(
-            f"{value!r} for input {input_name!r} is not one of the allowed values "
+            f"{describe_enum_input_value(value)} for input {input_name!r}"
+            " is not one of the allowed values "
             + ", ".join(repr(v) for v in self.enum_values_by_input_name[input_name])
             for input_name, value in invalid_inputs.items()
         )

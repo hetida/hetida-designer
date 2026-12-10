@@ -185,6 +185,19 @@ function filterEnumValueValidator(enumValues: string[]): ValidatorFn {
   };
 }
 
+/**
+ * The default value of an input as shown in the dialog
+ *
+ * A default value None is omitted by the backend. For ENUM inputs it is shown as the
+ * option "null" of the selection, for the other data types as an empty input field.
+ */
+function defaultValueOfIoItem(ioItem: IO): string {
+  if (ioItem.data_type === IOType.ENUM) {
+    return ioItem.value ?? 'null';
+  }
+  return ioItem.value ?? '';
+}
+
 @Component({
   selector: 'hd-wiring-dialog',
   templateUrl: './wiring-dialog.component.html',
@@ -613,7 +626,7 @@ export class WiringDialogComponent implements OnInit {
           useDefaultValue = false;
         }
         if (useDefaultValue) {
-          manualValue = ioItem.value ?? '';
+          manualValue = defaultValueOfIoItem(ioItem);
         }
         if (Utils.isDefined(tmpInputWiring.filters.timestampFrom)) {
           // If both "From" and "To" timestamps are valid moment objects, it's a saved timestampRangePicker selection
@@ -648,7 +661,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       }
     } else {
       if (useDefaultValue) {
-        manualValue = ioItem.value ?? '';
+        manualValue = defaultValueOfIoItem(ioItem);
       }
     }
     const wiringUi: OptionalMembers<
@@ -679,7 +692,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         )
       ),
       type: ioItem.type ?? IOTypeOption.REQUIRED,
-      defaultValue: ioItem.value ?? '',
+      defaultValue: defaultValueOfIoItem(ioItem),
       useDefaultValue
     };
     const formGroup = this.formBuilder.group({

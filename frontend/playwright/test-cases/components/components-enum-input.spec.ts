@@ -63,11 +63,22 @@ test('Configure an ENUM input with allowed values and a default value', async ({
     await enumValueInput.fill(enumValue);
     await enumValueInput.press('Enter');
   }
+  const enumValueChips = page
+    .getByTestId(`${componentInputName}-enum-values-component-io-dialog`)
+    .locator('mat-chip-row .mdc-evolution-chip__text-label');
+  await expect(enumValueChips).toHaveText(enumValues);
+
+  // null and values already added are not added, the reason is shown
+  await enumValueInput.fill('null');
+  await enumValueInput.press('Enter');
+  await expect(enumValueChips).toHaveText(enumValues);
+  await expect(enumValueInput).toHaveValue('null');
   await expect(
-    page
-      .getByTestId(`${componentInputName}-enum-values-component-io-dialog`)
-      .locator('mat-chip-row .mdc-evolution-chip__text-label')
-  ).toHaveText(enumValues);
+    page.getByTestId(
+      `${componentInputName}-enum-value-rejection-component-io-dialog`
+    )
+  ).toHaveText('"null" stands for None and cannot be an allowed value');
+  await enumValueInput.fill('');
 
   // The default value is selected from the allowed values or null
   const defaultValueSelect = page.getByTestId(
@@ -132,6 +143,42 @@ test('Configure an ENUM input with allowed values and a default value', async ({
   const component = await backendApi.getTransformation(stub.id);
   expect(component.content).toContain(`"enum_values": ["sum", "mean", "max"],`);
   expect(component.content).toContain(`${componentInputName}="mean"`);
+
+  // The default value null (None) is shown after reopening the dialog, although the
+  // backend omits it
+  const ioDialogTitle = `Configure Input / Output for Component ${componentName} ${componentTag}`;
+  await hetidaDesigner.clickIconInToolbar('Configure_IO');
+  await page.waitForSelector(
+    `mat-dialog-container:has-text("${ioDialogTitle}")`
+  );
+  await defaultValueSelect.click();
+  await page.getByRole('option', { name: 'null', exact: true }).click();
+  await hetidaDesigner.clickByTestId('save-component-io-dialog');
+  await expect
+    .poll(
+      async () =>
+        (await backendApi.getTransformation(stub.id)).io_interface.inputs[0]
+          .value ?? null,
+      { timeout: 15000 }
+    )
+    .toBeNull();
+
+  // reload the component from the backend, its tab stays open
+  await hetidaDesigner.reloadPage();
+  await hetidaDesigner.clickIconInToolbar('Configure_IO');
+  await page.waitForSelector(
+    `mat-dialog-container:has-text("${ioDialogTitle}")`
+  );
+  await expect(defaultValueSelect).toHaveText('null');
+  await hetidaDesigner.clickByTestId('close-component-io-dialog');
+
+  // as well as in the execution dialog
+  await hetidaDesigner.openExecuteDialog(
+    `Execute Component ${componentName} ${componentTag}`
+  );
+  await expect(
+    page.getByTestId(`${componentInputName}-value-input-wiring-dialog`)
+  ).toHaveText('null');
 });
 
 test.afterEach(async ({ backendApi, browserName }, testInfo) => {
