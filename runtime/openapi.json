@@ -8061,9 +8061,30 @@
           },
           "type": {
             "$ref": "#/components/schemas/DataType",
-            "description": "one of \"INT\", \"FLOAT\", \"STRING\", \"DATAFRAME\", \"SERIES\", \"MULTITSFRAME\", \"SINGLETSFRAME\", \"BOOLEAN\", \"ANY\", \"PLOTLYJSON\"",
+            "description": "one of \"INT\", \"FLOAT\", \"STRING\", \"DATAFRAME\", \"SERIES\", \"MULTITSFRAME\", \"SINGLETSFRAME\", \"BOOLEAN\", \"ANY\", \"PLOTLYJSON\", \"ENUM\"",
             "examples": [
               "FLOAT"
+            ]
+          },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of type ENUM. Must be set exactly for ENUM.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
             ]
           },
           "name": {
@@ -8279,6 +8300,27 @@
           "data_type": {
             "$ref": "#/components/schemas/DataType"
           },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of data type ENUM. Can only be set for ENUM. For inputs of workflows they are taken from the operator input they belong to.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
+            ]
+          },
           "position": {
             "$ref": "#/components/schemas/Position"
           }
@@ -8351,7 +8393,8 @@
           "SINGLETSFRAME",
           "BOOLEAN",
           "ANY",
-          "PLOTLYJSON"
+          "PLOTLYJSON",
+          "ENUM"
         ],
         "title": "DataType",
         "description": "hetida designer data types\n\nThese are the types available for component/workflow inputs/outputs."
@@ -9624,7 +9667,7 @@
           "end"
         ],
         "title": "Link",
-        "description": "Links determine how parameter values are passed through the workflow.\n\nNote: The data types at both sides must match, i.e. be the same or\nat least one must be of type ANY.\nA link cannot start and end at the same connector."
+        "description": "Links determine how parameter values are passed through the workflow.\n\nNote: The data types at both sides must match, i.e. be the same or\nat least one must be of type ANY, or a STRING output is linked to an ENUM input.\nA link cannot start and end at the same connector."
       },
       "LocalFileStructureSink": {
         "properties": {
@@ -10829,6 +10872,27 @@
           "data_type": {
             "$ref": "#/components/schemas/DataType"
           },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of data type ENUM. Can only be set for ENUM. For inputs of workflows they are taken from the operator input they belong to.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
+            ]
+          },
           "position": {
             "$ref": "#/components/schemas/Position"
           },
@@ -10879,6 +10943,27 @@
           },
           "data_type": {
             "$ref": "#/components/schemas/DataType"
+          },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of data type ENUM. Can only be set for ENUM. For inputs of workflows they are taken from the operator input they belong to.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
+            ]
           },
           "position": {
             "$ref": "#/components/schemas/Position"
@@ -13144,6 +13229,27 @@
           "data_type": {
             "$ref": "#/components/schemas/DataType"
           },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of data type ENUM. Can only be set for ENUM. For inputs of workflows they are taken from the operator input they belong to.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
+            ]
+          },
           "type": {
             "$ref": "#/components/schemas/InputType",
             "default": "REQUIRED"
@@ -13185,6 +13291,27 @@
           },
           "data_type": {
             "$ref": "#/components/schemas/DataType"
+          },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of data type ENUM. Can only be set for ENUM. For inputs of workflows they are taken from the operator input they belong to.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
+            ]
           }
         },
         "type": "object",
@@ -14401,6 +14528,27 @@
           "data_type": {
             "$ref": "#/components/schemas/DataType"
           },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of data type ENUM. Can only be set for ENUM. For inputs of workflows they are taken from the operator input they belong to.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
+            ]
+          },
           "position": {
             "$ref": "#/components/schemas/Position",
             "description": "Position of this IOConnector",
@@ -14476,6 +14624,27 @@
           },
           "data_type": {
             "$ref": "#/components/schemas/DataType"
+          },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of data type ENUM. Can only be set for ENUM. For inputs of workflows they are taken from the operator input they belong to.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
+            ]
           },
           "position": {
             "$ref": "#/components/schemas/Position",
@@ -14558,6 +14727,27 @@
           },
           "data_type": {
             "$ref": "#/components/schemas/DataType"
+          },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of data type ENUM. Can only be set for ENUM. For inputs of workflows they are taken from the operator input they belong to.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
+            ]
           },
           "position": {
             "$ref": "#/components/schemas/Position",
@@ -14901,9 +15091,30 @@
           },
           "type": {
             "$ref": "#/components/schemas/DataType",
-            "description": "one of \"INT\", \"FLOAT\", \"STRING\", \"DATAFRAME\", \"SERIES\", \"MULTITSFRAME\", \"SINGLETSFRAME\", \"BOOLEAN\", \"ANY\", \"PLOTLYJSON\"",
+            "description": "one of \"INT\", \"FLOAT\", \"STRING\", \"DATAFRAME\", \"SERIES\", \"MULTITSFRAME\", \"SINGLETSFRAME\", \"BOOLEAN\", \"ANY\", \"PLOTLYJSON\", \"ENUM\"",
             "examples": [
               "FLOAT"
+            ]
+          },
+          "enum_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum Values",
+            "description": "The allowed values of an input of type ENUM. Must be set exactly for ENUM.",
+            "examples": [
+              [
+                "sum",
+                "mean"
+              ]
             ]
           },
           "name": {

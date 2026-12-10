@@ -157,7 +157,7 @@ import re
 from collections import defaultdict
 from enum import StrEnum
 from types import NoneType, UnionType
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, NotRequired, TypedDict
 from uuid import UUID
 
 import msgspec
@@ -169,6 +169,7 @@ from hdhelpers.metadata.attached import attrs_to_json, read_metadata
 from plotly.graph_objects import Figure
 from plotly.utils import PlotlyJSONEncoder
 from pydantic import (
+    AfterValidator,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -454,6 +455,9 @@ class DataType(StrEnum):
     Boolean = "BOOLEAN"
     Any = "ANY"
     PlotlyJson = "PLOTLYJSON"
+    # A string from a fixed list of allowed values. The values are not part of the data type
+    # but provided separately, e.g. as enum_values of an input. Only available for inputs.
+    Enum = "ENUM"
 
 
 def parse_pydantic_series(v: pd.Series | str | dict | list) -> pd.Series:
@@ -927,6 +931,8 @@ data_type_map: dict[DataType | None, type] = {
     # Any as Type is the correct way to tell pydantic how to parse an arbitrary object:
     DataType.Any: ParsedAny,
     DataType.PlotlyJson: ParsedPlotly,
+    # The allowed values are checked additionally where they are known, see enum_type
+    DataType.Enum: ParsedStr,
     None: NoneType,
 }
 
@@ -942,6 +948,7 @@ optional_data_type_map: dict[DataType | None, Any] = {
     # Any as Type is the correct way to tell pydantic how to parse an arbitrary object:
     DataType.Any: ParsedAny | None,
     DataType.PlotlyJson: ParsedPlotly | None,
+    DataType.Enum: ParsedStr | None,
     None: NoneType | None,
 }
 
@@ -1123,6 +1130,50 @@ class NamedDataTypedValue(TypedDict):
     name: str
     type: DataType  # noqa: A003
     value: Any
+    # The allowed values of an ENUM input. If provided, parsing checks that the value is one
+    # of them (None is still allowed if parsing is nullable).
+    enum_values: NotRequired[list[str] | None]
+
+
+def check_enum_value(value: Any, enum_values: list[str]) -> Any:
+    """Check that a value of an ENUM input is one of its allowed values
+
+    None is let through: Whether None is allowed is decided by the (nullable) type
+    the value is parsed with before.
+    """
+    if value is not None and value not in enum_values:
+        raise ValueError(
+            f"{value!r} is not one of the allowed values: "
+            + ", ".join(repr(enum_value) for enum_value in enum_values)
+        )
+    return value
+
+
+def enum_type(base_type: Any, enum_values: list[str]) -> Any:
+    """Type for parsing a value of an ENUM input with the given allowed values
+
+    base_type is the type ENUM values are parsed with otherwise, i.e. a str type
+    or an optional str type.
+    """
+    return Annotated[
+        base_type,
+        AfterValidator(lambda value: check_enum_value(value, enum_values)),
+    ]
+
+
+def entry_type(
+    entry: NamedDataTypedValue,
+    type_map: dict[DataType | None, type] | dict[DataType | None, UnionType] | None = None,
+) -> Any:
+    """The type to parse the value of an entry with
+
+    Defaults to the data_type_map if no type_map is given.
+    """
+    base_type = (type_map if type_map is not None else data_type_map)[entry["type"]]
+    enum_values = entry.get("enum_values")
+    if entry["type"] == DataType.Enum and enum_values is not None:
+        return enum_type(base_type, enum_values)
+    return base_type
 
 
 def parse_via_pydantic(
@@ -1145,13 +1196,7 @@ def parse_via_pydantic(
     "null" as None for values in the init method.
     """
     type_dict: dict[str, tuple[type | UnionType, "ellipsis"]] = {  # noqa: F821, UP037
-        entry["name"]: (
-            type_map[entry["type"]]
-            if type_map is not None
-            else data_type_map[entry["type"]],  # default to data_type_map
-            ...,
-        )
-        for entry in entries
+        entry["name"]: (entry_type(entry, type_map), ...) for entry in entries
     }
 
     DynamicModel = create_model(
@@ -1241,17 +1286,26 @@ def parse_dynamically_from_datatypes(
 
 
 def parse_single_value_dynamically(
-    name: str, value: Any, data_type: DataType, nullable: bool
+    name: str,
+    value: Any,
+    data_type: DataType,
+    nullable: bool,
+    enum_values: list[str] | None = None,
 ) -> Any:
     return dict(
         parse_dynamically_from_datatypes(
-            [{"name": name, "type": data_type, "value": value}], nullable
+            [{"name": name, "type": data_type, "value": value, "enum_values": enum_values}],
+            nullable,
         )
     )[name]
 
 
-def parse_value(value: Any, data_type_str: str, nullable: bool) -> Any:
-    return parse_single_value_dynamically("some_value", value, DataType(data_type_str), nullable)
+def parse_value(
+    value: Any, data_type_str: str, nullable: bool, enum_values: list[str] | None = None
+) -> Any:
+    return parse_single_value_dynamically(
+        "some_value", value, DataType(data_type_str), nullable, enum_values
+    )
 
 
 def parse_obj_as_type(obj: Any, target_type: type) -> Any:
@@ -1281,7 +1335,7 @@ def parse_default_value(component_info: dict, input_name: str) -> Any:
     value from the COMPONENT_INFO dict for an input.
     """
     inp = component_info["inputs"][input_name]
-    return parse_value(inp["default_value"], inp["data_type"], True)
+    return parse_value(inp["default_value"], inp["data_type"], True, inp.get("enum_values"))
 
 
 def keep_auto_ticks_for_overlaying_axes(fig_dict_obj: dict[str, Any]) -> None:

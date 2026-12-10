@@ -9,7 +9,9 @@ $dataTypes: (
   'PLOTLYJSON': #808080,
   'MULTITSFRAME': #ef7800,
   // same warm family as SERIES / MULTITSFRAME, kept apart by lightness
-  'SINGLETSFRAME': #fdad52
+  'SINGLETSFRAME': #fdad52,
+  // same family as STRING, since ENUM values are strings, kept apart by lightness
+  'ENUM': #7fd987
 );
 
 $colors: (

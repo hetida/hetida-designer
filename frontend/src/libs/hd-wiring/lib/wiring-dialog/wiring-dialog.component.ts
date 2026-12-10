@@ -83,6 +83,8 @@ export interface UiItemWiring {
   metaDataKey?: string | null | undefined;
   refIdType?: NodeSourceType;
   ioType: IOType;
+  // allowed values of ENUM inputs
+  enumValues?: string[] | null;
   timestampRange?: [dateMin: Moment | null, dateMax: Moment | null];
   timestampRangeQuery?: string | null;
   timestampRangeFilter?: [dateMin: Moment | null, dateMax: Moment | null];
@@ -98,6 +100,8 @@ export interface IO {
   id: string;
   name: string;
   data_type: IOType;
+  // allowed values of ENUM inputs
+  enum_values?: string[] | null;
   value?: string;
   type: IOTypeOption;
   exposed?: boolean;
@@ -627,6 +631,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       metaDataKey: inputOrOutputWiring?.ref_key ?? null,
       refIdType: inputOrOutputWiring ? inputOrOutputWiring.ref_id_type : null,
       ioType: ioItem.data_type,
+      enumValues: ioItem.enum_values ?? null,
       timestampRange: [timestampFrom, timestampTo],
       timestampRangeQuery,
       timestampRangeFilter: [timestampMin, timestampMax],
@@ -643,6 +648,8 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
     };
     const formGroup = this.formBuilder.group({
       ...wiringUi,
+      // explicitly a control, since the form builder would interpret an array as control config
+      enumValues: this.formBuilder.control(wiringUi.enumValues),
       rawValue: this.formBuilder.control({
         value: manualValue,
         disabled: useDefaultValue
@@ -711,7 +718,12 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
 
     if (sourceType === 'INPUT_WIRING') {
       this._getControlOrFail(formGroup, 'rawValue').setValidators(
-        this._inputTypeCheckIfAny(ioItem.type, ioItem.data_type, formGroup)
+        this._inputTypeCheckIfAny(
+          ioItem.type,
+          ioItem.data_type,
+          formGroup,
+          ioItem.enum_values
+        )
       );
 
       if (ioItem.data_type === IOType.SERIES) {
@@ -1007,13 +1019,24 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
 
   private _ioItemTypeValidation(
     ioItemType: IOType,
-    control: AbstractControl
+    control: AbstractControl,
+    enumValues?: string[] | null
   ): ValidationErrors | null {
     let validationErrorOrNull: ValidationErrors | null = null;
     const controlValue = control.value as string;
 
     switch (ioItemType) {
       case IOType.STRING:
+        break;
+      case IOType.ENUM:
+        if (!(enumValues ?? []).includes(controlValue)) {
+          validationErrorOrNull = {
+            invalidType: {
+              value: control.value
+            },
+            message: 'not one of the allowed values'
+          };
+        }
         break;
       case IOType.BOOLEAN:
         const isBooleanValue =
@@ -1075,7 +1098,8 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
   private _inputTypeCheckIfAny(
     ioItemTypeOption: IOTypeOption,
     ioItemType: IOType,
-    formGroup: FormGroup
+    formGroup: FormGroup,
+    enumValues?: string[] | null
   ): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
       let validationErrorOrNull: ValidationErrors | null = null;
@@ -1118,7 +1142,11 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         ioItemTypeOption === IOTypeOption.OPTIONAL && controlValue === 'null';
 
       if (!isControlValueOptionalAndNull) {
-        validationErrorOrNull = this._ioItemTypeValidation(ioItemType, control);
+        validationErrorOrNull = this._ioItemTypeValidation(
+          ioItemType,
+          control,
+          enumValues
+        );
       }
 
       return validationErrorOrNull;
@@ -1185,7 +1213,8 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
     Utils.assert(adapter, `Adapter with id ${adapterId} is missing`);
     const data: AdapterTreeModalData = {
       nodeSourceType,
-      initialDataTypeFilter: ioType,
+      // ENUM inputs get their values from STRING sources
+      initialDataTypeFilter: AdapterHttpService.sourceIoTypeForIoType(ioType),
       adapterUrl: adapter.url
     };
     const dialog = this.dialog.open<
@@ -1722,7 +1751,10 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         .value as string;
       const ioType = this._getControlOrFail(control, 'ioType').value as IOType;
       if (withExampleData) {
-        generatedJsonSchema[inputName] = this._getExampleValueForIoType(ioType);
+        generatedJsonSchema[inputName] = this._getExampleValueForIoType(
+          ioType,
+          this._getControlOrFail(control, 'enumValues').value
+        );
       } else {
         generatedJsonSchema[inputName] = null;
       }
@@ -1738,7 +1770,10 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
    *
    * @param ioType dataType
    */
-  private _getExampleValueForIoType(ioType: IOType): any {
+  private _getExampleValueForIoType(
+    ioType: IOType,
+    enumValues?: string[] | null
+  ): any {
     let exampleValue = null;
     switch (ioType) {
       case IOType.BOOLEAN:
@@ -1752,6 +1787,9 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         break;
       case IOType.STRING:
         exampleValue = 'dummy';
+        break;
+      case IOType.ENUM:
+        exampleValue = enumValues?.[0] ?? null;
         break;
       case IOType.SERIES:
         exampleValue = {
@@ -1992,6 +2030,21 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
     // Remove uploaded data from input element,
     // otherwise files with same name will don´t uploaded again.
     jSONInput.value = '';
+  }
+
+  public _isEnumType(ioType: IOType): boolean {
+    return ioType === IOType.ENUM;
+  }
+
+  public _ioTypeTitle(inputControl: AbstractControl): string {
+    const ioType: IOType = this._getControlOrFail(inputControl, 'ioType').value;
+    const enumValues: string[] | null = this._getControlOrFail(
+      inputControl,
+      'enumValues'
+    ).value;
+    return this._isEnumType(ioType) && Utils.isDefined(enumValues)
+      ? `${ioType}: ${enumValues.join(', ')}`
+      : ioType;
   }
 
   public _isJsonType(ioType: IOType): boolean {

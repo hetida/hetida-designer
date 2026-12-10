@@ -1,11 +1,14 @@
+import { ENTER } from '@angular/cdk/keycodes';
 import { AfterViewInit, Component, Inject } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
   FormBuilder,
+  FormControl,
   FormGroup,
   Validators
 } from '@angular/forms';
+import { MatChipInputEvent } from '@angular/material/chips';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import {
   createReadOnlyConfig,
@@ -18,6 +21,11 @@ import { FlowchartConverterService } from 'src/app/service/type-converter/flowch
 import { PythonIdentifierValidator } from 'src/app/validation/python-identifier-validator';
 import { PythonKeywordBlacklistValidator } from 'src/app/validation/python-keyword-validator';
 import { UniqueValueValidator } from 'src/app/validation/unique-value-validator';
+import {
+  EnumValuesValidator,
+  EnumValueValidator,
+  isValidEnumValue
+} from 'src/app/validation/enum-validators';
 import { v4 as UUID } from 'uuid';
 import { ComponentTransformation } from '../../model/transformation';
 import { IO } from 'hd-wiring';
@@ -48,7 +56,13 @@ export class ComponentIODialogComponent implements AfterViewInit {
   _svgConfiguration: SVGManipulatorConfiguration;
 
   readonly _ioTypes = Object.keys(IOType);
+  // ENUM is only available for inputs
+  readonly _outputIoTypes: IOType[] = Object.values(IOType).filter(
+    ioType => ioType !== IOType.ENUM
+  );
   readonly _ioTypeOptions = Object.keys(IOTypeOption);
+  // values may contain commas, so only enter separates them
+  readonly _enumValueSeparatorKeyCodes = [ENTER] as const;
 
   _ioItemForm: FormGroup;
 
@@ -104,13 +118,84 @@ export class ComponentIODialogComponent implements AfterViewInit {
   }
 
   private _createIOItemControl(input: IO): FormGroup {
-    return this._formBuilder.group({
+    const ioItemControl = this._formBuilder.group({
       name: this._createNameControl(input),
       data_type: this._createDataTypeControl(input),
       type: this._createTypeControl(input),
+      enum_values: this._createEnumValuesControl(input),
       value: this._createValueControl(input),
       id: this._formBuilder.control({ value: input.id, disabled: true })
     });
+
+    ioItemControl
+      .get('data_type')
+      .valueChanges.subscribe((dataType: IOType) =>
+        this._dataTypeChanged(dataType, input, ioItemControl)
+      );
+    // whether the default value is validated depends on the input type
+    ioItemControl
+      .get('type')
+      .valueChanges.subscribe(() =>
+        ioItemControl.get('value').updateValueAndValidity()
+      );
+    ioItemControl.get('enum_values').valueChanges.subscribe(() => {
+      // a default value which was removed from the allowed values is reset
+      const valueControl = ioItemControl.get('value');
+      if (
+        input.data_type === IOType.ENUM &&
+        !isValidEnumValue(valueControl.value, input.enum_values, true)
+      ) {
+        valueControl.setValue(null);
+      }
+      valueControl.updateValueAndValidity();
+    });
+
+    return ioItemControl;
+  }
+
+  /**
+   * Keeps the allowed values and the default value consistent with the data type
+   */
+  private _dataTypeChanged(
+    dataType: IOType,
+    io: IO,
+    ioItemControl: FormGroup
+  ): void {
+    const enumValuesControl = ioItemControl.get('enum_values');
+    if (dataType === IOType.ENUM) {
+      // a default value of another data type is no allowed value
+      ioItemControl.get('value').setValue(null);
+      enumValuesControl.setValue(io.enum_values ?? []);
+    } else {
+      enumValuesControl.setValue([]);
+    }
+    enumValuesControl.updateValueAndValidity();
+    ioItemControl.get('value').updateValueAndValidity();
+  }
+
+  _isEnum(ioItem: AbstractControl): boolean {
+    return ioItem.get('data_type').value === IOType.ENUM;
+  }
+
+  _enumValues(ioItem: AbstractControl): string[] {
+    return ioItem.get('enum_values').value ?? [];
+  }
+
+  _addEnumValue(event: MatChipInputEvent, ioItem: AbstractControl): void {
+    const value = (event.value ?? '').trim();
+    const enumValues = this._enumValues(ioItem);
+    if (value !== '' && !enumValues.includes(value)) {
+      ioItem.get('enum_values').setValue([...enumValues, value]);
+    }
+    event.chipInput.clear();
+  }
+
+  _removeEnumValue(value: string, ioItem: AbstractControl): void {
+    ioItem
+      .get('enum_values')
+      .setValue(
+        this._enumValues(ioItem).filter(enumValue => enumValue !== value)
+      );
   }
 
   _removeInput(index: number, ioId: string) {
@@ -256,11 +341,40 @@ export class ComponentIODialogComponent implements AfterViewInit {
     return control;
   }
 
-  private _createValueControl(io: IO) {
-    const control = this._formBuilder.control({
-      value: io.value,
-      disabled: !this.data.editMode
+  private _createEnumValuesControl(io: IO): FormControl {
+    const control = this._formBuilder.control(
+      {
+        value: io.enum_values ?? [],
+        disabled: !this.data.editMode
+      },
+      [EnumValuesValidator(() => io.data_type === IOType.ENUM)]
+    );
+    control.valueChanges.subscribe((enumValues: string[]) => {
+      // allowed values are only set for ENUM inputs
+      if (io.data_type === IOType.ENUM) {
+        io.enum_values = [...(enumValues ?? [])];
+      } else {
+        delete io.enum_values;
+      }
     });
+    return control;
+  }
+
+  private _createValueControl(io: IO) {
+    const control = this._formBuilder.control(
+      {
+        value: io.value,
+        disabled: !this.data.editMode
+      },
+      [
+        // only optional inputs have a default value
+        EnumValueValidator(
+          () => (io.data_type === IOType.ENUM ? (io.enum_values ?? []) : null),
+          true,
+          () => io.type === IOTypeOption.OPTIONAL
+        )
+      ]
+    );
     control.valueChanges.subscribe(changes => {
       io.value = changes;
       this._createPreview();

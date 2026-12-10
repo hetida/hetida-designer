@@ -8,6 +8,8 @@ interface DesignerConfiguration {
 interface IoDefinition {
   name: string;
   dataType: string;
+  /** The allowed values of an input of data type ENUM */
+  enumValues?: string[];
 }
 
 export interface ComponentDefinition {
@@ -24,7 +26,14 @@ export interface ComponentDefinition {
 }
 
 interface IoInterface {
-  inputs: { id: string; name: string; data_type: string }[];
+  inputs: {
+    id: string;
+    name: string;
+    data_type: string;
+    enum_values?: string[];
+    type?: string;
+    value?: string | null;
+  }[];
   outputs: { id: string; name: string; data_type: string }[];
 }
 
@@ -142,7 +151,8 @@ export class BackendApi {
           inputs: component.inputs.map(input => ({
             id: randomUUID(),
             name: input.name,
-            data_type: input.dataType
+            data_type: input.dataType,
+            ...(input.enumValues ? { enum_values: input.enumValues } : {})
           })),
           outputs: component.outputs.map(output => ({
             id: randomUUID(),
@@ -224,6 +234,7 @@ export class BackendApi {
           id: randomUUID(),
           name: input.name,
           data_type: input.data_type,
+          ...(input.enum_values ? { enum_values: input.enum_values } : {}),
           position: { x: 0, y: 0 }
         })),
         outputs: transformation.io_interface.outputs.map(output => ({

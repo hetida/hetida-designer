@@ -12,7 +12,8 @@ from pydantic import (
     model_validator,
 )
 
-from hetdesrun.models.util import names_unique
+from hetdesrun.datatypes import DataType
+from hetdesrun.models.util import enum_value_valid, names_unique
 from hetdesrun.models.workflow import ComponentNode, WorkflowNode
 from hetdesrun.persistence.models.io import (
     OperatorInput,
@@ -21,6 +22,7 @@ from hetdesrun.persistence.models.io import (
     WorkflowContentDynamicInput,
     WorkflowContentIO,
     WorkflowContentOutput,
+    check_enum_default_value,
 )
 from hetdesrun.persistence.models.link import Link
 from hetdesrun.persistence.models.operator import NonEmptyValidStr, Operator
@@ -812,6 +814,7 @@ class WorkflowContent(BaseModel):
                         )
                         wf_input = WorkflowContentDynamicInput(
                             data_type=operator_input.data_type,
+                            enum_values=operator_input.enum_values,
                             operator_id=operator.id,
                             connector_id=operator_input.id,
                             operator_name=operator.name,
@@ -830,6 +833,7 @@ class WorkflowContent(BaseModel):
                         )
                         wf_input = WorkflowContentDynamicInput(
                             data_type=operator_input.data_type,
+                            enum_values=operator_input.enum_values,
                             operator_id=operator.id,
                             connector_id=operator_input.id,
                             operator_name=operator.name,
@@ -1024,6 +1028,58 @@ class WorkflowContent(BaseModel):
 
         for link in remove_links:
             links.remove(link)
+
+        return self
+
+    @model_validator(mode="after")
+    def enum_values_from_operator_inputs(self) -> Self:
+        """Take the allowed values of ENUM inputs and constants from their operator inputs
+
+        The allowed values of an ENUM workflow content input or constant are always those of
+        the operator input it belongs to, i.e. of the transformation revision of the operator.
+        So they need not be provided and are updated if the operator input changes.
+
+        Afterwards, default values of ENUM inputs and constant values for ENUM inputs must be
+        one of the allowed values.
+        """
+        operator_input_by_id_tuple_dict: dict[tuple[UUID, UUID], OperatorInput] = {
+            (operator.id, operator_input.id): operator_input
+            for operator in self.operators
+            for operator_input in operator.inputs
+        }
+
+        workflow_content_inputs: list[WorkflowContentDynamicInput | WorkflowContentConstantInput]
+        workflow_content_inputs = [*self.inputs, *self.constants]
+        for wf_input in workflow_content_inputs:
+            operator_input = operator_input_by_id_tuple_dict.get(
+                (wf_input.operator_id, wf_input.connector_id)
+            )
+            if (
+                wf_input.data_type is DataType.Enum
+                and operator_input is not None
+                and operator_input.data_type is DataType.Enum
+            ):
+                wf_input.enum_values = (
+                    list(operator_input.enum_values)
+                    if operator_input.enum_values is not None
+                    else None
+                )
+
+        for dynamic_input in self.inputs:
+            check_enum_default_value(
+                dynamic_input.name, dynamic_input.value, dynamic_input.enum_values
+            )
+
+        for constant in self.constants:
+            if not enum_value_valid(constant.value, constant.enum_values, nullable=False):
+                assert constant.enum_values is not None  # noqa: S101 for mypy
+                raise ValueError(
+                    f"The constant value {constant.value!r} for the ENUM input"
+                    f" {constant.connector_name!r} of operator {constant.operator_name!r}"
+                    " is not one of its allowed values "
+                    + ", ".join(repr(v) for v in constant.enum_values)
+                    + "."
+                )
 
         return self
 

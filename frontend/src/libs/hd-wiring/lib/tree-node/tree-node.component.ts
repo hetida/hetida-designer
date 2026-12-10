@@ -14,6 +14,12 @@ import { NodeClickEvent, TreeNodeWithUiInfo } from '../node-click/node-click';
 import { Utils } from '../utils/utils';
 import { ThingDataSource } from './thing-datasource';
 
+// there are no sources or sinks of type ENUM, see AdapterHttpService.sourceIoTypeForIoType
+const IO_TYPES_OF_SOURCES_AND_SINKS: Record<string, string> =
+  Object.fromEntries(
+    Object.entries(IOType).filter(([, ioType]) => ioType !== IOType.ENUM)
+  );
+
 @Component({
   selector: 'hd-tree-node',
   templateUrl: './tree-node.component.html',
@@ -126,7 +132,7 @@ export class TreeNodeComponent implements OnInit {
   }
 
   public get ioType(): Record<string, string> {
-    return IOType;
+    return IO_TYPES_OF_SOURCES_AND_SINKS;
   }
 
   public _expandAll(): void {

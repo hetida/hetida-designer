@@ -6,6 +6,8 @@ import {
 } from '../SVGTypes';
 import {
   FlowchartComponentLink,
+  IOType,
+  linkDataTypesCompatible,
   PanDirections,
   SVGManipulatorConfiguration
 } from '../Types';
@@ -397,10 +399,12 @@ export class SVGManipulator {
       'Missing datatype for link!'
     );
     // Datatypes must match, except if at least one is of type 'ANY'
+    // or a STRING output is linked to an ENUM input
     if (
-      sourceDataType !== 'ANY' &&
-      targetDataType !== 'ANY' &&
-      sourceDataType !== targetDataType
+      !linkDataTypesCompatible(
+        sourceDataType as IOType,
+        targetDataType as IOType
+      )
     ) {
       return;
     }

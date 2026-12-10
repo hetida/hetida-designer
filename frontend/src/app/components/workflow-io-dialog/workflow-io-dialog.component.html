@@ -67,9 +67,11 @@
                         {{ getIcon(ioItem) }}
                       </mat-icon>
                     </span>
-                    <span class="mat-body-strong">{{
-                      ioItem.get('type').value
-                    }}</span>
+                    <span
+                      class="mat-body-strong"
+                      [title]="_typeTitle(ioItem)"
+                      >{{ ioItem.get('type').value }}</span
+                    >
                   </div>
                 </div>
                 <span>{{ ioItem.get('operator').value }}</span>
@@ -114,7 +116,23 @@
                       }}"
                     />
                   }
-                  @if (!showEditorIcon(ioItem)) {
+                  @if (_isEnum(ioItem)) {
+                    <mat-select
+                      formControlName="constant"
+                      attr.data-testid="{{
+                        ioItem.get('connector').value +
+                          '-' +
+                          ioItem.get('operator').value +
+                          '-input-data-workflow-io-dialog' | lowercase
+                      }}"
+                    >
+                      @for (enumValue of _enumValues(ioItem); track enumValue) {
+                        <mat-option [value]="enumValue">{{
+                          enumValue
+                        }}</mat-option>
+                      }
+                    </mat-select>
+                  } @else if (!showEditorIcon(ioItem)) {
                     <input
                       formControlName="constant"
                       matInput
@@ -181,17 +199,37 @@
                   class="input-no-fixed-width default-value-input"
                 >
                   <mat-label>Default Value</mat-label>
-                  <input
-                    formControlName="value"
-                    matInput
-                    type="text"
-                    placeholder="Default Value"
-                    attr.data-testid="{{
-                      ioItem.get('name').value +
-                        '-optional-input-default-value-workflow-io-dialog'
-                        | lowercase
-                    }}"
-                  />
+                  @if (_isEnum(ioItem)) {
+                    <mat-select
+                      formControlName="value"
+                      placeholder="Default Value"
+                      canSelectNullableOptions
+                      attr.data-testid="{{
+                        ioItem.get('name').value +
+                          '-optional-input-default-value-workflow-io-dialog'
+                          | lowercase
+                      }}"
+                    >
+                      <mat-option [value]="null">null</mat-option>
+                      @for (enumValue of _enumValues(ioItem); track enumValue) {
+                        <mat-option [value]="enumValue">{{
+                          enumValue
+                        }}</mat-option>
+                      }
+                    </mat-select>
+                  } @else {
+                    <input
+                      formControlName="value"
+                      matInput
+                      type="text"
+                      placeholder="Default Value"
+                      attr.data-testid="{{
+                        ioItem.get('name').value +
+                          '-optional-input-default-value-workflow-io-dialog'
+                          | lowercase
+                      }}"
+                    />
+                  }
                   <mat-error [hdErrorVisual]="ioItem.get('value')"></mat-error>
                 </mat-form-field>
               }

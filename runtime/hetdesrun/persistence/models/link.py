@@ -3,7 +3,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from hetdesrun.datatypes import DataType
+from hetdesrun.models.util import link_data_types_compatible
 from hetdesrun.models.workflow import WorkflowConnection
 from hetdesrun.persistence.models.io import (
     Connector,
@@ -33,7 +33,7 @@ class Link(BaseModel):
     """Links determine how parameter values are passed through the workflow.
 
     Note: The data types at both sides must match, i.e. be the same or
-    at least one must be of type ANY.
+    at least one must be of type ANY, or a STRING output is linked to an ENUM input.
     A link cannot start and end at the same connector.
     """
 
@@ -70,12 +70,11 @@ class Link(BaseModel):
         start: Vertex = self.start
         end: Vertex = self.end
 
-        if not (
-            start.connector.data_type == end.connector.data_type  # noqa: PLR1714
-            or start.connector.data_type == DataType.Any
-            or end.connector.data_type == DataType.Any
-        ):
-            raise ValueError("data types of both link ends must be the same!")
+        if not link_data_types_compatible(start.connector.data_type, end.connector.data_type):
+            raise ValueError(
+                "data types of both link ends must be the same, except for ANY"
+                " and for links from STRING to ENUM!"
+            )
 
         return self
 

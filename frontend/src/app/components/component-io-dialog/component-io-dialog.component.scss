@@ -43,6 +43,11 @@
     padding-right: var(--spacing-2);
   }
 
+  &__enum-values {
+    flex: 1 1 auto;
+    padding-right: calc(48px + var(--spacing-2));
+  }
+
   &__default-value-input {
     width: 220px;
     margin-left: auto;

@@ -127,12 +127,9 @@
                       >lens</mat-icon
                     >
                   </span>
-                  <span
-                    title="{{
-                      _getControlOrFail(inputControl, 'ioType').value
-                    }}"
-                    >{{ _getControlOrFail(inputControl, 'ioType').value }}</span
-                  >
+                  <span [title]="_ioTypeTitle(inputControl)">{{
+                    _getControlOrFail(inputControl, 'ioType').value
+                  }}</span>
                 </div>
                 <div class="parameter-input__default-value-column">
                   @if (_isDefaultValue(inputControl)) {
@@ -268,6 +265,34 @@
                       />
                     }
                     @if (
+                      _isEnumType(
+                        _getControlOrFail(inputControl, 'ioType').value
+                      )
+                    ) {
+                      <mat-select
+                        formControlName="rawValue"
+                        placeholder="Input Value"
+                        attr.data-testid="{{
+                          _getControlOrFail(inputControl, 'ioItemName').value +
+                            '-value-input-wiring-dialog' | lowercase
+                        }}"
+                      >
+                        @if (_isDefaultValue(inputControl)) {
+                          <mat-option value="null">null</mat-option>
+                        }
+                        @for (
+                          enumValue of _getControlOrFail(
+                            inputControl,
+                            'enumValues'
+                          ).value ?? [];
+                          track enumValue
+                        ) {
+                          <mat-option [value]="enumValue">{{
+                            enumValue
+                          }}</mat-option>
+                        }
+                      </mat-select>
+                    } @else if (
                       !_isJsonType(
                         _getControlOrFail(inputControl, 'ioType').value
                       )

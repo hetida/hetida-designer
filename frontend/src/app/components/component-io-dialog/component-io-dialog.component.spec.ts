@@ -77,4 +77,85 @@ describe('ComponentIODialogComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should offer ENUM only for inputs', () => {
+    expect(component._ioTypes).toContain(IOType.ENUM);
+    expect(component._outputIoTypes).not.toContain(IOType.ENUM);
+  });
+
+  it('should require allowed values for ENUM inputs and keep them in the io', () => {
+    const input = component.componentTransformation.io_interface.inputs[0];
+    const ioItem = component._ioItemInputsFormArray.at(0);
+
+    ioItem.get('data_type').setValue(IOType.ENUM);
+    expect(component._ioItemForm.valid).toBe(false);
+    expect(ioItem.get('enum_values').errors).toEqual({ noEnumValues: true });
+
+    ioItem.get('enum_values').setValue(['sum', 'mean']);
+    expect(component._ioItemForm.valid).toBe(true);
+    expect(input.enum_values).toEqual(['sum', 'mean']);
+
+    ioItem.get('type').setValue('OPTIONAL');
+    ioItem.get('value').setValue('max');
+    expect(ioItem.get('value').errors).toEqual({ noEnumValue: true });
+    ioItem.get('value').setValue('mean');
+    expect(component._ioItemForm.valid).toBe(true);
+
+    // a removed default value is reset
+    component._removeEnumValue('mean', ioItem);
+    expect(input.enum_values).toEqual(['sum']);
+    expect(ioItem.get('value').value).toBeNull();
+
+    // other data types have no allowed values
+    ioItem.get('data_type').setValue(IOType.STRING);
+    expect(input.enum_values).toBeUndefined();
+    expect(component._ioItemForm.valid).toBe(true);
+  });
+
+  it('should show and select the default value null of an optional ENUM input', async () => {
+    const ioItem = component._ioItemInputsFormArray.at(0);
+    ioItem.get('data_type').setValue(IOType.ENUM);
+    ioItem.get('enum_values').setValue(['sum', 'mean']);
+    ioItem.get('type').setValue('OPTIONAL');
+    await render();
+    expect(ioItem.get('value').value).toBeNull();
+    expect(selectedDefaultValue()).toEqual('null');
+
+    ioItem.get('value').setValue('mean');
+    fixture.detectChanges();
+    expect(selectedDefaultValue()).toEqual('mean');
+
+    await selectDefaultValueOption('null');
+    expect(ioItem.get('value').value).toBeNull();
+    expect(selectedDefaultValue()).toEqual('null');
+  });
+
+  // mat-select selects the option of its initial value asynchronously
+  const render = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+
+  const defaultValueSelect = (): HTMLElement =>
+    (fixture.nativeElement as HTMLElement).querySelector(
+      'mat-select[data-testid$="-optional-input-default-value-component-io-dialog"]'
+    );
+
+  const selectedDefaultValue = (): string =>
+    defaultValueSelect()
+      .querySelector('.mat-mdc-select-value-text')
+      ?.textContent.trim() ?? '';
+
+  const selectDefaultValueOption = async (optionText: string) => {
+    defaultValueSelect()
+      .querySelector<HTMLElement>('.mat-mdc-select-trigger')
+      .click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    Array.from(document.querySelectorAll<HTMLElement>('mat-option'))
+      .find(option => option.textContent.trim() === optionText)
+      .click();
+    fixture.detectChanges();
+  };
 });

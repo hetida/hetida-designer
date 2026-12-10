@@ -47,6 +47,12 @@ export class ErrorVisualDirective implements OnInit {
               return 'At least one non-whitespace character required';
             case 'allowedChars':
               return 'Some of these characters are invalid';
+            case 'noEnumValues':
+              return 'Add at least one allowed value';
+            case 'nullEnumValue':
+              return 'null is not allowed as allowed value';
+            case 'noEnumValue':
+              return 'Select one of the allowed values';
             default:
               return `Unknown error: ${error}`;
           }

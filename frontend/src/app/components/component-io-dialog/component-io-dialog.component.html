@@ -114,21 +114,86 @@
                 <mat-icon>delete</mat-icon>
               </button>
             </div>
+            @if (_isEnum(ioItem)) {
+              <div class="d-flex">
+                <mat-form-field class="component-io__enum-values">
+                  <mat-label>Allowed Values</mat-label>
+                  <mat-chip-grid
+                    #enumValuesChipGrid
+                    formControlName="enum_values"
+                    attr.data-testid="{{
+                      ioItem.get('name').value +
+                        '-enum-values-component-io-dialog' | lowercase
+                    }}"
+                  >
+                    @for (enumValue of _enumValues(ioItem); track enumValue) {
+                      <mat-chip-row
+                        (removed)="_removeEnumValue(enumValue, ioItem)"
+                      >
+                        {{ enumValue }}
+                        <button
+                          matChipRemove
+                          [attr.aria-label]="'remove ' + enumValue"
+                        >
+                          <mat-icon>cancel</mat-icon>
+                        </button>
+                      </mat-chip-row>
+                    }
+                    <input
+                      placeholder="Add value (Enter)"
+                      [matChipInputFor]="enumValuesChipGrid"
+                      [matChipInputSeparatorKeyCodes]="
+                        _enumValueSeparatorKeyCodes
+                      "
+                      [matChipInputAddOnBlur]="true"
+                      (matChipInputTokenEnd)="_addEnumValue($event, ioItem)"
+                      attr.data-testid="{{
+                        ioItem.get('name').value +
+                          '-enum-values-input-component-io-dialog' | lowercase
+                      }}"
+                    />
+                  </mat-chip-grid>
+                  <mat-error
+                    [hdErrorVisual]="ioItem.get('enum_values')"
+                  ></mat-error>
+                </mat-form-field>
+              </div>
+            }
             <div class="d-flex">
               @if (_isDefaultParameter(ioItem)) {
                 <mat-form-field class="component-io__default-value-input">
                   <mat-label>Default Value</mat-label>
-                  <input
-                    formControlName="value"
-                    matInput
-                    type="text"
-                    placeholder="Default Value"
-                    attr.data-testid="{{
-                      ioItem.get('name').value +
-                        '-optional-input-default-value-component-io-dialog'
-                        | lowercase
-                    }}"
-                  />
+                  @if (_isEnum(ioItem)) {
+                    <mat-select
+                      formControlName="value"
+                      placeholder="Default Value"
+                      canSelectNullableOptions
+                      attr.data-testid="{{
+                        ioItem.get('name').value +
+                          '-optional-input-default-value-component-io-dialog'
+                          | lowercase
+                      }}"
+                    >
+                      <mat-option [value]="null">null</mat-option>
+                      @for (enumValue of _enumValues(ioItem); track enumValue) {
+                        <mat-option [value]="enumValue">{{
+                          enumValue
+                        }}</mat-option>
+                      }
+                    </mat-select>
+                  } @else {
+                    <input
+                      formControlName="value"
+                      matInput
+                      type="text"
+                      placeholder="Default Value"
+                      attr.data-testid="{{
+                        ioItem.get('name').value +
+                          '-optional-input-default-value-component-io-dialog'
+                          | lowercase
+                      }}"
+                    />
+                  }
                   <mat-error [hdErrorVisual]="ioItem.get('value')"></mat-error>
                 </mat-form-field>
               }
@@ -204,7 +269,7 @@
                     | lowercase
                 }}"
               >
-                @for (ioType of _ioTypes; track $index) {
+                @for (ioType of _outputIoTypes; track $index) {
                   <mat-option [value]="ioType">
                     {{ ioType }}
                   </mat-option>

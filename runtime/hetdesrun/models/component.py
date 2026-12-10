@@ -1,11 +1,17 @@
-from typing import Any
+from typing import Any, Self
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from hetdesrun.datatypes import DataType
 from hetdesrun.models.base import AbstractNode
-from hetdesrun.models.util import names_unique, valid_python_identifier
+from hetdesrun.models.util import (
+    check_data_type_allowed_for_output,
+    check_enum_values_fit_data_type,
+    names_unique,
+    valid_enum_values,
+    valid_python_identifier,
+)
 
 
 class UnnamedInput(BaseModel):
@@ -22,6 +28,23 @@ class UnnamedInput(BaseModel):
         description="one of " + ", ".join(['"' + x + '"' for x in list(DataType)]),
         examples=[DataType.Float],
     )
+    enum_values: list[str] | None = Field(
+        None,
+        description="The allowed values of an input of type ENUM. Must be set exactly for ENUM.",
+        examples=[["sum", "mean"]],
+        # not serialized for all other data types, so their serialization stays unchanged
+        exclude_if=lambda enum_values: enum_values is None,
+    )
+
+    @field_validator("enum_values")
+    @classmethod
+    def enum_values_valid(cls, enum_values: list[str] | None) -> list[str] | None:
+        return valid_enum_values(enum_values)
+
+    @model_validator(mode="after")
+    def enum_values_fit_type(self) -> Self:
+        check_enum_values_fit_data_type(self.type, self.enum_values)
+        return self
 
 
 class ComponentInput(UnnamedInput):
@@ -49,9 +72,15 @@ class ComponentOutput(BaseModel):
     name: str = Field(..., examples=["z"], description="must be a valid Python identifier")
     type: DataType = Field(  # noqa: A003
         ...,
-        description="one of " + ", ".join(['"' + x + '"' for x in list(DataType)]),
+        description="one of "
+        + ", ".join(['"' + x + '"' for x in list(DataType) if x is not DataType.Enum]),
         examples=[DataType.Integer],
     )
+
+    @field_validator("type")
+    @classmethod
+    def type_allowed_for_output(cls, data_type: DataType) -> DataType:
+        return check_data_type_allowed_for_output(data_type)
 
     @field_validator("name")
     @classmethod

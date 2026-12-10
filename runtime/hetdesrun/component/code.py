@@ -93,6 +93,7 @@ def component_info_default_value_string(inp: TransformationInput) -> str:
                 value=inp.value,
                 data_type=inp.data_type,
                 nullable=True,
+                enum_values=inp.enum_values,
             )
         )
     except ValueError as error:
@@ -133,6 +134,7 @@ def function_signature_default_value_string(inp: TransformationInput) -> str:
                 value=inp.value,
                 data_type=inp.data_type,
                 nullable=True,
+                enum_values=inp.enum_values,
             )
         )
     except ValueError as error:
@@ -181,6 +183,12 @@ def default_value_part(inp: TransformationInput) -> str:
     return ', "default_value": ' + default_value_rep_part
 
 
+def enum_values_part(inp: TransformationInput) -> str:
+    if inp.enum_values is None:
+        return ""
+    return ', "enum_values": ' + repr(inp.enum_values)
+
+
 def generate_function_header(component: TransformationRevision, is_coroutine: bool = False) -> str:
     """Generate entrypoint function header from the inputs and their types"""
     param_list_str = (
@@ -213,6 +221,7 @@ def generate_function_header(component: TransformationRevision, is_coroutine: bo
                 + '": {"data_type": "'
                 + inp.data_type.value
                 + '"'
+                + enum_values_part(inp)
                 + (default_value_part(inp))
                 + "},\n    "
                 for inp in component.io_interface.inputs

@@ -27,6 +27,8 @@ Just as with [manual input](../integration_guide/adapter_system/builtin_adapters
 
 No quotation marks need to be entered for default values for inputs of the `STRING` data type, but if you want to enter a string as the default value for an `ANY` input, it must be enclosed in quotation marks.
 
+For inputs of the [`ENUM`](./data_types/enum.md) data type, the default value is selected from the allowed values of the input, or `null` for `None`.
+
 If you do not enter a value (by not touching the input field), the default value for all data types is set to `null` which will be parsed as `None` as mentioned above. Also an explicit `null` in the default value field (without quotation marks!) will set the default value to `None`.
 
 !!! success "Recommendation"
