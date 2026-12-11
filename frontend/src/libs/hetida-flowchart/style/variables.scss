@@ -10,8 +10,9 @@ $dataTypes: (
   'MULTITSFRAME': #ef7800,
   // same warm family as SERIES / MULTITSFRAME, kept apart by lightness
   'SINGLETSFRAME': #fdad52,
-  // same family as STRING, since ENUM values are strings, kept apart by lightness
-  'ENUM': #7fd987
+  // a green like STRING, since ENUM values are strings, kept apart by a darker,
+  // slightly bluish tone that still carries the white labels of the flowchart
+  'ENUM': #006b3c
 );
 
 $colors: (
