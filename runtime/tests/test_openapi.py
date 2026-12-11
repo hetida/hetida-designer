@@ -8,6 +8,8 @@ from pydantic import SecretStr
 
 from hetdesrun.webservice.application import init_app
 
+OPENAPI_JSON_VERSION = "dev snapshot"
+
 
 @pytest.fixture()
 def app_without_auth_with_all_optional_routers(deactivate_auth: Generator) -> FastAPI:
@@ -44,6 +46,10 @@ def test_openapi_json_file_in_repo(app_without_auth_with_all_optional_routers, a
     pytest is run with --apply-fixes
     """
     openapi_dictlike = app_without_auth_with_all_optional_routers.openapi()
+    # The app version comes from the VERSION file, which exists in the Docker images (e.g.
+    # "dev-snapshot-post-0.14.12") but not in a local checkout ("dev snapshot"). The
+    # openapi.json in the repo does not depend on it, so the test passes in both cases.
+    openapi_dictlike["info"]["version"] = OPENAPI_JSON_VERSION
     openapi_expected_file_content_str = json.dumps(openapi_dictlike, indent=2)
 
     try:

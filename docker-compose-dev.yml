@@ -44,7 +44,14 @@ services:
       - OTEL_SERVICE_NAME=hetida-designer-backend
 
     healthcheck:
-      test: curl --fail http://hetida-designer-backend:8090/api/info || exit 1
+      # Python instead of curl, since the image does not contain curl
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8090/api/info', timeout=2)",
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
