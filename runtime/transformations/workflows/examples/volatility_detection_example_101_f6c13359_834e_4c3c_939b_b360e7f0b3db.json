@@ -6,7 +6,8 @@
   "category": "Examples",
   "version_tag": "1.0.1",
   "released_timestamp": "2026-06-24T11:11:04.125067+00:00",
-  "state": "RELEASED",
+  "disabled_timestamp": "2026-12-10T12:06:15.087110+00:00",
+  "state": "DISABLED",
   "type": "WORKFLOW",
   "io_interface": {
     "inputs": [

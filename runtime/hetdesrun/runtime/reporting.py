@@ -31,7 +31,7 @@ def data_info_by_data_type(
                 "length": len(data_obj),
                 "value": data_obj if len(data_obj) < 200 else data_obj[:200] + "...",
             }
-        case DataType.Float | DataType.Integer | DataType.Boolean:
+        case DataType.Float | DataType.Integer | DataType.Boolean | DataType.Enum:
             info_dict = {"value": data_obj}
 
         case DataType.Any:

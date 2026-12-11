@@ -74,6 +74,7 @@ def get_json_default_value_from_python_object(input_info: dict) -> str | None:
     if isinstance(input_info["default_value"], str) and input_info["data_type"] in (
         "STRING",
         "ANY",
+        "ENUM",
     ):
         return input_info["default_value"]
 
@@ -206,6 +207,10 @@ def transformation_revision_from_python_code(code: str) -> TransformationRevisio
                     ),
                     # input info maybe a datatype string (backwards compatibility)
                     # or a dictionary containing the datatype as well as a potential default value
+                    # and, for ENUM inputs, the allowed values
+                    enum_values=(
+                        input_info.get("enum_values") if isinstance(input_info, dict) else None
+                    ),
                     value=get_json_default_value_from_python_object(input_info),
                     type=(
                         InputType.OPTIONAL

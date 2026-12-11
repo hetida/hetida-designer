@@ -60,4 +60,25 @@ describe('ErrorVisualDirective', () => {
       fixture.debugElement.nativeElement.querySelector('#error');
     expect(errorElement.innerText).toBe('Cannot be empty');
   });
+
+  it('should show the errors of a replaced form control', () => {
+    // as after the form of a dialog is set up again, reusing the rendered elements
+    const oldControl = new FormControl('', Validators.required);
+    fixture.componentInstance.formGroup = new FormGroup({ name: oldControl });
+    fixture.detectChanges();
+    const errorElement: HTMLElement =
+      fixture.debugElement.nativeElement.querySelector('#error');
+    expect(errorElement.innerText).toBe('Cannot be empty');
+
+    const newControl = new FormControl('', Validators.maxLength(3));
+    fixture.componentInstance.formGroup = new FormGroup({ name: newControl });
+    fixture.detectChanges();
+
+    newControl.setValue('too long');
+    expect(errorElement.innerText).toBe('Too many characters (max. 3)');
+
+    // the replaced control no longer changes the error text
+    oldControl.setValue('');
+    expect(errorElement.innerText).toBe('Too many characters (max. 3)');
+  });
 });

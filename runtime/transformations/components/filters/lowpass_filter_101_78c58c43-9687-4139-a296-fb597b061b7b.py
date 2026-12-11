@@ -366,8 +366,9 @@ COMPONENT_INFO = {
     "version_tag": "1.0.1",
     "id": "78c58c43-9687-4139-a296-fb597b061b7b",
     "revision_group_id": "d6d755bc-ad63-44b5-804e-66af97947b91",
-    "state": "RELEASED",
+    "state": "DISABLED",
     "released_timestamp": "2025-05-08T13:16:59.365612+00:00",
+    "disabled_timestamp": "2026-12-10T12:06:15.087110+00:00",
 }
 
 from hdutils import parse_default_value  # noqa: E402, F401

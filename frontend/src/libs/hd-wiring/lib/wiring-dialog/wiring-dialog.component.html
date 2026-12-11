@@ -127,12 +127,9 @@
                       >lens</mat-icon
                     >
                   </span>
-                  <span
-                    title="{{
-                      _getControlOrFail(inputControl, 'ioType').value
-                    }}"
-                    >{{ _getControlOrFail(inputControl, 'ioType').value }}</span
-                  >
+                  <span [title]="_ioTypeTitle(inputControl)">{{
+                    _getControlOrFail(inputControl, 'ioType').value
+                  }}</span>
                 </div>
                 <div class="parameter-input__default-value-column">
                   @if (_isDefaultValue(inputControl)) {
@@ -232,7 +229,7 @@
                       placeholder="URI"
                       type="text"
                       attr.data-testid="{{
-                        _getControlOrFail(inputControl, 'uriValue').value +
+                        _getControlOrFail(inputControl, 'ioItemName').value +
                           '-uri-input-wiring-dialog' | lowercase
                       }}"
                     />
@@ -268,6 +265,34 @@
                       />
                     }
                     @if (
+                      _isEnumType(
+                        _getControlOrFail(inputControl, 'ioType').value
+                      )
+                    ) {
+                      <mat-select
+                        formControlName="rawValue"
+                        placeholder="Input Value"
+                        attr.data-testid="{{
+                          _getControlOrFail(inputControl, 'ioItemName').value +
+                            '-value-input-wiring-dialog' | lowercase
+                        }}"
+                      >
+                        @if (_isDefaultValue(inputControl)) {
+                          <mat-option value="null">null</mat-option>
+                        }
+                        @for (
+                          enumValue of _getControlOrFail(
+                            inputControl,
+                            'enumValues'
+                          ).value ?? [];
+                          track enumValue
+                        ) {
+                          <mat-option [value]="enumValue">{{
+                            enumValue
+                          }}</mat-option>
+                        }
+                      </mat-select>
+                    } @else if (
                       !_isJsonType(
                         _getControlOrFail(inputControl, 'ioType').value
                       )
@@ -426,19 +451,46 @@
                           class="mat-form-field--no-fixed-width parameter-input__filter-input mt-2"
                         >
                           <mat-label>{{ filter.get('name')?.value }}</mat-label>
-                          <input
-                            matInput
-                            [title]="_filterTooltip(filter)"
-                            [placeholder]="filter.get('name')?.value"
-                            [formControlName]="
-                              'value_' + filter.get('filterKey')?.value
-                            "
-                            attr.data-testid="{{
-                              _getControlOrFail(inputControl, 'ioItemName')
-                                .value + '-free-text-filter-input-wiring-dialog'
-                                | lowercase
-                            }}"
-                          />
+                          @if (_filterEnumValues(filter); as filterEnumValues) {
+                            <mat-select
+                              [title]="_filterTooltip(filter)"
+                              [placeholder]="filter.get('name')?.value"
+                              [formControlName]="
+                                'value_' + filter.get('filterKey')?.value
+                              "
+                              attr.data-testid="{{
+                                _getControlOrFail(inputControl, 'ioItemName')
+                                  .value +
+                                  '-' +
+                                  filter.get('filterKey')?.value +
+                                  '-enum-filter-input-wiring-dialog' | lowercase
+                              }}"
+                            >
+                              @for (
+                                enumValue of filterEnumValues;
+                                track enumValue
+                              ) {
+                                <mat-option [value]="enumValue">{{
+                                  _filterEnumValueLabel(enumValue)
+                                }}</mat-option>
+                              }
+                            </mat-select>
+                          } @else {
+                            <input
+                              matInput
+                              [title]="_filterTooltip(filter)"
+                              [placeholder]="filter.get('name')?.value"
+                              [formControlName]="
+                                'value_' + filter.get('filterKey')?.value
+                              "
+                              attr.data-testid="{{
+                                _getControlOrFail(inputControl, 'ioItemName')
+                                  .value +
+                                  '-free-text-filter-input-wiring-dialog'
+                                  | lowercase
+                              }}"
+                            />
+                          }
                           @if (_filterHint(filter); as filterHint) {
                             <mat-hint class="hd-text-ellipsis hd-w-100">{{
                               filterHint
@@ -559,7 +611,7 @@
                         placeholder="URI"
                         type="text"
                         attr.data-testid="{{
-                          _getControlOrFail(outputControl, 'uriValue').value +
+                          _getControlOrFail(outputControl, 'ioItemName').value +
                             '-uri-output-wiring-dialog' | lowercase
                         }}"
                       />
@@ -652,20 +704,50 @@
                             <mat-label>{{
                               filter.get('name')?.value
                             }}</mat-label>
-                            <input
-                              matInput
-                              [title]="_filterTooltip(filter)"
-                              [placeholder]="filter.get('name')?.value"
-                              [formControlName]="
-                                'value_' + filter.get('filterKey')?.value
-                              "
-                              attr.data-testid="{{
-                                _getControlOrFail(outputControl, 'ioItemName')
-                                  .value +
-                                  '-free-text-filter-input-wiring-dialog'
-                                  | lowercase
-                              }}"
-                            />
+                            @if (
+                              _filterEnumValues(filter);
+                              as filterEnumValues
+                            ) {
+                              <mat-select
+                                [title]="_filterTooltip(filter)"
+                                [placeholder]="filter.get('name')?.value"
+                                [formControlName]="
+                                  'value_' + filter.get('filterKey')?.value
+                                "
+                                attr.data-testid="{{
+                                  _getControlOrFail(outputControl, 'ioItemName')
+                                    .value +
+                                    '-' +
+                                    filter.get('filterKey')?.value +
+                                    '-enum-filter-output-wiring-dialog'
+                                    | lowercase
+                                }}"
+                              >
+                                @for (
+                                  enumValue of filterEnumValues;
+                                  track enumValue
+                                ) {
+                                  <mat-option [value]="enumValue">{{
+                                    _filterEnumValueLabel(enumValue)
+                                  }}</mat-option>
+                                }
+                              </mat-select>
+                            } @else {
+                              <input
+                                matInput
+                                [title]="_filterTooltip(filter)"
+                                [placeholder]="filter.get('name')?.value"
+                                [formControlName]="
+                                  'value_' + filter.get('filterKey')?.value
+                                "
+                                attr.data-testid="{{
+                                  _getControlOrFail(outputControl, 'ioItemName')
+                                    .value +
+                                    '-free-text-filter-input-wiring-dialog'
+                                    | lowercase
+                                }}"
+                              />
+                            }
                             @if (_filterHint(filter); as filterHint) {
                               <mat-hint class="hd-text-ellipsis hd-w-100">{{
                                 filterHint

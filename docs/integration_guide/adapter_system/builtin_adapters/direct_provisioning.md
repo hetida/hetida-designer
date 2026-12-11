@@ -63,7 +63,7 @@ See the [API](../../api.md) documentation for the execution endpoints or [Execut
 
 When selecting "manual input" in the test execution dialog you have several options to insert and upload data directly without the need of a specific adapter.
 
-For simple types (like STRING, FLOAT, INT) you can enter data directly in the input field. For SERIES, DATAFRAME, MULTITSFRAME, SINGLETSFRAME or ANY inputs clicking on the input field opens an editor dialog where json-data can be entered (a template is provided in the input text field).
+For simple types (like STRING, FLOAT, INT) you can enter data directly in the input field. For [ENUM](../../../user_guide/data_types/enum.md) inputs the value is selected from the allowed values. For SERIES, DATAFRAME, MULTITSFRAME, SINGLETSFRAME or ANY inputs clicking on the input field opens an editor dialog where json-data can be entered (a template is provided in the input text field).
 
 Note that for SERIES, DATAFRAME, MULTITSFRAME and SINGLETSFRAME you can add metadata (which is attached to pandas `.attrs` attribute) by using the wrapped json format described [here](../../../user_guide/attached_metadata.md). This also allows to specifiy some json parsing options for these types and may be required, e.g. when you want to enter/send data with duplicate index entries.
 

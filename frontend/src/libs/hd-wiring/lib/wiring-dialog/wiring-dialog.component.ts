@@ -83,6 +83,8 @@ export interface UiItemWiring {
   metaDataKey?: string | null | undefined;
   refIdType?: NodeSourceType;
   ioType: IOType;
+  // allowed values of ENUM inputs
+  enumValues?: string[] | null;
   timestampRange?: [dateMin: Moment | null, dateMax: Moment | null];
   timestampRangeQuery?: string | null;
   timestampRangeFilter?: [dateMin: Moment | null, dateMax: Moment | null];
@@ -98,6 +100,8 @@ export interface IO {
   id: string;
   name: string;
   data_type: IOType;
+  // allowed values of ENUM inputs
+  enum_values?: string[] | null;
   value?: string;
   type: IOTypeOption;
   exposed?: boolean;
@@ -126,6 +130,8 @@ export interface FreeTextFilter {
   value?: string;
   default_value?: string;
   description?: string;
+  // values an adapter allows for the filter, offered for selection instead of free text
+  enum_values?: string[] | null;
 }
 
 export interface TextFilter extends FreeTextFilter {
@@ -144,6 +150,53 @@ interface DialogPositionAndMaxHeight {
 
 type SourceType = 'INPUT_WIRING' | 'OUTPUT_WIRING';
 type SourcesSinksHash = { [id: string]: SourceSinkNode | ThingNode };
+
+/**
+ * The values an adapter allows for a filter, null if it does not restrict them
+ * or they are not a non-empty list of strings, so the filter stays a free text filter.
+ */
+function validFilterEnumValues(enumValues: unknown): string[] | null {
+  return Array.isArray(enumValues) &&
+    enumValues.length > 0 &&
+    enumValues.every(value => typeof value === 'string')
+    ? enumValues
+    : null;
+}
+
+/**
+ * A filter value must be one of the allowed values of the filter. It may be empty
+ * like the value of a free text filter, which is sent as an empty string.
+ */
+function filterEnumValueValidator(enumValues: string[]): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const value: unknown = control.value;
+    if (
+      value === null ||
+      value === undefined ||
+      value === '' ||
+      (typeof value === 'string' && enumValues.includes(value))
+    ) {
+      return null;
+    }
+    return {
+      noEnumValue: { value },
+      message: 'not one of the allowed values'
+    };
+  };
+}
+
+/**
+ * The default value of an input as shown in the dialog
+ *
+ * A default value None is omitted by the backend. For ENUM inputs it is shown as the
+ * option "null" of the selection, for the other data types as an empty input field.
+ */
+function defaultValueOfIoItem(ioItem: IO): string {
+  if (ioItem.data_type === IOType.ENUM) {
+    return ioItem.value ?? 'null';
+  }
+  return ioItem.value ?? '';
+}
 
 @Component({
   selector: 'hd-wiring-dialog',
@@ -573,7 +626,7 @@ export class WiringDialogComponent implements OnInit {
           useDefaultValue = false;
         }
         if (useDefaultValue) {
-          manualValue = ioItem.value ?? '';
+          manualValue = defaultValueOfIoItem(ioItem);
         }
         if (Utils.isDefined(tmpInputWiring.filters.timestampFrom)) {
           // If both "From" and "To" timestamps are valid moment objects, it's a saved timestampRangePicker selection
@@ -608,7 +661,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       }
     } else {
       if (useDefaultValue) {
-        manualValue = ioItem.value ?? '';
+        manualValue = defaultValueOfIoItem(ioItem);
       }
     }
     const wiringUi: OptionalMembers<
@@ -627,6 +680,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       metaDataKey: inputOrOutputWiring?.ref_key ?? null,
       refIdType: inputOrOutputWiring ? inputOrOutputWiring.ref_id_type : null,
       ioType: ioItem.data_type,
+      enumValues: ioItem.enum_values ?? null,
       timestampRange: [timestampFrom, timestampTo],
       timestampRangeQuery,
       timestampRangeFilter: [timestampMin, timestampMax],
@@ -638,11 +692,13 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         )
       ),
       type: ioItem.type ?? IOTypeOption.REQUIRED,
-      defaultValue: ioItem.value ?? '',
+      defaultValue: defaultValueOfIoItem(ioItem),
       useDefaultValue
     };
     const formGroup = this.formBuilder.group({
       ...wiringUi,
+      // explicitly a control, since the form builder would interpret an array as control config
+      enumValues: this.formBuilder.control(wiringUi.enumValues),
       rawValue: this.formBuilder.control({
         value: manualValue,
         disabled: useDefaultValue
@@ -711,7 +767,12 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
 
     if (sourceType === 'INPUT_WIRING') {
       this._getControlOrFail(formGroup, 'rawValue').setValidators(
-        this._inputTypeCheckIfAny(ioItem.type, ioItem.data_type, formGroup)
+        this._inputTypeCheckIfAny(
+          ioItem.type,
+          ioItem.data_type,
+          formGroup,
+          ioItem.enum_values
+        )
       );
 
       if (ioItem.data_type === IOType.SERIES) {
@@ -778,7 +839,8 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
               controlsKey !== 'required' &&
               controlsKey !== 'name' &&
               controlsKey !== 'default_value' &&
-              controlsKey !== 'description'
+              controlsKey !== 'description' &&
+              controlsKey !== 'enum_values'
             ) {
               const filterValue = (control as FormGroup).get(
                 controlsKey
@@ -1007,13 +1069,24 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
 
   private _ioItemTypeValidation(
     ioItemType: IOType,
-    control: AbstractControl
+    control: AbstractControl,
+    enumValues?: string[] | null
   ): ValidationErrors | null {
     let validationErrorOrNull: ValidationErrors | null = null;
     const controlValue = control.value as string;
 
     switch (ioItemType) {
       case IOType.STRING:
+        break;
+      case IOType.ENUM:
+        if (!(enumValues ?? []).includes(controlValue)) {
+          validationErrorOrNull = {
+            invalidType: {
+              value: control.value
+            },
+            message: 'not one of the allowed values'
+          };
+        }
         break;
       case IOType.BOOLEAN:
         const isBooleanValue =
@@ -1075,7 +1148,8 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
   private _inputTypeCheckIfAny(
     ioItemTypeOption: IOTypeOption,
     ioItemType: IOType,
-    formGroup: FormGroup
+    formGroup: FormGroup,
+    enumValues?: string[] | null
   ): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null => {
       let validationErrorOrNull: ValidationErrors | null = null;
@@ -1118,7 +1192,11 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         ioItemTypeOption === IOTypeOption.OPTIONAL && controlValue === 'null';
 
       if (!isControlValueOptionalAndNull) {
-        validationErrorOrNull = this._ioItemTypeValidation(ioItemType, control);
+        validationErrorOrNull = this._ioItemTypeValidation(
+          ioItemType,
+          control,
+          enumValues
+        );
       }
 
       return validationErrorOrNull;
@@ -1185,7 +1263,8 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
     Utils.assert(adapter, `Adapter with id ${adapterId} is missing`);
     const data: AdapterTreeModalData = {
       nodeSourceType,
-      initialDataTypeFilter: ioType,
+      // ENUM inputs get their values from STRING sources
+      initialDataTypeFilter: AdapterHttpService.sourceIoTypeForIoType(ioType),
       adapterUrl: adapter.url
     };
     const dialog = this.dialog.open<
@@ -1722,7 +1801,10 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         .value as string;
       const ioType = this._getControlOrFail(control, 'ioType').value as IOType;
       if (withExampleData) {
-        generatedJsonSchema[inputName] = this._getExampleValueForIoType(ioType);
+        generatedJsonSchema[inputName] = this._getExampleValueForIoType(
+          ioType,
+          this._getControlOrFail(control, 'enumValues').value
+        );
       } else {
         generatedJsonSchema[inputName] = null;
       }
@@ -1738,7 +1820,10 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
    *
    * @param ioType dataType
    */
-  private _getExampleValueForIoType(ioType: IOType): any {
+  private _getExampleValueForIoType(
+    ioType: IOType,
+    enumValues?: string[] | null
+  ): any {
     let exampleValue = null;
     switch (ioType) {
       case IOType.BOOLEAN:
@@ -1752,6 +1837,9 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         break;
       case IOType.STRING:
         exampleValue = 'dummy';
+        break;
+      case IOType.ENUM:
+        exampleValue = enumValues?.[0] ?? null;
         break;
       case IOType.SERIES:
         exampleValue = {
@@ -1827,14 +1915,35 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
   }
 
   private _getTextFilterFormGroup(filter: TextFilter): FormGroup {
+    const enumValues = validFilterEnumValues(filter.enum_values);
     return this.formBuilder.group({
       filterKey: filter.key,
-      [`value_${filter.key}`]: this.formBuilder.control(filter.value ?? ''),
+      [`value_${filter.key}`]: this.formBuilder.control(
+        filter.value ?? '',
+        enumValues === null ? [] : [filterEnumValueValidator(enumValues)]
+      ),
       required: filter.required,
       name: filter.name ? filter.name : filter.key,
       default_value: filter.default_value,
-      description: filter.description ?? null
+      description: filter.description ?? null,
+      // explicitly a control, since the form builder would interpret an array as control config
+      enum_values: this.formBuilder.control(enumValues)
     });
+  }
+
+  /**
+   * The values offered for a filter instead of a free text input, null for a free text filter.
+   */
+  public _filterEnumValues(filterControl: AbstractControl): string[] | null {
+    return this._getControlOrFail(filterControl, 'enum_values').value ?? null;
+  }
+
+  /**
+   * The text of an allowed value of a filter in the selection. Adapters allowing to leave
+   * the filter empty offer the empty string.
+   */
+  public _filterEnumValueLabel(enumValue: string): string {
+    return enumValue === '' ? '(no value)' : enumValue;
   }
 
   /**
@@ -1992,6 +2101,21 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
     // Remove uploaded data from input element,
     // otherwise files with same name will don´t uploaded again.
     jSONInput.value = '';
+  }
+
+  public _isEnumType(ioType: IOType): boolean {
+    return ioType === IOType.ENUM;
+  }
+
+  public _ioTypeTitle(inputControl: AbstractControl): string {
+    const ioType: IOType = this._getControlOrFail(inputControl, 'ioType').value;
+    const enumValues: string[] | null = this._getControlOrFail(
+      inputControl,
+      'enumValues'
+    ).value;
+    return this._isEnumType(ioType) && Utils.isDefined(enumValues)
+      ? `${ioType}: ${enumValues.join(', ')}`
+      : ioType;
   }
 
   public _isJsonType(ioType: IOType): boolean {

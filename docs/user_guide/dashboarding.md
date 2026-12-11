@@ -62,7 +62,7 @@ http://localhost/hdapi/transformations/f28d403f-88bb-4328-afd5-6a4aa53aa039/dash
   - Absolute time ranges can be used to show and share (see below) specific historic data situations with co-workers.
   - Note that time ranges only affect those inputs — typically of type SERIES, MULTITSFRAME or SINGLETSFRAME — that are wired to sources from adapters which actually provide a time range filter. In particular, manual input is not affected.
 - Auto-update and time-range override settings are stored in the URL. Simply copy that URL if you want to open the dashboard with the same settings later, or share it with a colleague.
-- Inputs can be exposed via the configuration view, which means they are shown as a dashboard element and can be edited directly. The new values are wired as direct_provisioning inputs (manual inputs). This is intended mainly for single-value parameters, not for mass data, and lets you experiment with parameters interactively.
+- Inputs can be exposed via the configuration view, which means they are shown as a dashboard element and can be edited directly. The new values are wired as direct_provisioning inputs (manual inputs). This is intended mainly for single-value parameters, not for mass data, and lets you experiment with parameters interactively. An exposed input is a text field, or a dropdown offering the values entered as comma-separated list in its field "Allowed Input values". [ENUM](./data_types/enum.md) inputs are always dropdowns offering their allowed values, and `null` first for optional inputs. Values entered in "Allowed Input values" for them only restrict this selection further.
 
 ## Reproducible Dashboards via Permalink
 

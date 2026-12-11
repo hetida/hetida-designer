@@ -139,6 +139,11 @@ def parse_component_node(
         has_only_plot_outputs=only_plot_outputs(comp_rev.outputs),
         operator_hierarchical_id=id_prefix + component_node.id + HIERARCHY_SEPARATOR,
         output_names=[output.name for output in comp_rev.outputs],
+        enum_values_by_input_name={
+            inp.name: inp.enum_values
+            for inp in comp_rev.inputs
+            if inp.type is DataType.Enum and inp.enum_values is not None
+        },
     )
 
 
@@ -355,6 +360,7 @@ def recursively_parse_workflow_node(
                     name=inp.name,
                     type=inp.type,
                     value=inp.default_value,
+                    enum_values=inp.enum_values,
                 )
                 for inp in dynamic_inputs_with_default_value
                 if inp.name is not None
@@ -375,6 +381,7 @@ def recursively_parse_workflow_node(
                     name=generate_constant_input_name(inp),
                     type=inp.type,
                     value=inp.constantValue["value"],
+                    enum_values=inp.enum_values,
                 )
                 for inp in constant_inputs
                 if inp.name not in optional_input_mappings  # does not have default value
@@ -388,6 +395,7 @@ def recursively_parse_workflow_node(
                     name=generate_constant_input_name(inp),
                     type=inp.type,
                     value=inp.constantValue["value"],
+                    enum_values=inp.enum_values,
                 )
                 for inp in constant_inputs
                 if inp.name in optional_input_mappings  # does have a default value

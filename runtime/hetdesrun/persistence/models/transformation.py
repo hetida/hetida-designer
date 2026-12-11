@@ -24,6 +24,7 @@ from hetdesrun.models.code import (
     ValidStr,
 )
 from hetdesrun.models.component import ComponentNode, ComponentRevision
+from hetdesrun.models.util import check_enum_values_fit_data_type
 from hetdesrun.models.wiring import WorkflowWiring
 from hetdesrun.models.workflow import WorkflowNode
 from hetdesrun.persistence.dbmodels import TransformationRevisionDBModel
@@ -544,6 +545,16 @@ class TransformationRevision(TransformationRevisionStub):
             io_interface.outputs,
             wf_outputs_by_id,
         )
+        return self
+
+    # must be defined after io_interface_fits_to_content, which may adjust the io_interface
+    @model_validator(mode="after")
+    def enum_inputs_have_allowed_values(self) -> Self:
+        for inp in self.io_interface.inputs:
+            try:
+                check_enum_values_fit_data_type(inp.data_type, inp.enum_values)
+            except ValueError as error:
+                raise ValueError(f"Input {inp.name!r}: {str(error)}") from error
         return self
 
     def release(self) -> None:

@@ -18,6 +18,7 @@ import {
   Adapter,
   AdapterDataType,
   AdapterHttpService,
+  InputWiring,
   SourceSinkNode
 } from '../adapter-http.service';
 import { MaterialModule } from '../material.module';
@@ -486,6 +487,263 @@ describe('WiringDialogComponent', () => {
     // a filter without default value and description has nothing to show
     expect(componentLocal._filterHint(offsetFilter)).toBe('');
     expect(componentLocal._filterTooltip(offsetFilter)).toBe('');
+  });
+
+  describe('filters with allowed values', () => {
+    const MOCK_INPUT_WIRING_NAME = 'mockWiringInput';
+    const adapterList: Adapter[] = [
+      {
+        id: 'testid',
+        name: 'my test adapter',
+        url: 'https://dummy.de'
+      }
+    ];
+
+    const render = (
+      storedFilters: Record<string, string>,
+      filters: Record<string, unknown>
+    ) => {
+      const mockTransformation: WiringItem = {
+        id: 'mockWiringId1',
+        test_wiring: {
+          input_wirings: [
+            {
+              workflow_input_name: MOCK_INPUT_WIRING_NAME,
+              adapter_id: adapterList[0].id,
+              ref_id: 'someNodeId',
+              ref_id_type: 'SOURCE',
+              type: AdapterDataType.STRING,
+              filters: storedFilters
+            }
+          ],
+          output_wirings: []
+        },
+        io_interface: {
+          inputs: [
+            {
+              id: 'mockInput1Id',
+              name: MOCK_INPUT_WIRING_NAME,
+              data_type: IOType.STRING,
+              type: IOTypeOption.REQUIRED
+            }
+          ],
+          outputs: []
+        },
+        name: 'mockWiring',
+        version_tag: '1.1.1.mock'
+      };
+      TestBed.overrideProvider(MAT_DIALOG_DATA, {
+        useValue: { title: 'test', wiringItem: mockTransformation, adapterList }
+      });
+      mockAdapterService.getOneSource.and.returnValue(
+        of({
+          id: 'someNodeId',
+          name: 'testMockNode',
+          thingNodeId: 'oneTestThingNodeId',
+          type: AdapterDataType.STRING,
+          visible: true,
+          path: 'some/test/path',
+          filters
+        } as unknown as SourceSinkNode)
+      );
+
+      const fixtureLocal = TestBed.createComponent(WiringDialogComponent);
+      const componentLocal = fixtureLocal.componentInstance;
+      componentLocal.adapterList = adapterList;
+      fixtureLocal.detectChanges();
+
+      const formGroup = componentLocal.inputFormArray.controls[0] as FormGroup;
+      const filterControls = componentLocal._textFiltersFormArray(formGroup)
+        .controls as FormGroup[];
+      return { fixtureLocal, componentLocal, formGroup, filterControls };
+    };
+
+    const sourceFilters = {
+      method: {
+        name: 'method',
+        type: 'free_text',
+        required: true,
+        enum_values: ['sum', 'mean', 'max']
+      },
+      mode: {
+        name: 'mode',
+        type: 'free_text',
+        required: false,
+        default_value: 'b',
+        enum_values: ['a', 'b']
+      },
+      offset: { name: 'offset', type: 'free_text', required: false }
+    };
+
+    it('should offer the allowed values of a filter for selection', () => {
+      const { fixtureLocal, componentLocal, filterControls } = render(
+        {},
+        sourceFilters
+      );
+      const [method, mode, offset] = filterControls;
+
+      expect(componentLocal._filterEnumValues(method)).toEqual([
+        'sum',
+        'mean',
+        'max'
+      ]);
+      expect(componentLocal._filterEnumValues(mode)).toEqual(['a', 'b']);
+      expect(mode.get('value_mode')?.value).toBe('b');
+      // filters without allowed values stay free text filters
+      expect(componentLocal._filterEnumValues(offset)).toBeNull();
+
+      const element = fixtureLocal.nativeElement as HTMLElement;
+      expect(
+        element.querySelector(
+          'mat-select[data-testid="mockwiringinput-method-enum-filter-input-wiring-dialog"]'
+        )
+      ).not.toBeNull();
+      expect(
+        element.querySelector(
+          'mat-select[data-testid="mockwiringinput-mode-enum-filter-input-wiring-dialog"]'
+        )
+      ).not.toBeNull();
+      expect(
+        element.querySelectorAll(
+          'input[data-testid="mockwiringinput-free-text-filter-input-wiring-dialog"]'
+        ).length
+      ).toBe(1);
+    });
+
+    it('should only accept allowed values or no value for a filter', () => {
+      const { componentLocal, filterControls } = render({}, sourceFilters);
+      const methodValue = filterControls[0].get('value_method');
+
+      // no value is sent as empty string like for free text filters
+      expect(methodValue?.value).toBe('');
+      expect(methodValue?.valid).toBeTrue();
+      methodValue?.setValue('median');
+      expect(methodValue?.errors?.noEnumValue).toBeTruthy();
+      expect(componentLocal.inputFormArray.invalid).toBeTrue();
+      methodValue?.setValue('max');
+      expect(methodValue?.valid).toBeTrue();
+    });
+
+    it('should keep the stored value of a filter with allowed values', () => {
+      const { filterControls } = render(
+        { method: 'max', mode: 'c', offset: '1h' },
+        sourceFilters
+      );
+      const [method, mode, offset] = filterControls;
+
+      expect(method.get('value_method')?.value).toBe('max');
+      expect(method.get('value_method')?.valid).toBeTrue();
+      // a value the adapter does not allow (any more) has to be changed
+      expect(mode.get('value_mode')?.value).toBe('c');
+      expect(mode.get('value_mode')?.invalid).toBeTrue();
+      expect(offset.get('value_offset')?.value).toBe('1h');
+    });
+
+    it('should keep the allowed values when the adapter is set again', () => {
+      // as after selecting a source in the source dialog
+      const { componentLocal, formGroup, filterControls } = render(
+        {},
+        sourceFilters
+      );
+      formGroup.get('adapterId')?.setValue(adapterList[0].id);
+
+      expect(componentLocal._filterEnumValues(filterControls[0])).toEqual([
+        'sum',
+        'mean',
+        'max'
+      ]);
+    });
+
+    it('should show the empty value as no value', () => {
+      const { componentLocal } = render({}, sourceFilters);
+      expect(componentLocal._filterEnumValueLabel('')).toBe('(no value)');
+      expect(componentLocal._filterEnumValueLabel('mean')).toBe('mean');
+    });
+
+    it('should treat invalid allowed values as free text filter', () => {
+      const { componentLocal, filterControls } = render(
+        {},
+        {
+          empty: {
+            name: 'empty',
+            type: 'free_text',
+            required: false,
+            enum_values: []
+          },
+          numbers: {
+            name: 'numbers',
+            type: 'free_text',
+            required: false,
+            enum_values: [1, 2]
+          }
+        }
+      );
+      expect(componentLocal._filterEnumValues(filterControls[0])).toBeNull();
+      expect(componentLocal._filterEnumValues(filterControls[1])).toBeNull();
+    });
+  });
+
+  describe('optional ENUM inputs with the default value None', () => {
+    // the backend omits values which are None, so the default value None has no value key
+    const render = (inputWirings: InputWiring[]) => {
+      const mockTransformation: WiringItem = {
+        id: 'mockWiringId1',
+        test_wiring: { input_wirings: inputWirings, output_wirings: [] },
+        io_interface: {
+          inputs: [
+            {
+              id: 'methodId',
+              name: 'method',
+              data_type: IOType.ENUM,
+              enum_values: ['sum', 'mean'],
+              type: IOTypeOption.OPTIONAL
+            }
+          ],
+          outputs: []
+        },
+        name: 'mockWiring',
+        version_tag: '1.1.1.mock'
+      };
+      TestBed.overrideProvider(MAT_DIALOG_DATA, {
+        useValue: {
+          title: 'test',
+          wiringItem: mockTransformation,
+          adapterList: []
+        }
+      });
+      const fixtureLocal = TestBed.createComponent(WiringDialogComponent);
+      const componentLocal = fixtureLocal.componentInstance;
+      componentLocal.adapterList = [];
+      fixtureLocal.detectChanges();
+      return componentLocal.inputFormArray.controls[0] as FormGroup;
+    };
+
+    for (const [description, inputWirings] of [
+      ['without wiring', []],
+      [
+        'with a wiring using the default value',
+        [
+          {
+            workflow_input_name: 'method',
+            adapter_id: 'direct_provisioning',
+            filters: { value: '' },
+            use_default_value: true
+          }
+        ]
+      ]
+    ] as [string, InputWiring[]][]) {
+      it(`should show the default value null ${description}`, () => {
+        const formGroup = render(inputWirings);
+        const rawValue = formGroup.get('rawValue');
+        expect(formGroup.get('useDefaultValue')?.value).toBeTrue();
+        expect(rawValue?.value).toBe('null');
+
+        // the default value is the starting point for another value
+        formGroup.get('useDefaultValue')?.setValue(false);
+        expect(rawValue?.value).toBe('null');
+        expect(rawValue?.valid).toBeTrue();
+      });
+    }
   });
 
   it('should create form control with io item | wire to a source node', () => {

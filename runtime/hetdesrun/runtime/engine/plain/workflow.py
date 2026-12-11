@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from hetdesrun.datatypes import NamedDataTypedValue, parse_dynamically_from_datatypes
 from hetdesrun.models.run import HIERARCHY_SEPARATOR, ConfigurationInput
+from hetdesrun.models.util import enum_value_valid
 from hetdesrun.runtime import internal_runtime_execution_logger, runtime_execution_logger
 from hetdesrun.runtime.configuration import execution_config
 from hetdesrun.runtime.context import ExecutionContext, discarded_outputs_context
@@ -16,6 +17,7 @@ from hetdesrun.runtime.engine.plain.execution import run_func_or_coroutine
 from hetdesrun.runtime.exceptions import (
     CircularDependency,
     ComponentException,
+    ComponentInputValidationException,
     MissingInputSource,
     MissingOutputException,
     RuntimeExecutionError,
@@ -54,6 +56,17 @@ class Node(Protocol):
     def add_inputs(self, new_inputs: dict[str, tuple[Node, str]]) -> None: ...
 
 
+def describe_enum_input_value(value: Any) -> str:
+    """Short description of a value which is not allowed for an ENUM input, for error messages
+
+    Values of str and simple scalar types are shown as they are, other values like pandas Series
+    only by their type, since their representation may be very long.
+    """
+    if isinstance(value, str | int | float | bool):
+        return repr(value)
+    return "a value of type " + type(value).__name__
+
+
 class ComputationNode:
     """Represents a function computation with multiple outputs together with input information
 
@@ -83,6 +96,7 @@ class ComputationNode:
         operator_hierarchical_id: str = "UNKNOWN",
         operator_hierarchical_name: str = "UNKNOWN",
         output_names: list[str] | None = None,
+        enum_values_by_input_name: dict[str, list[str]] | None = None,
     ) -> None:
         """
         inputs is a dict {input_name : (another_node, output_name)}, i.e. mapping input names to
@@ -97,6 +111,10 @@ class ComputationNode:
         output_names are the names of the outputs declared by the component. Only these outputs
         can be marked as discarded (see mark_discarded_outputs). If the node has only plot outputs
         and all of them are discarded, func is not run.
+
+        enum_values_by_input_name are the allowed values of the ENUM inputs of the component.
+        Before func is run, the values for these inputs are checked against them, since they may
+        come from STRING or ANY outputs of other operators.
 
         The computation node inputs may or may not be complete, i.e. all required inputs are given
         or not. If not complete, computation of result may simply fail, e.g. with
@@ -121,6 +139,9 @@ class ComputationNode:
 
         self.has_only_plot_outputs = has_only_plot_outputs
         self.output_names = output_names if output_names is not None else []
+        self.enum_values_by_input_name = (
+            enum_values_by_input_name if enum_values_by_input_name is not None else {}
+        )
         # outputs whose values are not used anywhere, provided to the component code
         self.discarded_outputs: frozenset[str] = frozenset()
         self.operator_hierarchical_id = operator_hierarchical_id
@@ -175,6 +196,31 @@ class ComputationNode:
                 f" Provided inputs are: {str(set(self.inputs.keys()))}."
                 f" Required params are: {str(set(self.required_params))}."
             ).set_context(self.context)
+
+    def _check_enum_input_values(self, input_values: dict[str, Any]) -> None:
+        """Check that the values for ENUM inputs are allowed values
+
+        None is let through, as for all other data types values from other operators may be None.
+        """
+        invalid_inputs = {
+            input_name: input_values[input_name]
+            for input_name, enum_values in self.enum_values_by_input_name.items()
+            if input_values.get(input_name) is not None
+            and not enum_value_valid(input_values[input_name], enum_values, nullable=False)
+        }
+        if len(invalid_inputs) == 0:
+            return
+
+        msg = "Values for ENUM inputs are not allowed: " + "; ".join(
+            f"{describe_enum_input_value(value)} for input {input_name!r}"
+            " is not one of the allowed values "
+            + ", ".join(repr(v) for v in self.enum_values_by_input_name[input_name])
+            for input_name, value in invalid_inputs.items()
+        )
+        internal_runtime_execution_logger.warning(msg)
+        raise ComponentInputValidationException(
+            msg, invalid_component_inputs=list(invalid_inputs.keys())
+        ).set_context(self.context)
 
     async def _gather_data_from_inputs(self) -> dict[str, Any]:
         """Get data from inputs and handle possible cycles"""
@@ -266,6 +312,7 @@ class ComputationNode:
 
         # Gather data from input sources (detects cycles):
         input_values = await self._gather_data_from_inputs()
+        self._check_enum_input_values(input_values)
 
         # set filter for contextualized logging
         context_dict = self.context.model_dump()

@@ -11,6 +11,7 @@ from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from hetdesrun.models.code import NonEmptyValidStr, ShortNonEmptyValidStr, ValidStr
+from hetdesrun.models.util import enum_value_valid
 from hetdesrun.models.wiring import WorkflowWiring
 from hetdesrun.persistence.models.io import (
     InputType,
@@ -391,6 +392,7 @@ class WorkflowConstructor:
                 id=wf_input_id,
                 name=name,
                 data_type=o_inp_info.operator_input.data_type,
+                enum_values=o_inp_info.operator_input.enum_values,
                 operator_id=o_inp_info.operator.id,
                 connector_id=o_inp_info.operator_input.id,
                 operator_name=o_inp_info.operator.name,
@@ -433,6 +435,7 @@ class WorkflowConstructor:
                 id=wf_input_id,
                 name=name,
                 data_type=o_inp_info.data_type,
+                enum_values=o_inp_info.operator_input.enum_values,
                 type=InputType.OPTIONAL if optional else InputType.REQUIRED,
                 value=default_value if optional else None,
             )
@@ -447,6 +450,16 @@ class WorkflowConstructor:
                 "input or constant."
             )
 
+        constant_value = json.dumps(value) if not isinstance(value, str) else value
+        enum_values = o_inp_info.operator_input.enum_values
+        if not enum_value_valid(constant_value, enum_values, nullable=False):
+            assert enum_values is not None  # noqa: S101 for mypy
+            raise ValueError(
+                f"Constant value {constant_value!r} for operator input {o_inp_info.name} of"
+                f" operator {o_inp_info.operator.name} ({o_inp_info.operator.id}) is not one of"
+                " its allowed values " + ", ".join(repr(v) for v in enum_values) + "."
+            )
+
         wf_constant_id = uuid4()
 
         o_inp_info.operator_input.exposed = True
@@ -456,11 +469,12 @@ class WorkflowConstructor:
                 id=wf_constant_id,
                 name="",
                 data_type=o_inp_info.operator_input.data_type,
+                enum_values=enum_values,
                 operator_id=o_inp_info.operator.id,
                 connector_id=o_inp_info.operator_input.id,
                 operator_name=o_inp_info.operator.name,
                 connector_name=o_inp_info.operator_input.name,
-                value=(json.dumps(value) if not isinstance(value, str) else value),
+                value=constant_value,
             )
         )
 

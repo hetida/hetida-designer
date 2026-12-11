@@ -8,7 +8,7 @@ test('Confirm execute workflow with type SERIES input and Python-Demo-Adapter se
   // Arrange
   const categoryName = 'Examples';
   const workflowName = 'Volatility Detection Example';
-  const workflowTag = '1.0.1';
+  const workflowTag = '1.0.2';
   const workflowInputName = 'input_series';
   const adapter = 'Python-Demo-Adapter';
   const source = 'Influx Pressure';
@@ -82,7 +82,7 @@ test('Confirm execute workflow with type SERIES input and Python-Demo-Adapter se
 test.afterEach(async ({ page, hetidaDesigner }) => {
   // Clear
   const workflowName = 'Volatility Detection Example';
-  const workflowTag = '1.0.1';
+  const workflowTag = '1.0.2';
   const workflowInputName = 'input_series';
 
   await hetidaDesigner.openExecuteDialog(

@@ -5,6 +5,8 @@ export interface IOConnector {
   id: string;
   name: string | null;
   data_type: IOType;
+  // allowed values of ENUM inputs
+  enum_values?: string[] | null;
   operator_id: string;
   connector_id: string;
   operator_name: string;

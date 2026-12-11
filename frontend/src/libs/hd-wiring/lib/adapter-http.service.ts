@@ -208,7 +208,10 @@ export class AdapterHttpService {
         return true;
       }
 
-      return AdapterHttpService.getIOTypeFromAdapterType(node.type) === ioType;
+      return (
+        AdapterHttpService.getIOTypeFromAdapterType(node.type) ===
+        AdapterHttpService.sourceIoTypeForIoType(ioType)
+      );
     });
   }
 
@@ -216,7 +219,22 @@ export class AdapterHttpService {
     type: AdapterDataType | PrimitiveDataType,
     ioType: IOType
   ): boolean {
-    return AdapterHttpService.getIOTypeFromAdapterType(type) !== ioType;
+    return (
+      AdapterHttpService.getIOTypeFromAdapterType(type) !==
+      AdapterHttpService.sourceIoTypeForIoType(ioType)
+    );
+  }
+
+  /**
+   * The data type of the sources an input of the given data type can be wired to
+   *
+   * There are no ENUM sources: ENUM inputs get their values from STRING sources,
+   * which are checked against the allowed values during execution.
+   */
+  static sourceIoTypeForIoType(ioType: IOType): IOType;
+  static sourceIoTypeForIoType(ioType?: IOType): IOType | undefined;
+  static sourceIoTypeForIoType(ioType?: IOType): IOType | undefined {
+    return ioType === IOType.ENUM ? IOType.STRING : ioType;
   }
 
   static getIOTypeFromAdapterType(

@@ -16,6 +16,7 @@ from hetdesrun.adapters.component_adapter.models import (
 )
 from hetdesrun.adapters.component_adapter.utils import data_type_to_external_type_map
 from hetdesrun.adapters.exceptions import AdapterHandlingException
+from hetdesrun.datatypes import DataType
 from hetdesrun.models.code import ValidStr
 from hetdesrun.persistence.dbservice.revision import (
     get_distinct_categories,
@@ -44,6 +45,18 @@ def filter_default_value_from_input(component_input: TransformationInput) -> Any
     return "null" if component_input.value is None else component_input.value
 
 
+def filter_enum_values_from_input(component_input: TransformationInput) -> list[str]:
+    """The values offered by the filter corresponding to an ENUM input
+
+    These are the allowed values of the input, and "null" first for an optional input, which
+    the runtime parses to None, like its default value None, see
+    filter_default_value_from_input.
+    """
+    return (["null"] if component_input.type is InputType.OPTIONAL else []) + (
+        component_input.enum_values or []
+    )
+
+
 def extract_filters_from_component(
     component: TransformationRevision, as_sink: bool = False
 ) -> dict[str, dict[str, Any]]:
@@ -55,7 +68,8 @@ def extract_filters_from_component(
     added by frontend for respective types
 
     All filters extracted this way get the "free_text" type since currently there are no other
-    choosable filter types.
+    choosable filter types. Filters of ENUM inputs offer their allowed values, see
+    filter_enum_values_from_input.
 
     """
     component_inputs = component.io_interface.inputs
@@ -67,6 +81,11 @@ def extract_filters_from_component(
             "required": (inp.type is InputType.REQUIRED),  # not required means optional
             "default_value": filter_default_value_from_input(inp),
         }
+        | (
+            {"enum_values": filter_enum_values_from_input(inp)}
+            if inp.data_type is DataType.Enum
+            else {}
+        )
         for inp in component_inputs
         if (not as_sink or inp.name != "data")
         and (inp.name not in {"timestampFrom", "timestampTo"})

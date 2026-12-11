@@ -35,6 +35,7 @@ import {
 import { PythonIdentifierValidator } from 'src/app/validation/python-identifier-validator';
 import { PythonKeywordBlacklistValidator } from 'src/app/validation/python-keyword-validator';
 import { UniqueValueValidator } from 'src/app/validation/unique-value-validator';
+import { EnumValueValidator } from 'src/app/validation/enum-validators';
 import { WorkflowTransformation } from '../../model/transformation';
 import { Operator } from 'src/app/model/operator';
 import { Connector } from 'src/app/model/connector';
@@ -58,6 +59,8 @@ export class WorkflowIODefinition {
   id: string;
   typeOption: IOTypeOption;
   value?: string;
+  // allowed values of an ENUM input, taken from the operator input
+  enumValues?: string[] | null;
 
   constructor(
     workflowIO: IO | Constant,
@@ -67,9 +70,15 @@ export class WorkflowIODefinition {
     this.operator = operator.name;
     this.connector = connector.name;
     this.type = workflowIO.data_type;
+    this.enumValues =
+      workflowIO.data_type === IOType.ENUM
+        ? (connector.enum_values ?? workflowIO.enum_values ?? [])
+        : null;
     this.name = workflowIO.name;
     this.typeOption = workflowIO.type ?? ('FIXED' as IOTypeOption);
-    this.value = workflowIO.value ?? '';
+    // '' is no allowed value, the default value null (None) of ENUM inputs stays null
+    this.value =
+      workflowIO.value ?? (workflowIO.data_type === IOType.ENUM ? null : '');
     if (ioIsConstant(workflowIO)) {
       this.isConstant = true;
       this.constant = workflowIO.value ?? '';
@@ -101,6 +110,9 @@ export class WorkflowIODialogComponent implements AfterViewInit {
   ioItemForm: FormGroup;
 
   readonly _ioTypeOptions = Object.keys(IOTypeOption);
+
+  // allowed values of the ENUM inputs by the id of the workflow input or constant
+  private readonly _enumValuesById = new Map<string, string[]>();
 
   get ioItemInputsArray(): FormArray {
     return this.ioItemForm.get('inputs') as FormArray;
@@ -215,6 +227,9 @@ export class WorkflowIODialogComponent implements AfterViewInit {
   }
 
   private _createFormGroup(data: WorkflowIODefinition): FormGroup {
+    if (data.enumValues !== null && data.enumValues !== undefined) {
+      this._enumValuesById.set(data.id, data.enumValues);
+    }
     const constantControl = this.createConstantControl(data);
     const nameControl = this.createNameControl(data);
     const valueControl = this.createValueControl(data);
@@ -289,6 +304,21 @@ export class WorkflowIODialogComponent implements AfterViewInit {
     if (isOutput || connector.exposed) {
       dataArray.push(data);
     }
+  }
+
+  _isEnum(ioItem: AbstractControl): boolean {
+    return ioItem.get('type').value === IOType.ENUM;
+  }
+
+  _enumValues(ioItem: AbstractControl): string[] {
+    return this._enumValuesById.get(ioItem.get('id').value) ?? [];
+  }
+
+  _typeTitle(ioItem: AbstractControl): string {
+    const type: string = ioItem.get('type').value;
+    return this._isEnum(ioItem)
+      ? `${type}: ${this._enumValues(ioItem).join(', ')}`
+      : type;
   }
 
   _isDefaultParameter(ioItem: AbstractControl): boolean {
@@ -403,10 +433,21 @@ export class WorkflowIODialogComponent implements AfterViewInit {
   }
 
   private createValueControl(data: WorkflowIODefinition): FormControl {
-    return this.formBuilder.control({
-      value: data.value,
-      disabled: !this.data.editMode
-    });
+    return this.formBuilder.control(
+      {
+        value: data.value,
+        disabled: !this.data.editMode
+      },
+      [
+        // only optional inputs have a default value
+        EnumValueValidator(
+          () => this._enumValuesById.get(data.id),
+          true,
+          control =>
+            control.parent?.get('typeOption')?.value === IOTypeOption.OPTIONAL
+        )
+      ]
+    );
   }
 
   private createInputTypeControl(data: WorkflowIODefinition): FormControl {
@@ -425,6 +466,11 @@ export class WorkflowIODialogComponent implements AfterViewInit {
           return [IntegerValidator(), Validators.required];
         case 'BOOLEAN':
           return [BooleanValidator(), Validators.required];
+        case 'ENUM':
+          return [
+            EnumValueValidator(() => this._enumValuesById.get(data.id), false),
+            Validators.required
+          ];
         default:
           return Validators.required;
       }

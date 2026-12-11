@@ -3,6 +3,8 @@ from uuid import UUID, uuid4
 
 from hdutils import DataType
 from hetdesrun.models.revision_selection import RevisionSelection
+from hetdesrun.models.util import enum_value_valid
+from hetdesrun.models.wiring import InputWiring
 from hetdesrun.persistence.models.io import (
     InputType,
     OperatorInput,
@@ -11,6 +13,7 @@ from hetdesrun.persistence.models.io import (
     TransformationInput,
     TransformationOutput,
     WorkflowContentDynamicInput,
+    WorkflowContentIO,
     WorkflowContentOutput,
 )
 from hetdesrun.persistence.models.link import Link
@@ -216,33 +219,86 @@ def fix_path_start_y_positions(workflow: TransformationRevision, operator: Opera
     #   are also links and therefore are corrected by the code above as well!
 
 
-def fix_links_into_operator(workflow: TransformationRevision, operator: Operator) -> None:
+STRING_AND_ENUM = (DataType.String, DataType.Enum)
+
+
+def changes_between_string_and_enum(old_data_type: DataType, new_data_type: DataType) -> bool:
+    """Whether a data type changes from STRING to ENUM or from ENUM to STRING
+
+    Operator inputs keep their connections for such a change: STRING outputs can be
+    linked to ENUM inputs and the values of both are plain strings. Values which are not
+    allowed values of an ENUM input are removed or replaced where they are known, all
+    others are checked at runtime.
+    """
+    return (
+        old_data_type is not new_data_type
+        and old_data_type in STRING_AND_ENUM
+        and new_data_type in STRING_AND_ENUM
+    )
+
+
+def fix_links_into_operator(
+    workflow: TransformationRevision,
+    operator: Operator,
+    original_data_types_by_input_id: dict[UUID, DataType],
+) -> None:
     """In-place fix links in workflow after operator inputs changed
 
-    Currently this means that only links are kept where all data_types
-    still fit strictly: This affects the case when something changes from/to DataType.Any.
-    The link is not edited to make it fit these generally allowed cases.
+    Currently this means that only links into operator inputs are kept which still exist
+    with the same data type: This affects the case when something changes from/to
+    DataType.Any. The link is not edited to make it fit these generally allowed cases.
+    Operator inputs whose data type changes otherwise are replaced by new operator inputs,
+    so they do not exist anymore.
+
+    Changes between STRING and ENUM are the exception: These operator inputs and links
+    into them are kept. The connectors of the links are updated to the operator input
+    and to the workflow input they start at, which has been changed accordingly.
+
+    original_data_types_by_input_id are the data types of the operator inputs before the
+    upgrade.
     """
-    operator_inputs_by_name = {op_inp.name: op_inp for op_inp in operator.inputs}
+    operator_inputs_by_id = {op_inp.id: op_inp for op_inp in operator.inputs}
 
     workflow_content = workflow.content
     assert isinstance(workflow_content, WorkflowContent)  # noqa: S101 for mypy
 
-    all_links_to_keep = [
-        lnk
-        for lnk in workflow_content.links
+    # dynamic workflow inputs and constants
+    wf_content_inputs_by_id: dict[UUID, WorkflowContentIO] = {
+        wf_content_input.id: wf_content_input
+        for wf_content_input in [*workflow_content.inputs, *workflow_content.constants]
+    }
+
+    all_links_to_keep = []
+    for lnk in workflow_content.links:
+        if lnk.end.operator != operator.id:
+            all_links_to_keep.append(lnk)  # keep all links into other operators
+            continue
+
+        op_inp = operator_inputs_by_id.get(lnk.end.connector.id)  # default to None
+        original_data_type = original_data_types_by_input_id.get(lnk.end.connector.id)
         if (
-            lnk.end.connector.id != operator.id  # keep all links into other operators
-            or (
-                lnk.end.connector.name in operator_inputs_by_name
-                and (lnk.start.connector.data_type is lnk.end.connector.data_type)
-                and (
-                    lnk.end.connector.data_type
-                    is operator_inputs_by_name[lnk.end.connector.name].data_type
-                )
+            op_inp is None  # operator input removed or replaced
+            or original_data_type is None
+            or not (
+                original_data_type is op_inp.data_type
+                or changes_between_string_and_enum(original_data_type, op_inp.data_type)
             )
+        ):
+            continue
+
+        lnk.end.connector.data_type = op_inp.data_type
+        lnk.end.connector.enum_values = op_inp.enum_values
+
+        wf_content_input = (
+            wf_content_inputs_by_id.get(lnk.start.connector.id)
+            if lnk.start.operator is None
+            else None
         )
-    ]
+        if wf_content_input is not None:
+            lnk.start.connector.data_type = wf_content_input.data_type
+            lnk.start.connector.enum_values = wf_content_input.enum_values
+
+        all_links_to_keep.append(lnk)
 
     workflow.content = WorkflowContent.model_construct(
         operators=workflow_content.operators,
@@ -253,14 +309,23 @@ def fix_links_into_operator(workflow: TransformationRevision, operator: Operator
     )
 
 
-def fix_links_outof_operator(workflow: TransformationRevision, operator: Operator) -> None:
+def fix_links_outof_operator(
+    workflow: TransformationRevision,
+    operator: Operator,
+    original_data_types_by_output_id: dict[UUID, DataType],
+) -> None:
     """In-place fix links in workflow after operator outputs changed
 
-    Currently this means that only links are kept where all data_types
-    still fit strictly: This affects the case when something changes from/to DataType.Any.
-    The link is not edited to make it fit these generally allowed cases.
+    Currently this means that only links out of operator outputs are kept which still exist
+    with the same data type: This affects the case when something changes from/to
+    DataType.Any. The link is not edited to make it fit these generally allowed cases.
+    Operator outputs whose data type changes otherwise are replaced by new operator outputs,
+    so they do not exist anymore.
+
+    original_data_types_by_output_id are the data types of the operator outputs before the
+    upgrade.
     """
-    operator_outputs_by_name = {op_outp.name: op_outp for op_outp in operator.outputs}
+    operator_outputs_by_id = {op_outp.id: op_outp for op_outp in operator.outputs}
 
     workflow_content = workflow.content
     assert isinstance(workflow_content, WorkflowContent)  # noqa: S101 for mypy
@@ -269,12 +334,11 @@ def fix_links_outof_operator(workflow: TransformationRevision, operator: Operato
         lnk
         for lnk in workflow_content.links
         if (
-            lnk.start.connector.id != operator.id  # keep all links outof other operators
+            lnk.start.operator != operator.id  # keep all links outof other operators
             or (
-                lnk.start.connector.name in operator_outputs_by_name
-                and lnk.end.connector.data_type is lnk.start.connector.data_type
-                and lnk.start.connector.data_type
-                is operator_outputs_by_name[lnk.start.connector.name].data_type
+                lnk.start.connector.id in operator_outputs_by_id
+                and original_data_types_by_output_id.get(lnk.start.connector.id)
+                is operator_outputs_by_id[lnk.start.connector.id].data_type
             )
         )
     ]
@@ -289,12 +353,31 @@ def fix_links_outof_operator(workflow: TransformationRevision, operator: Operato
 
 
 def fix_constants(workflow: TransformationRevision, operator: Operator) -> None:
-    """In-place fix constants after operator inputs changed"""
+    """In-place fix constants after operator inputs changed
+
+    Constants for STRING and ENUM inputs get the possibly changed data type and allowed values
+    of the operator input. Constants for ENUM inputs are only kept if their value is still one
+    of the allowed values. The links from removed constants are removed as well.
+    """
 
     operator_inputs_by_name = {op_inp.name: op_inp for op_inp in operator.inputs}
 
     workflow_content = workflow.content
     assert isinstance(workflow_content, WorkflowContent)  # noqa: S101 for mypy
+
+    for cst in workflow_content.constants:
+        operator_input = (
+            operator_inputs_by_name.get(cst.connector_name)
+            if cst.operator_id == operator.id
+            else None
+        )
+        if (
+            operator_input is not None
+            and cst.data_type in STRING_AND_ENUM
+            and operator_input.data_type in STRING_AND_ENUM
+        ):
+            cst.data_type = operator_input.data_type
+            cst.enum_values = operator_input.enum_values
 
     all_constants_to_keep = [
         cst
@@ -304,16 +387,47 @@ def fix_constants(workflow: TransformationRevision, operator: Operator) -> None:
             or (
                 cst.connector_name in operator_inputs_by_name
                 and cst.data_type is operator_inputs_by_name[cst.connector_name].data_type
+                and enum_value_valid(cst.value, cst.enum_values, nullable=False)
             )
         )
     ]
 
+    # and the links from the removed constants
+    kept_constant_ids = {cst.id for cst in all_constants_to_keep}
+    removed_constant_ids = {
+        cst.id for cst in workflow_content.constants if cst.id not in kept_constant_ids
+    }
+    links_to_keep = [
+        lnk
+        for lnk in workflow_content.links
+        if not (lnk.start.operator is None and lnk.start.connector.id in removed_constant_ids)
+    ]
+
     workflow.content = WorkflowContent.model_construct(
         operators=workflow_content.operators,
-        links=workflow_content.links,
-        constants=all_constants_to_keep,  # change only this
+        links=links_to_keep,
+        constants=all_constants_to_keep,
         inputs=workflow_content.inputs,
         outputs=workflow_content.outputs,
+    )
+
+
+def manual_input_valid_for_enum_input(inp_wiring: InputWiring, inp: TransformationInput) -> bool:
+    """Whether a value provided via manual input is valid for an ENUM input
+
+    Only applies to manual input (direct provisioning) without using the default value,
+    otherwise the value is unknown here or always valid.
+    """
+    if (
+        inp.data_type is not DataType.Enum
+        or inp_wiring.adapter_id not in ("direct_provisioning", 1)
+        or inp_wiring.use_default_value
+    ):
+        return True
+    return enum_value_valid(
+        inp_wiring.filters.get("value"),
+        inp.enum_values,
+        nullable=inp.type is InputType.OPTIONAL,
     )
 
 
@@ -325,17 +439,30 @@ def fix_test_wiring_input_wirings(
 
     Keeps only those test wiring inputs for which
     * the corresponding (by name) input still exists in workflow.io_interface.inputs
-    * the data_type agrees exactly between old and new io_interface input.
+    * the data_type agrees exactly between old and new io_interface input or changes
+      between STRING and ENUM
+    * a manual input value for an ENUM input is still one of its allowed values.
     """
 
     io_interface_inputs_by_name = {inp.name: inp for inp in workflow.io_interface.inputs}
+
+    def data_type_fits(workflow_input_name: str) -> bool:
+        original_data_type = original_workflow_io_interface_inputs_by_name[
+            workflow_input_name
+        ].data_type
+        data_type = io_interface_inputs_by_name[workflow_input_name].data_type
+        return original_data_type is data_type or changes_between_string_and_enum(
+            original_data_type, data_type
+        )
 
     workflow.test_wiring.input_wirings = [
         inp_wiring
         for inp_wiring in workflow.test_wiring.input_wirings
         if inp_wiring.workflow_input_name in io_interface_inputs_by_name
-        and original_workflow_io_interface_inputs_by_name[inp_wiring.workflow_input_name].data_type
-        is io_interface_inputs_by_name[inp_wiring.workflow_input_name].data_type
+        and data_type_fits(inp_wiring.workflow_input_name)
+        and manual_input_valid_for_enum_input(
+            inp_wiring, io_interface_inputs_by_name[inp_wiring.workflow_input_name]
+        )
     ]
 
 
@@ -361,6 +488,181 @@ def fix_test_wiring_output_wirings(
         ].data_type
         is io_interface_outputs_by_name[outp_wiring.workflow_output_name].data_type
     ]
+
+
+def update_string_and_enum_workflow_content_inputs(
+    workflow_content_inputs: list[WorkflowContentDynamicInput],
+    operator_id: UUID,
+    operator_inputs_by_name: dict[str, OperatorInput],
+) -> None:
+    """In-place update STRING and ENUM workflow inputs of an upgraded operator
+
+    They get the data type and the allowed values of the operator input, which may change
+    between STRING and ENUM and between revisions. A default value of the workflow input
+    which is no longer one of the allowed values is replaced by the default value of the
+    operator input.
+
+    If the operator input is no longer a STRING or ENUM input (but ANY), the workflow input
+    keeps its data type and allowed values, like workflow inputs of other data types do.
+    """
+    for wf_content_input in workflow_content_inputs:
+        operator_input = (
+            operator_inputs_by_name.get(wf_content_input.connector_name)
+            if wf_content_input.connector_name is not None
+            else None
+        )
+        if (
+            wf_content_input.operator_id != operator_id
+            or wf_content_input.data_type not in STRING_AND_ENUM
+            or operator_input is None
+            or operator_input.data_type not in STRING_AND_ENUM
+        ):
+            continue
+        wf_content_input.data_type = operator_input.data_type
+        wf_content_input.enum_values = operator_input.enum_values
+        if not enum_value_valid(
+            wf_content_input.value, wf_content_input.enum_values, nullable=True
+        ):
+            wf_content_input.value = (
+                operator_input.value if wf_content_input.type is InputType.OPTIONAL else None
+            )
+
+
+def update_string_and_enum_io_interface_inputs(workflow: TransformationRevision) -> None:
+    """In-place update io_interface inputs to the STRING and ENUM workflow inputs
+
+    After update_string_and_enum_workflow_content_inputs, the data type, allowed values and
+    default value of the workflow inputs may have changed.
+    """
+    workflow_content = workflow.content
+    assert isinstance(workflow_content, WorkflowContent)  # noqa: S101 for mypy
+
+    wf_content_inputs_by_id = {
+        wf_content_input.id: wf_content_input for wf_content_input in workflow_content.inputs
+    }
+    for inp in workflow.io_interface.inputs:
+        wf_content_input = wf_content_inputs_by_id.get(inp.id)
+        if (
+            wf_content_input is not None
+            and DataType.Enum in (inp.data_type, wf_content_input.data_type)
+            and inp.data_type in STRING_AND_ENUM
+            and wf_content_input.data_type in STRING_AND_ENUM
+        ):
+            inp.data_type = wf_content_input.data_type
+            inp.enum_values = wf_content_input.enum_values
+            inp.value = wf_content_input.value
+
+
+def fix_workflow_ios_of_unconnected_operator_ios(workflow: TransformationRevision) -> None:
+    """In-place fix workflow inputs and outputs after links and constants were removed
+
+    * Links from workflow inputs and constants which do not exist anymore and links to
+      workflow outputs which do not exist anymore are removed.
+    * Named workflow inputs and outputs whose link was removed are removed.
+    * Exposed operator inputs and operator outputs which are connected to nothing get unnamed
+      workflow inputs and outputs, like new operator inputs and outputs. This also applies to
+      the other operators whose links to the upgraded operator were removed.
+    * The io_interface is adjusted accordingly.
+
+    Otherwise, the validation of the workflow would do this (with warnings) whenever the
+    workflow is validated again, e.g. when it is read from the database.
+    """
+    workflow_content = workflow.content
+    assert isinstance(workflow_content, WorkflowContent)  # noqa: S101 for mypy
+
+    workflow_content_input_ids = {
+        wf_content_input.id
+        for wf_content_input in [*workflow_content.inputs, *workflow_content.constants]
+    }
+    workflow_content_output_ids = {
+        wf_content_outp.id for wf_content_outp in workflow_content.outputs
+    }
+
+    links = [
+        lnk
+        for lnk in workflow_content.links
+        if (lnk.start.operator is not None or lnk.start.connector.id in workflow_content_input_ids)
+        and (lnk.end.operator is not None or lnk.end.connector.id in workflow_content_output_ids)
+    ]
+    link_starts = {(lnk.start.operator, lnk.start.connector.id) for lnk in links}
+    link_ends = {(lnk.end.operator, lnk.end.connector.id) for lnk in links}
+
+    def unnamed(name: str | None) -> bool:
+        return name is None or name == ""
+
+    inputs = [
+        wf_content_input
+        for wf_content_input in workflow_content.inputs
+        if unnamed(wf_content_input.name) or (None, wf_content_input.id) in link_starts
+    ]
+    outputs = [
+        wf_content_outp
+        for wf_content_outp in workflow_content.outputs
+        if unnamed(wf_content_outp.name) or (None, wf_content_outp.id) in link_ends
+    ]
+
+    connected_operator_inputs = link_ends | {
+        (wf_content_input.operator_id, wf_content_input.connector_id)
+        for wf_content_input in [*inputs, *workflow_content.constants]
+    }
+    connected_operator_outputs = link_starts | {
+        (wf_content_outp.operator_id, wf_content_outp.connector_id) for wf_content_outp in outputs
+    }
+
+    for op in workflow_content.operators:
+        for op_inp in op.inputs:
+            if op_inp.exposed and (op.id, op_inp.id) not in connected_operator_inputs:
+                inputs.append(
+                    WorkflowContentDynamicInput(
+                        type=op_inp.type,
+                        value=op_inp.value,
+                        data_type=op_inp.data_type,
+                        enum_values=op_inp.enum_values,
+                        operator_id=op.id,
+                        connector_id=op_inp.id,
+                        operator_name=op.name,
+                        connector_name=op_inp.name,
+                    )
+                )
+        for op_outp in op.outputs:
+            if (op.id, op_outp.id) not in connected_operator_outputs:
+                outputs.append(
+                    WorkflowContentOutput(
+                        data_type=op_outp.data_type,
+                        operator_id=op.id,
+                        connector_id=op_outp.id,
+                        operator_name=op.name,
+                        connector_name=op_outp.name,
+                    )
+                )
+
+    input_ids = {wf_content_input.id for wf_content_input in inputs}
+    io_interface_input_ids = {inp.id for inp in workflow.io_interface.inputs}
+    workflow.io_interface.inputs = [
+        inp for inp in workflow.io_interface.inputs if inp.id in input_ids
+    ] + [
+        wf_content_input.to_transformation_input()
+        for wf_content_input in inputs
+        if wf_content_input.id not in io_interface_input_ids
+    ]
+
+    output_ids = {wf_content_outp.id for wf_content_outp in outputs}
+    io_interface_output_ids = {outp.id for outp in workflow.io_interface.outputs}
+    workflow.io_interface.outputs = [
+        outp for outp in workflow.io_interface.outputs if outp.id in output_ids
+    ] + [
+        wf_content_outp.to_transformation_output()
+        for wf_content_outp in outputs
+        if wf_content_outp.id not in io_interface_output_ids
+    ]
+
+    workflow.content = WorkflowContent.model_construct(
+        operators=workflow_content.operators,
+        links=links,
+        constants=workflow_content.constants,
+        inputs=inputs,
+        outputs=outputs,
+    )
 
 
 def get_operators_to_check_for_upgrades(
@@ -399,9 +701,13 @@ def handle_old_operator_inputs(
             respective_trafo_inp.data_type is op_inp.data_type
             or respective_trafo_inp.data_type is DataType.Any
             # types of mapping into this input still fits
+            or changes_between_string_and_enum(op_inp.data_type, respective_trafo_inp.data_type)
+            # mappings into this input still fit as well, only the allowed values change
         ):
             # in every case make sure the new data_type is correct:
             op_inp.data_type = respective_trafo_inp.data_type
+            # and the allowed values of ENUM inputs, which may change between revisions:
+            op_inp.enum_values = respective_trafo_inp.enum_values
 
             if respective_trafo_inp.type is not op_inp.type:
                 # i.e. changes between REQUIRED / OPTIONAL
@@ -411,6 +717,9 @@ def handle_old_operator_inputs(
                 # So just update existing operator input and keep the updated operator:
                 op_inp.type = respective_trafo_inp.type
                 op_inp.exposed = True
+                op_inp.value = respective_trafo_inp.value
+            elif not enum_value_valid(op_inp.value, op_inp.enum_values, nullable=True):
+                # default value is no longer one of the allowed values of the ENUM input
                 op_inp.value = respective_trafo_inp.value
 
             to_keep_operator_inputs.append(op_inp)
@@ -453,6 +762,7 @@ def handle_new_operator_inputs(
                 id=new_inp_id,
                 name=trafo_inp_name,
                 data_type=trafo_inp.data_type,
+                enum_values=trafo_inp.enum_values,
                 # from Connector class (only present in OperatorInput)
                 position=Position(x=0, y=0),
             )
@@ -464,6 +774,7 @@ def handle_new_operator_inputs(
                     id=new_wf_content_input_id,
                     type=trafo_inp.type,
                     data_type=trafo_inp.data_type,
+                    enum_values=trafo_inp.enum_values,
                     value=trafo_inp.value,
                     operator_id=operator.id,
                     connector_id=new_inp_id,
@@ -590,6 +901,13 @@ def upgrade_workflow_operator_in_place(
 
     # okay, so now the whole rest!
 
+    # The data types of kept operator inputs and outputs may change, see
+    # handle_old_operator_inputs and handle_old_operator_outputs.
+    original_data_types_by_input_id = {op_inp.id: op_inp.data_type for op_inp in operator.inputs}
+    original_data_types_by_output_id = {
+        op_outp.id: op_outp.data_type for op_outp in operator.outputs
+    }
+
     new_trafo_inputs_by_name = {
         inp.name: inp for inp in new_trafo.io_interface.inputs if inp.name is not None
     }
@@ -609,11 +927,26 @@ def upgrade_workflow_operator_in_place(
         list(to_keep_operator_inputs_by_name.values()) + list(new_operator_inputs_by_name.values())
     )
 
-    fix_links_into_operator(workflow, operator)
+    # Note: The workflow content is validated whenever it is assigned, including whether the
+    # io_interface fits to it. So the io_interface is always adjusted before the content is
+    # assigned, otherwise the validation would adjust it.
 
+    workflow_content = workflow.content
+    assert isinstance(workflow_content, WorkflowContent)  # noqa: S101 for mypy
+
+    # The allowed values of ENUM inputs may have changed, as well as the data type between
+    # STRING and ENUM. Workflow inputs and constants must be adjusted before the workflow
+    # content is validated again on assignment, which takes the allowed values from the
+    # operator inputs and checks default and constant values.
+    update_string_and_enum_workflow_content_inputs(
+        workflow_content.inputs, operator_id, to_keep_operator_inputs_by_name
+    )
+    update_string_and_enum_io_interface_inputs(workflow)
     fix_constants(workflow, operator)
 
-    # fix workflow.content.inputs
+    fix_links_into_operator(workflow, operator, original_data_types_by_input_id)
+
+    # fix workflow.content.inputs and io_interface.inputs
 
     workflow_content = workflow.content
     assert isinstance(workflow_content, WorkflowContent)  # noqa: S101 for mypy
@@ -625,18 +958,8 @@ def upgrade_workflow_operator_in_place(
         or wf_content_input.connector_name in to_keep_operator_inputs_by_name
     ] + added_workflow_content_inputs  # those from new trafo inputs.
 
-    workflow.content = WorkflowContent.model_construct(
-        operators=workflow_content.operators,
-        links=workflow_content.links,
-        constants=workflow_content.constants,
-        inputs=new_workflow_content_inputs,  # changed only this
-        outputs=workflow_content.outputs,
-    )
-
-    # Fix io_interface.inputs
-
     wf_content_inputs_by_id = {
-        wf_content_inp.id: wf_content_inp for wf_content_inp in workflow.content.inputs
+        wf_content_inp.id: wf_content_inp for wf_content_inp in new_workflow_content_inputs
     }
 
     workflow.io_interface.inputs = [
@@ -648,7 +971,13 @@ def upgrade_workflow_operator_in_place(
         )
     ] + added_workflow_inputs
 
-    fix_test_wiring_input_wirings(workflow, original_workflow_io_interface_inputs_by_name)
+    workflow.content = WorkflowContent.model_construct(
+        operators=workflow_content.operators,
+        links=workflow_content.links,
+        constants=workflow_content.constants,
+        inputs=new_workflow_content_inputs,  # changed only this
+        outputs=workflow_content.outputs,
+    )
 
     fix_path_end_y_positions(workflow, operator)
 
@@ -666,9 +995,9 @@ def upgrade_workflow_operator_in_place(
         new_operator_outputs_by_name.values()
     )
 
-    fix_links_outof_operator(workflow, operator)
+    fix_links_outof_operator(workflow, operator, original_data_types_by_output_id)
 
-    # fix workflow.content.outputs
+    # fix workflow.content.outputs and io_interface.outputs
 
     new_workflow_content_outputs = [
         wf_content_output
@@ -677,18 +1006,8 @@ def upgrade_workflow_operator_in_place(
         or wf_content_output.connector_name in to_keep_operator_outputs_by_name
     ] + added_workflow_content_outputs  # those from new trafo outputs.
 
-    workflow.content = WorkflowContent.model_construct(
-        operators=workflow.content.operators,
-        links=workflow.content.links,
-        constants=workflow.content.constants,
-        inputs=workflow.content.inputs,
-        outputs=new_workflow_content_outputs,  # changed only this
-    )
-
-    # Fix io_interface.outputs
-
     wf_content_outputs_by_id = {
-        wf_content_outp.id: wf_content_outp for wf_content_outp in workflow.content.outputs
+        wf_content_outp.id: wf_content_outp for wf_content_outp in new_workflow_content_outputs
     }
 
     workflow.io_interface.outputs = [
@@ -700,9 +1019,21 @@ def upgrade_workflow_operator_in_place(
         )
     ] + added_workflow_outputs
 
-    fix_test_wiring_output_wirings(workflow, original_workflow_io_interface_outputs_by_name)
+    workflow.content = WorkflowContent.model_construct(
+        operators=workflow.content.operators,
+        links=workflow.content.links,
+        constants=workflow.content.constants,
+        inputs=workflow.content.inputs,
+        outputs=new_workflow_content_outputs,  # changed only this
+    )
 
     fix_path_start_y_positions(workflow, operator)
+
+    # Operator inputs and outputs, also of other operators, may have lost their connections
+    fix_workflow_ios_of_unconnected_operator_ios(workflow)
+
+    fix_test_wiring_input_wirings(workflow, original_workflow_io_interface_inputs_by_name)
+    fix_test_wiring_output_wirings(workflow, original_workflow_io_interface_outputs_by_name)
 
     # revalidate:
     TransformationRevision(**(workflow.model_dump()))

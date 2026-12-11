@@ -37,6 +37,8 @@ data_type_to_external_type_map = {
     DataType.Boolean: ExternalType.METADATA_BOOLEAN,
     DataType.Any: ExternalType.METADATA_ANY,
     DataType.PlotlyJson: ExternalType.PLOTLYJSON,
+    # values for ENUM inputs are strings, checked against the allowed values when parsed
+    DataType.Enum: ExternalType.METADATA_STR,
 }
 
 
@@ -140,6 +142,7 @@ def to_component_trafo_rev(
                     id=comp_inp.id,
                     name=comp_inp.name,
                     data_type=comp_inp.type,
+                    enum_values=comp_inp.enum_values,
                     type=(InputType.OPTIONAL if comp_inp.default else InputType.REQUIRED),
                     value=comp_inp.default_value,
                 )

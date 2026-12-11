@@ -1,0 +1,132 @@
+{
+  "category": "Connectors",
+  "content": "\"\"\"Documentation for Merge DataFrames on Single Column\n\n# Merge DataFrames on Single Column\n\n## Description\nMerges/Joins two dataframes on a equally named column.\n\n## Inputs\n* **dataframe_left** (Pandas DataFrame): The left dataframe.\n* **dataframe_right** (Pandas DataFrame): The right dataframe.\n* **column_name** (String): The name of the column to join on. Must be present in both dataframe_left and dataframe_right.\n* **how** (Enum): Join method, one of \"left\", \"right\", \"outer\", \"inner\", \"left_anti\" (the rows of dataframe_left without a match in dataframe_right) or \"right_anti\" (the rows of dataframe_right without a match in dataframe_left)\n\n## Outputs\n* **merged_dataframe** (Pandas DataFrame): The resulting new merged DataFrame.\n\n## Details\nMerges/Joins two dataframes on a column present in both. The join method can be set using the **how** parameter.\n\"\"\"\n\n# ***** DO NOT EDIT LINES BELOW *****\n# These lines may be overwritten if component details or inputs/outputs change.\nCOMPONENT_INFO = {\n    \"inputs\": {\n        \"dataframe_left\": {\"data_type\": \"DATAFRAME\"},\n        \"dataframe_right\": {\"data_type\": \"DATAFRAME\"},\n        \"column_name\": {\"data_type\": \"STRING\"},\n        \"how\": {\n            \"data_type\": \"ENUM\",\n            \"enum_values\": [\n                \"left\",\n                \"right\",\n                \"outer\",\n                \"inner\",\n                \"left_anti\",\n                \"right_anti\",\n            ],\n        },\n    },\n    \"outputs\": {\n        \"merged_dataframe\": {\"data_type\": \"DATAFRAME\"},\n    },\n    \"name\": \"Merge DataFrames on Single Column\",\n    \"category\": \"Connectors\",\n    \"description\": \"Merges/Joins two dataframes on a equally named column.\",\n    \"version_tag\": \"1.0.1\",\n    \"id\": \"fab41865-6835-4e5d-b33e-de31636bf4d7\",\n    \"revision_group_id\": \"a573c94f-3039-1193-b068-bc496620c6ed\",\n    \"state\": \"RELEASED\",\n    \"released_timestamp\": \"2026-12-10T12:06:15.087110+00:00\",\n}\n\nfrom hdutils import parse_default_value  # noqa: E402, F401\n\n\ndef main(*, dataframe_left, dataframe_right, column_name, how):\n    # entrypoint function for this component\n    # ***** DO NOT EDIT LINES ABOVE *****\n    # write your function code here.\n    merged_dataframe = dataframe_left.merge(\n        dataframe_right, left_on=column_name, right_on=column_name, how=how\n    )\n\n    return {\"merged_dataframe\": merged_dataframe}\n\n\nTEST_WIRING_FROM_PY_FILE_IMPORT = {\n    \"input_wirings\": [\n        {\n            \"workflow_input_name\": \"dataframe_left\",\n            \"filters\": {\n                \"value\": '{\\n    \"id\": [\\n        1,\\n        2,\\n        3\\n    ],\\n    \"name\": [\\n        \"pump\",\\n        \"valve\",\\n        \"tank\"\\n    ]\\n}'\n            },\n        },\n        {\n            \"workflow_input_name\": \"dataframe_right\",\n            \"filters\": {\n                \"value\": '{\\n    \"id\": [\\n        1,\\n        2,\\n        4\\n    ],\\n    \"location\": [\\n        \"hall 1\",\\n        \"hall 2\",\\n        \"hall 3\"\\n    ]\\n}'\n            },\n        },\n        {\"workflow_input_name\": \"column_name\", \"filters\": {\"value\": \"id\"}},\n        {\"workflow_input_name\": \"how\", \"filters\": {\"value\": \"inner\"}},\n    ]\n}\nRELEASE_WIRING = {\n    \"input_wirings\": [\n        {\n            \"workflow_input_name\": \"dataframe_left\",\n            \"filters\": {\n                \"value\": '{\\n    \"id\": [\\n        1,\\n        2,\\n        3\\n    ],\\n    \"name\": [\\n        \"pump\",\\n        \"valve\",\\n        \"tank\"\\n    ]\\n}'\n            },\n        },\n        {\n            \"workflow_input_name\": \"dataframe_right\",\n            \"filters\": {\n                \"value\": '{\\n    \"id\": [\\n        1,\\n        2,\\n        4\\n    ],\\n    \"location\": [\\n        \"hall 1\",\\n        \"hall 2\",\\n        \"hall 3\"\\n    ]\\n}'\n            },\n        },\n        {\"workflow_input_name\": \"column_name\", \"filters\": {\"value\": \"id\"}},\n        {\"workflow_input_name\": \"how\", \"filters\": {\"value\": \"inner\"}},\n    ]\n}\n",
+  "description": "Merges/Joins two dataframes on a equally named column.",
+  "documentation": "# Merge DataFrames on Single Column\n\n## Description\nMerges/Joins two dataframes on a equally named column.\n\n## Inputs\n* **dataframe_left** (Pandas DataFrame): The left dataframe.\n* **dataframe_right** (Pandas DataFrame): The right dataframe.\n* **column_name** (String): The name of the column to join on. Must be present in both dataframe_left and dataframe_right.\n* **how** (Enum): Join method, one of \"left\", \"right\", \"outer\", \"inner\", \"left_anti\" (the rows of dataframe_left without a match in dataframe_right) or \"right_anti\" (the rows of dataframe_right without a match in dataframe_left)\n\n## Outputs\n* **merged_dataframe** (Pandas DataFrame): The resulting new merged DataFrame.\n\n## Details\nMerges/Joins two dataframes on a column present in both. The join method can be set using the **how** parameter.",
+  "id": "fab41865-6835-4e5d-b33e-de31636bf4d7",
+  "io_interface": {
+    "inputs": [
+      {
+        "data_type": "DATAFRAME",
+        "id": "86e2c64a-7b11-9732-9827-15e88d6a214b",
+        "name": "dataframe_left",
+        "type": "REQUIRED"
+      },
+      {
+        "data_type": "DATAFRAME",
+        "id": "ca675bb2-34d7-52c5-bbea-abbb9f99bd70",
+        "name": "dataframe_right",
+        "type": "REQUIRED"
+      },
+      {
+        "data_type": "STRING",
+        "id": "4ecdc9db-d3e6-d64b-f42d-24f7c57b410b",
+        "name": "column_name",
+        "type": "REQUIRED"
+      },
+      {
+        "data_type": "ENUM",
+        "enum_values": [
+          "left",
+          "right",
+          "outer",
+          "inner",
+          "left_anti",
+          "right_anti"
+        ],
+        "id": "bee98168-9c20-99cb-b5ce-f407db8f11cd",
+        "name": "how",
+        "type": "REQUIRED"
+      }
+    ],
+    "outputs": [
+      {
+        "data_type": "DATAFRAME",
+        "id": "4e6ca632-2ff6-0c17-3cd1-0522cc1bb867",
+        "name": "merged_dataframe"
+      }
+    ]
+  },
+  "name": "Merge DataFrames on Single Column",
+  "release_wiring": {
+    "dashboard_positionings": [],
+    "input_wirings": [
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "{\n    \"id\": [\n        1,\n        2,\n        3\n    ],\n    \"name\": [\n        \"pump\",\n        \"valve\",\n        \"tank\"\n    ]\n}"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "dataframe_left"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "{\n    \"id\": [\n        1,\n        2,\n        4\n    ],\n    \"location\": [\n        \"hall 1\",\n        \"hall 2\",\n        \"hall 3\"\n    ]\n}"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "dataframe_right"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "id"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "column_name"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "inner"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "how"
+      }
+    ],
+    "output_wirings": []
+  },
+  "released_timestamp": "2026-12-10T12:06:15.087110+00:00",
+  "revision_group_id": "a573c94f-3039-1193-b068-bc496620c6ed",
+  "state": "RELEASED",
+  "test_wiring": {
+    "dashboard_positionings": [],
+    "input_wirings": [
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "{\n    \"id\": [\n        1,\n        2,\n        3\n    ],\n    \"name\": [\n        \"pump\",\n        \"valve\",\n        \"tank\"\n    ]\n}"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "dataframe_left"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "{\n    \"id\": [\n        1,\n        2,\n        4\n    ],\n    \"location\": [\n        \"hall 1\",\n        \"hall 2\",\n        \"hall 3\"\n    ]\n}"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "dataframe_right"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "id"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "column_name"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "inner"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "how"
+      }
+    ],
+    "output_wirings": []
+  },
+  "type": "COMPONENT",
+  "version_tag": "1.0.1"
+}

@@ -285,7 +285,10 @@ async def runtime_service_handling(  # noqa: PLR0911, PLR0912, PLR0915
 
             constant_providing_data = [
                 NamedDataTypedValue(
-                    name=inp_name, value=loaded_value, type=wf_inputs_by_name[inp_name].type
+                    name=inp_name,
+                    value=loaded_value,
+                    type=wf_inputs_by_name[inp_name].type,
+                    enum_values=wf_inputs_by_name[inp_name].enum_values,
                 )
                 for (inp_name, loaded_value) in loaded_data.items()
             ]

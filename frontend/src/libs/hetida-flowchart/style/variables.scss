@@ -9,7 +9,10 @@ $dataTypes: (
   'PLOTLYJSON': #808080,
   'MULTITSFRAME': #ef7800,
   // same warm family as SERIES / MULTITSFRAME, kept apart by lightness
-  'SINGLETSFRAME': #fdad52
+  'SINGLETSFRAME': #fdad52,
+  // a green like STRING, since ENUM values are strings, kept apart by a darker,
+  // slightly bluish tone that still carries the white labels of the flowchart
+  'ENUM': #006b3c
 );
 
 $colors: (
