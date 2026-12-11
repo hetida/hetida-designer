@@ -4,7 +4,7 @@ We use trivy for security checks. Install trivy as recommended for your OS.
 
 Hint: You may add `--severity HIGH,CRITICAL` to trivy commands below to further filter for only higher level vulnerabilities.
 
-There is a `.trivyignore.yaml` file to handle CVE exceptions.
+There is a `.trivyignore.yaml` file to handle CVE exceptions. Give each exception an expiry date with `expired_at` (not `expires`: trivy silently ignores unknown keys, which makes the exception permanent).
 
 ## During Development
 
