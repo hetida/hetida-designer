@@ -7,7 +7,7 @@ Butterworth low-pass filter for uniformly sampled time series (exactly constant 
 
 ## Inputs
 - **data** (Pandas Series):
-    Time series with DatetimeIndex, strictly increasing, unique, and exactly constant spacing; values numeric and finite.
+    Time series with DatetimeIndex and exactly constant spacing; values numeric and finite.
 - **cutoff_frequency** (Float):
     Cut-off frequency in periods per given unit; must be > 0 and below the Nyquist frequency.
 - **frequency_as_periods_per_unit** (Enum, default value: "s"):
@@ -19,12 +19,13 @@ Butterworth low-pass filter for uniformly sampled time series (exactly constant 
 
 ## Outputs
 - **filtered** (Pandas Series):
-    The filtered data with the original index.
+    The filtered data, sorted by time, with the name and the metadata of **data**.
 
 ## Remarks
-- Requires an exactly constant sampling interval (DatetimeIndex; strictly increasing and unique) and numeric, finite values.
+- Requires an exactly constant sampling interval and numeric, finite values. The values are sorted by time first, and values with the same timestamp are replaced by their mean.
+- An empty **data** gives an empty result.
 - cutoff_frequency is given in periods per unit (Hz for unit "s"); the normalized cutoff must be within (0, 1) relative to Nyquist.
-- With forward_backward=True, zero-phase filtering is applied (filtfilt). SciPy requires a minimum series length depending on the filter order.
+- With forward_backward=True, zero-phase filtering is applied (filtfilt). It needs more than 3 * (order + 1) values, e.g. more than 6 for order 1.
 
 ## Examples
 The json input of a typical call of this component is
@@ -408,11 +409,8 @@ def main(
             invalid_component_inputs=["data"],
         )
 
-    if data.empty or data.size < 2:
-        raise ComponentInputValidationException(
-            'Input "data" must contain at least 2 samples.',
-            invalid_component_inputs=["data"],
-        )
+    if data.empty:
+        return {"filtered": data}
 
     # Check datetime index properties
     if not isinstance(data.index, pd.DatetimeIndex):
@@ -421,22 +419,22 @@ def main(
             invalid_component_inputs=["data"],
         )
 
-    if not data.index.is_monotonic_increasing:
-        raise ComponentInputValidationException(
-            'Index of "data" must be strictly increasing (sorted ascending).',
-            invalid_component_inputs=["data"],
-        )
-
-    if not data.index.is_unique:
-        raise ComponentInputValidationException(
-            'Index of "data" must not contain duplicate timestamps.',
-            invalid_component_inputs=["data"],
-        )
-
     # Validate values: numeric and finite
     if not pd.api.types.is_numeric_dtype(data.dtype):
         raise ComponentInputValidationException(
             'Values of "data" must be numeric.',
+            invalid_component_inputs=["data"],
+        )
+
+    # sorted by time, values with the same timestamp replaced by their mean
+    name, attrs = data.name, dict(data.attrs)
+    data = data.sort_index(kind="stable")
+    if not data.index.is_unique:
+        data = data.groupby(level=0).mean()
+
+    if data.size < 2:
+        raise ComponentInputValidationException(
+            'Input "data" must contain at least 2 samples with different timestamps.',
             invalid_component_inputs=["data"],
         )
 
@@ -485,9 +483,19 @@ def main(
     b, a = butter(order, normal_frequency, btype="low", analog=False)
 
     x = data.to_numpy(dtype=float)
+    # the default padding of filtfilt, which needs more values
+    padlen = 3 * max(len(a), len(b))
+    if forward_backward and len(x) <= padlen:
+        raise ComponentInputValidationException(
+            f"Filtering forward and backward with order {order} needs more than {padlen} values"
+            ' in "data". Use a lower order or switch forward_backward off.',
+            invalid_component_inputs=["data"],
+        )
     filtered = filtfilt(b, a, x) if forward_backward else lfilter(b, a, x)
 
-    return {"filtered": pd.Series(filtered, index=data.index)}
+    result = pd.Series(filtered, index=data.index, name=name)
+    result.attrs = attrs
+    return {"filtered": result}
 
 
 TEST_WIRING_FROM_PY_FILE_IMPORT = {
