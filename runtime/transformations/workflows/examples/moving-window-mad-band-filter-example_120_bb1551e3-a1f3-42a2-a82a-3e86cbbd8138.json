@@ -1,0 +1,1227 @@
+{
+  "category": "Examples",
+  "content": {
+    "constants": [],
+    "inputs": [
+      {
+        "connector_id": "f103c395-92b6-444d-320a-93950ed6d857",
+        "connector_name": "input",
+        "data_type": "SERIES",
+        "id": "ebfc029c-f71e-4938-8252-d30711d5c556",
+        "name": "series",
+        "operator_id": "72c87733-08db-431b-97de-da064f66fc05",
+        "operator_name": "Pass Through (Series)",
+        "position": {
+          "x": -555.0,
+          "y": 432.0
+        },
+        "type": "REQUIRED"
+      },
+      {
+        "connector_id": "d7ee8fb5-c52b-431a-2a80-c11ca727d9ce",
+        "connector_name": "input",
+        "data_type": "INT",
+        "id": "11cacbef-ce5b-419e-bcca-b70c92a935aa",
+        "name": "min_num_datapoints_in_window",
+        "operator_id": "1d67d478-85a4-4ccf-bf69-b73b327d87fa",
+        "operator_name": "Pass Through (Integer)",
+        "position": {
+          "x": -555.0,
+          "y": 557.0
+        },
+        "type": "REQUIRED"
+      },
+      {
+        "connector_id": "57af13c4-c4be-4cc0-9d49-098154bc23bc",
+        "connector_name": "buffer_factor",
+        "data_type": "FLOAT",
+        "id": "835a3e98-d05e-49e4-a56e-fc3e18c0cb61",
+        "name": "buffer_factor",
+        "operator_id": "2a5444c1-6c91-4697-804d-6f27e0272e1e",
+        "operator_name": "Infer Window Size",
+        "position": {
+          "x": -45.0,
+          "y": 267.0
+        },
+        "type": "REQUIRED"
+      },
+      {
+        "connector_id": "3fbf12d9-e297-4e19-94a2-2b7ed3cba32f",
+        "connector_name": "mad_scaling_factor",
+        "data_type": "FLOAT",
+        "id": "c6f6805b-4dcf-4621-a213-9a3fe7d2b3d9",
+        "name": "mad_scaling_factor",
+        "operator_id": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b",
+        "operator_name": "Moving Window MAD Band Filter",
+        "position": {
+          "x": 430.0,
+          "y": 522.0
+        },
+        "type": "REQUIRED"
+      },
+      {
+        "connector_id": "258ed00c-589a-4191-bf9b-9ba2d91986db",
+        "connector_name": "min_band_width_factor",
+        "data_type": "FLOAT",
+        "id": "26a6b9f1-8832-416c-9f87-7106905cbca5",
+        "name": "min_band_width_factor",
+        "operator_id": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b",
+        "operator_name": "Moving Window MAD Band Filter",
+        "position": {
+          "x": 430.0,
+          "y": 552.0
+        },
+        "type": "REQUIRED"
+      }
+    ],
+    "links": [
+      {
+        "end": {
+          "connector": {
+            "data_type": "ANY",
+            "id": "ad0fb04c-fa46-f59d-5d59-054e6fc7b766",
+            "name": "data",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "ec91517d-99d0-4707-861e-5ede39da8ef6"
+        },
+        "id": "5ec774ae-1024-4543-83bd-798b6fc55315",
+        "path": [
+          {
+            "x": 65.0,
+            "y": 442.0
+          },
+          {
+            "x": 380.0,
+            "y": 442.0
+          },
+          {
+            "x": 405.0,
+            "y": 607.0
+          },
+          {
+            "x": 1075.0,
+            "y": 607.0
+          },
+          {
+            "x": 1080.0,
+            "y": 542.0
+          },
+          {
+            "x": 1140.0,
+            "y": 540.0
+          }
+        ],
+        "start": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "f78f48b5-4981-e34a-df07-54f8e5a01df3",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "72c87733-08db-431b-97de-da064f66fc05"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "c85c22fe-6e56-4f3e-a969-552847ac013f",
+            "name": "series",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "2a5444c1-6c91-4697-804d-6f27e0272e1e"
+        },
+        "id": "4495bf4e-b1e0-42df-8b08-6d3e0d2a0a85",
+        "path": [
+          {
+            "x": 65.0,
+            "y": 442.0
+          },
+          {
+            "x": 130.0,
+            "y": 442.0
+          },
+          {
+            "x": 175.0,
+            "y": 217.0
+          },
+          {
+            "x": 195.0,
+            "y": 217.0
+          }
+        ],
+        "start": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "f78f48b5-4981-e34a-df07-54f8e5a01df3",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "72c87733-08db-431b-97de-da064f66fc05"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "INT",
+            "id": "861001bc-7d9e-4315-8290-3af665a98417",
+            "name": "min_num_desired_datapoints_in_window",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "2a5444c1-6c91-4697-804d-6f27e0272e1e"
+        },
+        "id": "fb043c93-e9d2-4c62-a720-16c89c789c8e",
+        "path": [
+          {
+            "x": 65.0,
+            "y": 567.0
+          },
+          {
+            "x": 90.0,
+            "y": 567.0
+          },
+          {
+            "x": 155.0,
+            "y": 247.0
+          },
+          {
+            "x": 195.0,
+            "y": 247.0
+          }
+        ],
+        "start": {
+          "connector": {
+            "data_type": "INT",
+            "id": "57043fae-046c-7dee-2f17-8e069a2dac90",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "1d67d478-85a4-4ccf-bf69-b73b327d87fa"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "DATAFRAME",
+            "id": "1393fcf7-0562-4b47-b655-144e3dac4106",
+            "name": "band_filter_dataframe",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "c6c815a9-60f3-4ef1-b6f2-54384cc15ec5"
+        },
+        "id": "23aec92d-07a8-48ef-a04e-2d74f1d579e7",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "DATAFRAME",
+            "id": "b783e836-dc11-4f7a-a642-07bd5d5a195c",
+            "name": "band_filter_dataframe",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "c84b0db5-bbe6-c5ef-a30d-79015134c4cf",
+            "name": "filter_series",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "ec91517d-99d0-4707-861e-5ede39da8ef6"
+        },
+        "id": "afad524b-a2be-4d92-8f0e-8b9e95423fe9",
+        "path": [
+          {
+            "x": 1050.0,
+            "y": 472.0
+          },
+          {
+            "x": 1090.0,
+            "y": 472.0
+          },
+          {
+            "x": 1105.0,
+            "y": 567.0
+          },
+          {
+            "x": 1140.0,
+            "y": 570.0
+          }
+        ],
+        "start": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "3160f65d-48ea-4942-b647-75034172c8bb",
+            "name": "filter_mask",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "STRING",
+            "id": "2890da86-d4dd-4ece-a917-8574da4692ef",
+            "name": "window_size",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b"
+        },
+        "id": "4094feb8-8d63-4164-b2d1-d831defc1509",
+        "path": [
+          {
+            "x": 575.0,
+            "y": 217.0
+          },
+          {
+            "x": 615.0,
+            "y": 217.0
+          },
+          {
+            "x": 630.0,
+            "y": 472.0
+          },
+          {
+            "x": 670.0,
+            "y": 472.0
+          }
+        ],
+        "start": {
+          "connector": {
+            "data_type": "STRING",
+            "id": "c8a9eff0-b531-482e-90d8-0d19903f7f4f",
+            "name": "frequency_string",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "2a5444c1-6c91-4697-804d-6f27e0272e1e"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "228b2073-8946-47d7-9bc5-e3f606413291",
+            "name": "series",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b"
+        },
+        "id": "31d27e89-9953-423d-8263-264783d7a6e7",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "f78f48b5-4981-e34a-df07-54f8e5a01df3",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "72c87733-08db-431b-97de-da064f66fc05"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "INT",
+            "id": "77ec0e96-81ee-4a4d-a2a6-99ad0ab71bdf",
+            "name": "min_num_datapoints_in_window",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b"
+        },
+        "id": "78e1c1e7-d653-4208-82cf-4b0902157d02",
+        "path": [
+          {
+            "x": 65.0,
+            "y": 567.0
+          },
+          {
+            "x": 90.0,
+            "y": 567.0
+          },
+          {
+            "x": 105.0,
+            "y": 502.0
+          },
+          {
+            "x": 670.0,
+            "y": 502.0
+          }
+        ],
+        "start": {
+          "connector": {
+            "data_type": "INT",
+            "id": "57043fae-046c-7dee-2f17-8e069a2dac90",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "1d67d478-85a4-4ccf-bf69-b73b327d87fa"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "f103c395-92b6-444d-320a-93950ed6d857",
+            "name": "input",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "e160bcd6-2314-4402-9a5c-9933a3fc0bb6"
+        },
+        "id": "f0ac57d6-edd7-4780-a6a1-b0b5c420af6a",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "ANY",
+            "id": "4309e6d9-dc4d-781c-4ef4-e2d8fa1d195c",
+            "name": "filtered",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "ec91517d-99d0-4707-861e-5ede39da8ef6"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "f103c395-92b6-444d-320a-93950ed6d857",
+            "name": "input",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "72c87733-08db-431b-97de-da064f66fc05"
+        },
+        "id": "1874f4ff-0e7d-457f-adaf-26dd6cba634a",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "ebfc029c-f71e-4938-8252-d30711d5c556",
+            "name": "series",
+            "position": {
+              "x": -555.0,
+              "y": 432.0
+            }
+          }
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "INT",
+            "id": "d7ee8fb5-c52b-431a-2a80-c11ca727d9ce",
+            "name": "input",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "1d67d478-85a4-4ccf-bf69-b73b327d87fa"
+        },
+        "id": "46f17d4d-cd9d-476d-a5e3-f814e8a59636",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "INT",
+            "id": "11cacbef-ce5b-419e-bcca-b70c92a935aa",
+            "name": "min_num_datapoints_in_window",
+            "position": {
+              "x": -555.0,
+              "y": 557.0
+            }
+          }
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "FLOAT",
+            "id": "57af13c4-c4be-4cc0-9d49-098154bc23bc",
+            "name": "buffer_factor",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "2a5444c1-6c91-4697-804d-6f27e0272e1e"
+        },
+        "id": "78e6623b-412d-42f1-b3bd-4ba6f5675bee",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "FLOAT",
+            "id": "835a3e98-d05e-49e4-a56e-fc3e18c0cb61",
+            "name": "buffer_factor",
+            "position": {
+              "x": -45.0,
+              "y": 267.0
+            }
+          }
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "FLOAT",
+            "id": "3fbf12d9-e297-4e19-94a2-2b7ed3cba32f",
+            "name": "mad_scaling_factor",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b"
+        },
+        "id": "31004605-a07c-451f-bf74-61c5e92ac79c",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "FLOAT",
+            "id": "c6f6805b-4dcf-4621-a213-9a3fe7d2b3d9",
+            "name": "mad_scaling_factor",
+            "position": {
+              "x": 430.0,
+              "y": 522.0
+            }
+          }
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "FLOAT",
+            "id": "258ed00c-589a-4191-bf9b-9ba2d91986db",
+            "name": "min_band_width_factor",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b"
+        },
+        "id": "fe847d8a-69bd-4e09-ac10-67e6e030341d",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "FLOAT",
+            "id": "26a6b9f1-8832-416c-9f87-7106905cbca5",
+            "name": "min_band_width_factor",
+            "position": {
+              "x": 430.0,
+              "y": 552.0
+            }
+          }
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "PLOTLYJSON",
+            "id": "e042973f-627e-4d6c-9763-753dc7ff89fd",
+            "name": "band_filter_plot",
+            "position": {
+              "x": 1600.0,
+              "y": 432.0
+            }
+          }
+        },
+        "id": "36d0dcf5-da52-41ca-b144-0b9d6cd5740e",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "PLOTLYJSON",
+            "id": "a36ab320-ae3d-48f0-b57c-5e541e987615",
+            "name": "band_filter_plot",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "c6c815a9-60f3-4ef1-b6f2-54384cc15ec5"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "6a0e0ae3-d5af-4e4a-8f41-cfbc40a5bac1",
+            "name": "filtered",
+            "position": {
+              "x": 2025.0,
+              "y": 530.0
+            }
+          }
+        },
+        "id": "426889f7-7178-49a5-b3a5-03140cb0ec45",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "f78f48b5-4981-e34a-df07-54f8e5a01df3",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "e160bcd6-2314-4402-9a5c-9933a3fc0bb6"
+        }
+      },
+      {
+        "end": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "91237a24-ee48-451e-8d7e-e941f2574c69",
+            "name": "outlier_mask",
+            "position": {
+              "x": 2025.0,
+              "y": 650.0
+            }
+          }
+        },
+        "id": "8c3449e3-f32b-4dbd-95f1-7e3f552e627b",
+        "path": [],
+        "start": {
+          "connector": {
+            "data_type": "SERIES",
+            "id": "203a7af6-3f96-41a1-b6ab-735381ec32f8",
+            "name": "outlier_mask",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          "operator": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b"
+        }
+      }
+    ],
+    "operators": [
+      {
+        "id": "72c87733-08db-431b-97de-da064f66fc05",
+        "inputs": [
+          {
+            "data_type": "SERIES",
+            "exposed": true,
+            "id": "f103c395-92b6-444d-320a-93950ed6d857",
+            "name": "input",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          }
+        ],
+        "name": "Pass Through (Series)",
+        "outputs": [
+          {
+            "data_type": "SERIES",
+            "id": "f78f48b5-4981-e34a-df07-54f8e5a01df3",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          }
+        ],
+        "position": {
+          "x": -305.0,
+          "y": 372.0
+        },
+        "revision_group_id": "bfa27afc-dea8-b8aa-4b15-94402f0739b6",
+        "state": "RELEASED",
+        "transformation_id": "bfa27afc-dea8-b8aa-4b15-94402f0739b6",
+        "type": "COMPONENT",
+        "version_tag": "1.0.0"
+      },
+      {
+        "id": "1d67d478-85a4-4ccf-bf69-b73b327d87fa",
+        "inputs": [
+          {
+            "data_type": "INT",
+            "exposed": true,
+            "id": "d7ee8fb5-c52b-431a-2a80-c11ca727d9ce",
+            "name": "input",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          }
+        ],
+        "name": "Pass Through (Integer)",
+        "outputs": [
+          {
+            "data_type": "INT",
+            "id": "57043fae-046c-7dee-2f17-8e069a2dac90",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          }
+        ],
+        "position": {
+          "x": -305.0,
+          "y": 497.0
+        },
+        "revision_group_id": "57eea09f-d28e-89af-4e81-2027697a3f0f",
+        "state": "RELEASED",
+        "transformation_id": "57eea09f-d28e-89af-4e81-2027697a3f0f",
+        "type": "COMPONENT",
+        "version_tag": "1.0.0"
+      },
+      {
+        "id": "ec91517d-99d0-4707-861e-5ede39da8ef6",
+        "inputs": [
+          {
+            "data_type": "ANY",
+            "exposed": true,
+            "id": "ad0fb04c-fa46-f59d-5d59-054e6fc7b766",
+            "name": "data",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          },
+          {
+            "data_type": "SERIES",
+            "exposed": true,
+            "id": "c84b0db5-bbe6-c5ef-a30d-79015134c4cf",
+            "name": "filter_series",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          }
+        ],
+        "name": "Filter",
+        "outputs": [
+          {
+            "data_type": "ANY",
+            "id": "4309e6d9-dc4d-781c-4ef4-e2d8fa1d195c",
+            "name": "filtered",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          }
+        ],
+        "position": {
+          "x": 1150.0,
+          "y": 470.0
+        },
+        "revision_group_id": "18260aab-bdd6-af5c-cac1-7bafde85188f",
+        "state": "RELEASED",
+        "transformation_id": "18260aab-bdd6-af5c-cac1-7bafde85188f",
+        "type": "COMPONENT",
+        "version_tag": "1.0.0"
+      },
+      {
+        "id": "2a5444c1-6c91-4697-804d-6f27e0272e1e",
+        "inputs": [
+          {
+            "data_type": "SERIES",
+            "exposed": true,
+            "id": "c85c22fe-6e56-4f3e-a969-552847ac013f",
+            "name": "series",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          },
+          {
+            "data_type": "INT",
+            "exposed": true,
+            "id": "861001bc-7d9e-4315-8290-3af665a98417",
+            "name": "min_num_desired_datapoints_in_window",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          },
+          {
+            "data_type": "FLOAT",
+            "exposed": true,
+            "id": "57af13c4-c4be-4cc0-9d49-098154bc23bc",
+            "name": "buffer_factor",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          }
+        ],
+        "name": "Infer Window Size",
+        "outputs": [
+          {
+            "data_type": "STRING",
+            "id": "c8a9eff0-b531-482e-90d8-0d19903f7f4f",
+            "name": "frequency_string",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          }
+        ],
+        "position": {
+          "x": 205.0,
+          "y": 147.0
+        },
+        "revision_group_id": "a9614fc3-e7a0-4df1-8a8c-a1c8cadeb84b",
+        "state": "RELEASED",
+        "transformation_id": "4615ec0d-99bd-40ba-a88b-643dd28fa6e7",
+        "type": "COMPONENT",
+        "version_tag": "1.0.0"
+      },
+      {
+        "id": "c6c815a9-60f3-4ef1-b6f2-54384cc15ec5",
+        "inputs": [
+          {
+            "data_type": "DATAFRAME",
+            "exposed": true,
+            "id": "1393fcf7-0562-4b47-b655-144e3dac4106",
+            "name": "band_filter_dataframe",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          }
+        ],
+        "name": "Band Filter Plot",
+        "outputs": [
+          {
+            "data_type": "PLOTLYJSON",
+            "id": "a36ab320-ae3d-48f0-b57c-5e541e987615",
+            "name": "band_filter_plot",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          }
+        ],
+        "position": {
+          "x": 1150.0,
+          "y": 372.0
+        },
+        "revision_group_id": "02836778-e7d9-4352-952d-9927f34b58fe",
+        "state": "RELEASED",
+        "transformation_id": "ff2392cb-b0ff-4672-803f-4fb44ecca5b5",
+        "type": "COMPONENT",
+        "version_tag": "1.0.0"
+      },
+      {
+        "id": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b",
+        "inputs": [
+          {
+            "data_type": "SERIES",
+            "exposed": true,
+            "id": "228b2073-8946-47d7-9bc5-e3f606413291",
+            "name": "series",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          },
+          {
+            "data_type": "STRING",
+            "exposed": true,
+            "id": "2890da86-d4dd-4ece-a917-8574da4692ef",
+            "name": "window_size",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "OPTIONAL"
+          },
+          {
+            "data_type": "INT",
+            "exposed": true,
+            "id": "77ec0e96-81ee-4a4d-a2a6-99ad0ab71bdf",
+            "name": "min_num_datapoints_in_window",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "OPTIONAL",
+            "value": "10"
+          },
+          {
+            "data_type": "FLOAT",
+            "exposed": true,
+            "id": "3fbf12d9-e297-4e19-94a2-2b7ed3cba32f",
+            "name": "mad_scaling_factor",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "OPTIONAL",
+            "value": "4.4478"
+          },
+          {
+            "data_type": "FLOAT",
+            "exposed": true,
+            "id": "258ed00c-589a-4191-bf9b-9ba2d91986db",
+            "name": "min_band_width_factor",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "OPTIONAL",
+            "value": "1.0"
+          },
+          {
+            "data_type": "ENUM",
+            "enum_values": [
+              "both",
+              "high",
+              "low"
+            ],
+            "exposed": false,
+            "id": "f4897af5-1c9e-4329-b0ac-7a990780e10c",
+            "name": "direction",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "OPTIONAL",
+            "value": "both"
+          }
+        ],
+        "name": "Moving Window MAD Band Filter",
+        "outputs": [
+          {
+            "data_type": "DATAFRAME",
+            "id": "b783e836-dc11-4f7a-a642-07bd5d5a195c",
+            "name": "band_filter_dataframe",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          {
+            "data_type": "SERIES",
+            "id": "3160f65d-48ea-4942-b647-75034172c8bb",
+            "name": "filter_mask",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          },
+          {
+            "data_type": "SERIES",
+            "id": "203a7af6-3f96-41a1-b6ab-735381ec32f8",
+            "name": "outlier_mask",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          }
+        ],
+        "position": {
+          "x": 680.0,
+          "y": 372.0
+        },
+        "revision_group_id": "4cf6f5e7-e4de-4714-8929-5206c595a148",
+        "state": "RELEASED",
+        "transformation_id": "1449552b-60b5-45aa-8e5b-09ba2418b143",
+        "type": "COMPONENT",
+        "version_tag": "1.1.0"
+      },
+      {
+        "id": "e160bcd6-2314-4402-9a5c-9933a3fc0bb6",
+        "inputs": [
+          {
+            "data_type": "SERIES",
+            "exposed": true,
+            "id": "f103c395-92b6-444d-320a-93950ed6d857",
+            "name": "input",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            },
+            "type": "REQUIRED"
+          }
+        ],
+        "name": "Pass Through (Series) (2)",
+        "outputs": [
+          {
+            "data_type": "SERIES",
+            "id": "f78f48b5-4981-e34a-df07-54f8e5a01df3",
+            "name": "output",
+            "position": {
+              "x": 0.0,
+              "y": 0.0
+            }
+          }
+        ],
+        "position": {
+          "x": 1600.0,
+          "y": 472.5
+        },
+        "revision_group_id": "bfa27afc-dea8-b8aa-4b15-94402f0739b6",
+        "state": "RELEASED",
+        "transformation_id": "bfa27afc-dea8-b8aa-4b15-94402f0739b6",
+        "type": "COMPONENT",
+        "version_tag": "1.0.0"
+      }
+    ],
+    "outputs": [
+      {
+        "connector_id": "a36ab320-ae3d-48f0-b57c-5e541e987615",
+        "connector_name": "band_filter_plot",
+        "data_type": "PLOTLYJSON",
+        "id": "e042973f-627e-4d6c-9763-753dc7ff89fd",
+        "name": "band_filter_plot",
+        "operator_id": "c6c815a9-60f3-4ef1-b6f2-54384cc15ec5",
+        "operator_name": "Band Filter Plot",
+        "position": {
+          "x": 1600.0,
+          "y": 432.0
+        }
+      },
+      {
+        "connector_id": "f78f48b5-4981-e34a-df07-54f8e5a01df3",
+        "connector_name": "output",
+        "data_type": "SERIES",
+        "id": "6a0e0ae3-d5af-4e4a-8f41-cfbc40a5bac1",
+        "name": "filtered",
+        "operator_id": "e160bcd6-2314-4402-9a5c-9933a3fc0bb6",
+        "operator_name": "Pass Through (Series) (2)",
+        "position": {
+          "x": 2025.0,
+          "y": 530.0
+        }
+      },
+      {
+        "connector_id": "203a7af6-3f96-41a1-b6ab-735381ec32f8",
+        "connector_name": "outlier_mask",
+        "data_type": "SERIES",
+        "id": "91237a24-ee48-451e-8d7e-e941f2574c69",
+        "name": "outlier_mask",
+        "operator_id": "44eac08d-ca1e-4837-8e3b-046bee0a1b0b",
+        "operator_name": "Moving Window MAD Band Filter",
+        "position": {
+          "x": 2025.0,
+          "y": 650.0
+        }
+      }
+    ]
+  },
+  "description": "Example workflow to apply a moving window median absolute deviation (MAD) bandpass filter",
+  "documentation": "# Moving Window MAD Band Filter Example\n\n## Description\nThis workflow is an example of applying a moving window MAD bandpass filter on a timeseries.\n\n## Inputs\n* **series** (Pandas Series): Series for which the calculation is supposed to be performed. The indices must be datetimes.\n* **min_num_desired_datapoints_in_window** (Integer): Minimum number of datapoints supposed to be in each window.\n* **buffer_factor** (Float): Factor to multiply *min_num_desired_datapoints_in_window* with in order to control the expected number of datapoints inside each window.\n* **mad_scaling_factor** (Float): The calculated MADs are multiplied by this factor to adjust the width of the bandfilter at each point. The value 1.4836 makes it equivalent to the standard deviation.\n* **min_band_width_factor** (Float): Factor to calculate the minimum band width. The factor is multiplied with the median of the calculated MADs.\n\n## Outputs\n* **band_filter_plot** (Plotly JSON): The generated Plotly JSON. This is used by the hetida designer frontend for plotting the results.\n* **filtered** (Pandas Series): Outlier adjusted input series.\n* **outlier_mask** (Pandas Series): True for the outliers.\n\n## Details\nThe first step is the calculation of the window size using the component *Infer Window Size*. It is performed based on the median time difference between two consecutive datapoints which is assumed to be the expected time difference between two datapoints. The median is multiplied by **min_num_desired_datapoints_in_window** and **buffer_factor** which specifies the expected number of datapoints inside each window. The result is converted into a padas frequency string.\n\nThe next step is to calculate bandpass filter statistics and identify outlier. This is done using the component *Moving Window MAD Band Filter*. It calculates the median and median absolute deviation (MAD) for a moving window with the previously calculated size. The calculation is only performed if at least **min_num_desired_datapoints_in_window** datapoints are inside a window. The calculated MADs are multiplied by mad_scaling_factor to adjust the width of the bandfilter at each point.\nA minimum band width relative to the median of the MADs is set with min_band_width_factor. All MADs smaller than then the product of the min_band_width_factor and dhte median of the MADs are set to this value.\n\nThe workflow has two outputs. The first output is a visualization of the bandpass filter using the component *Band Filter Plot*. It contains the original series with marked outliers, the median and the calculated band. The other output is the outlier adjusted input series.\n\nMore details about the components can be found in their corresponding documentation.\n\n## Examples\nThe json input of a typical call of this workflow is\n```\n{\n    \"series\": {\n        \"2022-01-01T00:00:00Z\": 1.058,\n        \"2022-01-01T00:20:48Z\": 0.699,\n        \"2022-01-01T00:41:37Z\": 1.08,\n        \"2022-01-01T01:02:26Z\": 1.054,\n        \"2022-01-01T01:23:15Z\": 0.763,\n        \"2022-01-01T01:44:04Z\": 1.034,\n        \"2022-01-01T02:04:53Z\": 0.965,\n        \"2022-01-01T02:25:42Z\": 0.601,\n        \"2022-01-01T02:46:31Z\": 0.933,\n        \"2022-01-01T03:07:20Z\": 1.081,\n        \"2022-01-01T03:28:09Z\": 2.1,\n        \"2022-01-01T03:48:58Z\": 0.988,\n        \"2022-01-01T04:09:47Z\": 0.741,\n        \"2022-01-01T04:30:36Z\": 0.647,\n        \"2022-01-01T04:51:25Z\": 0.556,\n        \"2022-01-01T05:12:14Z\": 0.453,\n        \"2022-01-01T05:33:03Z\": 1.009,\n        \"2022-01-01T05:53:52Z\": 1.72,\n        \"2022-01-01T06:14:41Z\": 1.002,\n        \"2022-01-01T06:56:19Z\": 0.857,\n        \"2022-01-01T07:17:08Z\": 0.864,\n        \"2022-01-01T07:37:57Z\": 0.606,\n        \"2022-01-01T07:58:46Z\": 0.899,\n        \"2022-01-01T08:40:24Z\": 0.62,\n        \"2022-01-01T10:03:40Z\": 0.721,\n        \"2022-01-01T10:24:29Z\": 1.193,\n        \"2022-01-01T10:45:18Z\": 0.833,\n        \"2022-01-01T11:06:07Z\": 2.06,\n        \"2022-01-01T11:26:56Z\": 0.68,\n        \"2022-01-01T11:47:45Z\": 1.136,\n        \"2022-01-01T12:08:34Z\": 0.62,\n        \"2022-01-01T12:29:23Z\": 0.946,\n        \"2022-01-01T12:50:12Z\": 0.746,\n        \"2022-01-01T13:11:01Z\": 0.833,\n        \"2022-01-01T13:31:50Z\": 0.857,\n        \"2022-01-01T14:13:28Z\": 0.947,\n        \"2022-01-01T14:34:17Z\": 0.841,\n        \"2022-01-01T14:55:06Z\": 0.668,\n        \"2022-01-01T15:15:55Z\": 0.675,\n        \"2022-01-01T15:36:44Z\": 0.84,\n        \"2022-01-01T15:57:33Z\": 0.821,\n        \"2022-01-01T16:18:22Z\": 0.625,\n        \"2022-01-01T16:39:11Z\": 1.155,\n        \"2022-01-01T17:00:00Z\": 0.968\n    },\n    \"min_num_datapoints_in_window\": 10,\n    \"mad_scaling_factor\": 4.4478,\n    \"min_band_width_factor\": 1,\n    \"buffer_factor\": 1.4\n}\n```",
+  "id": "bb1551e3-a1f3-42a2-a82a-3e86cbbd8138",
+  "io_interface": {
+    "inputs": [
+      {
+        "data_type": "SERIES",
+        "id": "ebfc029c-f71e-4938-8252-d30711d5c556",
+        "name": "series",
+        "type": "REQUIRED"
+      },
+      {
+        "data_type": "INT",
+        "id": "11cacbef-ce5b-419e-bcca-b70c92a935aa",
+        "name": "min_num_datapoints_in_window",
+        "type": "REQUIRED"
+      },
+      {
+        "data_type": "FLOAT",
+        "id": "835a3e98-d05e-49e4-a56e-fc3e18c0cb61",
+        "name": "buffer_factor",
+        "type": "REQUIRED"
+      },
+      {
+        "data_type": "FLOAT",
+        "id": "c6f6805b-4dcf-4621-a213-9a3fe7d2b3d9",
+        "name": "mad_scaling_factor",
+        "type": "REQUIRED"
+      },
+      {
+        "data_type": "FLOAT",
+        "id": "26a6b9f1-8832-416c-9f87-7106905cbca5",
+        "name": "min_band_width_factor",
+        "type": "REQUIRED"
+      }
+    ],
+    "outputs": [
+      {
+        "data_type": "PLOTLYJSON",
+        "id": "e042973f-627e-4d6c-9763-753dc7ff89fd",
+        "name": "band_filter_plot"
+      },
+      {
+        "data_type": "SERIES",
+        "id": "6a0e0ae3-d5af-4e4a-8f41-cfbc40a5bac1",
+        "name": "filtered"
+      },
+      {
+        "data_type": "SERIES",
+        "id": "91237a24-ee48-451e-8d7e-e941f2574c69",
+        "name": "outlier_mask"
+      }
+    ]
+  },
+  "name": "Moving Window MAD Band Filter Example",
+  "release_wiring": {
+    "dashboard_positionings": [],
+    "input_wirings": [
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "{\n    \"2022-01-01T00:00:00Z\": 1.058,\n    \"2022-01-01T00:20:48Z\": 0.699,\n    \"2022-01-01T00:41:37Z\": 1.08,\n    \"2022-01-01T01:02:26Z\": 1.054,\n    \"2022-01-01T01:23:15Z\": 0.763,\n    \"2022-01-01T01:44:04Z\": 1.034,\n    \"2022-01-01T02:04:53Z\": 0.965,\n    \"2022-01-01T02:25:42Z\": 0.601,\n    \"2022-01-01T02:46:31Z\": 0.933,\n    \"2022-01-01T03:07:20Z\": 1.081,\n    \"2022-01-01T03:28:09Z\": 2.1,\n    \"2022-01-01T03:48:58Z\": 0.988,\n    \"2022-01-01T04:09:47Z\": 0.741,\n    \"2022-01-01T04:30:36Z\": 0.647,\n    \"2022-01-01T04:51:25Z\": 0.556,\n    \"2022-01-01T05:12:14Z\": 0.453,\n    \"2022-01-01T05:33:03Z\": 1.009,\n    \"2022-01-01T05:53:52Z\": 1.72,\n    \"2022-01-01T06:14:41Z\": 1.002,\n    \"2022-01-01T06:56:19Z\": 0.857,\n    \"2022-01-01T07:17:08Z\": 0.864,\n    \"2022-01-01T07:37:57Z\": 0.606,\n    \"2022-01-01T07:58:46Z\": 0.899,\n    \"2022-01-01T08:40:24Z\": 0.62,\n    \"2022-01-01T10:03:40Z\": 0.721,\n    \"2022-01-01T10:24:29Z\": 1.193,\n    \"2022-01-01T10:45:18Z\": 0.833,\n    \"2022-01-01T11:06:07Z\": 2.06,\n    \"2022-01-01T11:26:56Z\": 0.68,\n    \"2022-01-01T11:47:45Z\": 1.136,\n    \"2022-01-01T12:08:34Z\": 0.62,\n    \"2022-01-01T12:29:23Z\": 0.946,\n    \"2022-01-01T12:50:12Z\": 0.746,\n    \"2022-01-01T13:11:01Z\": 0.833,\n    \"2022-01-01T13:31:50Z\": 0.857,\n    \"2022-01-01T14:13:28Z\": 0.947,\n    \"2022-01-01T14:34:17Z\": 0.841,\n    \"2022-01-01T14:55:06Z\": 0.668,\n    \"2022-01-01T15:15:55Z\": 0.675,\n    \"2022-01-01T15:36:44Z\": 0.84,\n    \"2022-01-01T15:57:33Z\": 0.821,\n    \"2022-01-01T16:18:22Z\": 0.625,\n    \"2022-01-01T16:39:11Z\": 1.155,\n    \"2022-01-01T17:00:00Z\": 0.968\n}"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "series"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "10"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "min_num_datapoints_in_window"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "1.4"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "buffer_factor"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "4.4478"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "mad_scaling_factor"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "1"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "min_band_width_factor"
+      }
+    ],
+    "output_wirings": []
+  },
+  "released_timestamp": "2026-12-14T12:00:00+00:00",
+  "revision_group_id": "916b006f-6fde-4ec6-aa5e-22c658c534e0",
+  "state": "RELEASED",
+  "test_wiring": {
+    "dashboard_positionings": [],
+    "input_wirings": [
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "{\n    \"2022-01-01T00:00:00Z\": 1.058,\n    \"2022-01-01T00:20:48Z\": 0.699,\n    \"2022-01-01T00:41:37Z\": 1.08,\n    \"2022-01-01T01:02:26Z\": 1.054,\n    \"2022-01-01T01:23:15Z\": 0.763,\n    \"2022-01-01T01:44:04Z\": 1.034,\n    \"2022-01-01T02:04:53Z\": 0.965,\n    \"2022-01-01T02:25:42Z\": 0.601,\n    \"2022-01-01T02:46:31Z\": 0.933,\n    \"2022-01-01T03:07:20Z\": 1.081,\n    \"2022-01-01T03:28:09Z\": 2.1,\n    \"2022-01-01T03:48:58Z\": 0.988,\n    \"2022-01-01T04:09:47Z\": 0.741,\n    \"2022-01-01T04:30:36Z\": 0.647,\n    \"2022-01-01T04:51:25Z\": 0.556,\n    \"2022-01-01T05:12:14Z\": 0.453,\n    \"2022-01-01T05:33:03Z\": 1.009,\n    \"2022-01-01T05:53:52Z\": 1.72,\n    \"2022-01-01T06:14:41Z\": 1.002,\n    \"2022-01-01T06:56:19Z\": 0.857,\n    \"2022-01-01T07:17:08Z\": 0.864,\n    \"2022-01-01T07:37:57Z\": 0.606,\n    \"2022-01-01T07:58:46Z\": 0.899,\n    \"2022-01-01T08:40:24Z\": 0.62,\n    \"2022-01-01T10:03:40Z\": 0.721,\n    \"2022-01-01T10:24:29Z\": 1.193,\n    \"2022-01-01T10:45:18Z\": 0.833,\n    \"2022-01-01T11:06:07Z\": 2.06,\n    \"2022-01-01T11:26:56Z\": 0.68,\n    \"2022-01-01T11:47:45Z\": 1.136,\n    \"2022-01-01T12:08:34Z\": 0.62,\n    \"2022-01-01T12:29:23Z\": 0.946,\n    \"2022-01-01T12:50:12Z\": 0.746,\n    \"2022-01-01T13:11:01Z\": 0.833,\n    \"2022-01-01T13:31:50Z\": 0.857,\n    \"2022-01-01T14:13:28Z\": 0.947,\n    \"2022-01-01T14:34:17Z\": 0.841,\n    \"2022-01-01T14:55:06Z\": 0.668,\n    \"2022-01-01T15:15:55Z\": 0.675,\n    \"2022-01-01T15:36:44Z\": 0.84,\n    \"2022-01-01T15:57:33Z\": 0.821,\n    \"2022-01-01T16:18:22Z\": 0.625,\n    \"2022-01-01T16:39:11Z\": 1.155,\n    \"2022-01-01T17:00:00Z\": 0.968\n}"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "series"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "10"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "min_num_datapoints_in_window"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "1.4"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "buffer_factor"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "4.4478"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "mad_scaling_factor"
+      },
+      {
+        "adapter_id": "direct_provisioning",
+        "filters": {
+          "value": "1"
+        },
+        "use_default_value": false,
+        "workflow_input_name": "min_band_width_factor"
+      }
+    ],
+    "output_wirings": []
+  },
+  "type": "WORKFLOW",
+  "version_tag": "1.2.0"
+}
