@@ -13,6 +13,7 @@
 - security: The Python dependency upgrades fix the HIGH finding CVE-2026-140095 (ReDoS in semver before 3.1.3) that security scanners report for 0.14.12. hetida designer itself only parses version tags with semver and does not use the affected functions (e.g. `bump_build`), but component code could. The new Python base image also fixes many findings in Debian packages (e.g. glibc, krb5, openssl, zlib).
 - security: The frontend image is now based on nginx 1.31.11 with upgraded Alpine packages and uses Angular 20.3.36. The Angular advisories fixed by this (XSRF token leakage, DoS with server-side rendering) do not affect hetida designer, which uses neither XSRF cookies nor server-side rendering.
 - **security note:** PyTables (`tables` 3.11.1), which pandas uses to read HDF5 files (e.g. in the local file adapter or in component code via `pd.read_hdf`), has a critical vulnerability without a fixed version so far (CVE-2026-134019): reading an attacker-controlled HDF5 file can execute arbitrary code. Until a fixed version is available, only make trusted HDF5 files accessible to hetida designer, e.g. in the directories of the local file adapter.
+- add explicit exception handling on unpickling objects via the blob adapter
 
 # 0.14.12
 

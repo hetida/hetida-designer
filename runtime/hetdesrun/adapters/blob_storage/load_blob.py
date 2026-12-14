@@ -38,6 +38,28 @@ def get_object(
     return s3_client.get_object(Bucket=bucket_name, Key=object_key_string, ChecksumMode="ENABLED")
 
 
+def unpickle_object(body: Any, bucket_name: str, object_key_string: str) -> Any:
+    """Unpickle the body of a stored object
+
+    Raises an AdapterHandlingException naming bucket and object key if this fails, typically
+    because the object was written with other code or library versions than the current
+    runtime has, e.g. a class of a trained model was moved or renamed in the meantime.
+    """
+    try:
+        return pickle.load(body)  # noqa: S301 # nosec: B301
+    # unpickling can raise nearly any exception (ModuleNotFoundError, AttributeError,
+    # ValueError, TypeError, UnpicklingError, ...) depending on the pickled objects
+    except Exception as error:  # noqa: BLE001
+        msg = (
+            f"The object '{object_key_string}' in bucket '{bucket_name}' cannot be loaded"
+            f" with the current runtime ({type(error).__name__}: {error})."
+            " It was probably written with other code or library versions."
+            " Create it again, e.g. by training the model again."
+        )
+        logger.error(msg)
+        raise AdapterHandlingException(msg) from error
+
+
 async def load_blob_from_storage(thing_node_id: str, metadata_key: str) -> Any:
     """Load BLOB from storage.
 
@@ -113,13 +135,17 @@ async def load_blob_from_storage(thing_node_id: str, metadata_key: str) -> Any:
             except s3_client.exceptions.NoSuchKey:
                 pass
             else:
-                custom_objects = pickle.load(  # noqa: S301 # nosec: B301
-                    custom_objects_response["Body"]
+                custom_objects = unpickle_object(
+                    custom_objects_response["Body"],
+                    bucket_name=bucket.name,
+                    object_key_string=custom_objects_object_key.string,
                 )
             with h5py.File(file_object, "r") as f:
                 data = tf.keras.saving.load_model(f, custom_objects=custom_objects)
     else:
-        data = pickle.load(response["Body"])  # noqa: S301 # nosec: B301
+        data = unpickle_object(
+            response["Body"], bucket_name=bucket.name, object_key_string=object_key.string
+        )
 
     return data
 
