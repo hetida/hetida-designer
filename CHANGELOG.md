@@ -1,3 +1,5 @@
+## 0.14.13
+
 - feature: New data type ENUM for inputs. See [Enum](https://hetida.github.io/hetida-designer/user_guide/data_types/enum/).
 - feature: Adapters can offer the allowed values of a filter as optional list `enum_values` in the filter definitions of their sources and sinks. The execution dialog then offers these values for selection instead of a free text input field and rejects other values. Component adapter uses this for ENUM inputs. See the [adapter REST API](https://hetida.github.io/hetida-designer/integration_guide/adapter_system/adapter_rest_api_interface/).
 - New revisions of many base components with ENUM inputs, which offer their allowed values for selection.
@@ -19,13 +21,13 @@
 - new revision 1.1.0 of the base component "Moving Window MAD Band Filter" with an inferred window size by default, the input direction (both, high or low) and the additional output outlier_mask, also handling missing values, unsorted and duplicate timestamps. Revision 1.0.0 and the example workflow "Moving Window MAD Band Filter Example" 1.1.0 are deprecated, the new example workflow revision 1.2.0 uses the filter 1.1.0.
 - improvement: The base components "Lowpass Filter" and "Highpass Filter" (1.0.2, changed in place) sort unsorted input, replace values with the same timestamp by their mean, keep the name and metadata of the input, return an empty result for empty input and explain when a series is too short for filtering forward and backward. Their results for valid inputs are unchanged.
 
-# 0.14.12
+## 0.14.12
 
 - **POSSIBLY BREAKING CHANGE:** upgrade to plotly 7 in the runtime and plotly.js 4 in the frontend. This may break existing components. Note that plotly 7 e.g. removes the Mapbox based plots, e.g. `px.scatter_mapbox` and `go.Scattermapbox` (use the MapLibre based `px.scatter_map` and `go.Scattermap` instead).
 - remove deprecated base component "Simple Scatter Map Plot" (1.0.0). Workflows using it should switch to revision 1.0.1.
 - fix/improvement: The plot adapter chooses the visualization of ANY outputs by their value. Besides Series, now also DataFrames (like for MULTITSFRAME outputs if they have its columns, otherwise like for DATAFRAME outputs), single values, plotly figures and plotly json objects are visualized instead of showing "Unplottable ANY object". See [Plot adapter](https://hetida.github.io/hetida-designer/integration_guide/adapter_system/builtin_adapters/plot_adapter/).
 
-# 0.14.11
+## 0.14.11
 
 - fix: Bearer tokens "leeway" is now 30 seconds by default and can be configured. See [Further auth configuration](https://hetida.github.io/hetida-designer/deployment_operation/authentication/#further-auth-configuration).
 - reduce log level of some generic rest adapter log messages
