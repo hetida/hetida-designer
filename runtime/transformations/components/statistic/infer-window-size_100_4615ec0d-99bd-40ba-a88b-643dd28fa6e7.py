@@ -110,7 +110,9 @@ def calculate_window_size(
     if not isinstance(series.index, pd.DatetimeIndex):
         raise TypeError("This component is exclusively for series with Datetime index!")
 
-    median_diff = series.sort_index().index.to_series().diff().median().seconds
+    # whole seconds of the complete median time difference (.seconds would only be the seconds
+    # part without the days, e.g. 7200 for 1 day and 2 hours)
+    median_diff = int(series.sort_index().index.to_series().diff().median().total_seconds())
 
     return median_diff * (min_num_desired_datapoints_in_window * buffer_factor)
 

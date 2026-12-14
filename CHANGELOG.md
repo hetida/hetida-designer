@@ -14,6 +14,7 @@
 - security: The frontend image is now based on nginx 1.31.11 with upgraded Alpine packages and uses Angular 20.3.36. The Angular advisories fixed by this (XSRF token leakage, DoS with server-side rendering) do not affect hetida designer, which uses neither XSRF cookies nor server-side rendering.
 - **security note:** PyTables (`tables` 3.11.1), which pandas uses to read HDF5 files (e.g. in the local file adapter or in component code via `pd.read_hdf`), has a critical vulnerability without a fixed version so far (CVE-2026-134019): reading an attacker-controlled HDF5 file can execute arbitrary code. Until a fixed version is available, only make trusted HDF5 files accessible to hetida designer, e.g. in the directories of the local file adapter.
 - add explicit exception handling on unpickling objects via the blob adapter
+- fix: The base components "Moving Time Window Mean" and "Moving Time Window Median" (1.0.0 and 1.0.1, changed in place) accept window sizes and frequencies in days again (e.g. "1D", handled like "24h" as before), which failed since the upgrade to pandas 3. "Infer Window Size" (1.0.0, changed in place) now takes whole days of the median spacing into account; before, e.g. a daily spacing resulted in a window size of "0.0s".
 
 # 0.14.12
 
