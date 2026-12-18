@@ -6,6 +6,7 @@ import boto3
 from botocore import UNSIGNED
 from botocore.client import Config
 from botocore.exceptions import ClientError
+from fastapi.concurrency import run_in_threadpool
 from mypy_boto3_s3 import S3Client
 
 from hetdesrun.adapters.blob_storage.authentication import get_credentials
@@ -142,19 +143,37 @@ def ensure_bucket_exists(s3_client: S3Client, bucket_name: BucketName) -> None:
             raise AdapterConnectionError(msg) from client_error
 
 
-async def get_object_key_strings_in_bucket(bucket_name: BucketName) -> list[IdString]:
-    """Get the object key strings of all objects in the given bucket.
+def list_object_key_strings(
+    s3_client: S3Client, bucket_name: BucketName, prefix: str = ""
+) -> list[IdString]:
+    """List the keys of all objects in the given bucket which start with prefix.
 
-    A AdapterConnectionError or StorageAuthenticationError raised in get_s3_client may occur.
+    A single ListObjectsV2 request returns at most 1000 keys, hence all pages are collected.
+    This blocks for one request per 1000 keys: call it from async code in a worker thread.
+
+    A AdapterConnectionError raised in ensure_bucket_exists may occur.
     """
-    s3_client = await get_s3_client()
-
     ensure_bucket_exists(s3_client, bucket_name)
 
-    s3_response = s3_client.list_objects_v2(Bucket=bucket_name)
+    paginator = s3_client.get_paginator("list_objects_v2")
+    return [
+        IdString(obj_summary["Key"])
+        for page in paginator.paginate(Bucket=bucket_name, Prefix=prefix)
+        for obj_summary in page.get("Contents", [])
+    ]
 
-    if s3_response["KeyCount"] == 0:
-        return []
 
-    object_key_strings = [IdString(obj_summary["Key"]) for obj_summary in s3_response["Contents"]]
-    return object_key_strings
+async def get_object_key_strings_in_bucket(
+    bucket_name: BucketName, prefix: str = ""
+) -> list[IdString]:
+    """Get the object key strings of all objects in the given bucket which start with prefix.
+
+    Pass the longest prefix known to be shared by all wanted keys: listing takes one request
+    per 1000 matching objects.
+
+    A AdapterConnectionError or StorageAuthenticationError raised in get_s3_client or
+    ensure_bucket_exists may occur.
+    """
+    s3_client = await get_s3_client()
+    # boto3 is synchronous: list in a worker thread to not block the event loop meanwhile
+    return await run_in_threadpool(list_object_key_strings, s3_client, bucket_name, prefix)
