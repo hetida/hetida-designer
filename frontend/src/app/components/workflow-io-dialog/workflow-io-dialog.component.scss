@@ -33,6 +33,33 @@
     flex: 0 0 90px;
     padding-right: var(--spacing-1);
   }
+
+  &__drag-handle-column {
+    flex: 0 0 24px;
+  }
+
+  &__drag-handle {
+    cursor: grab;
+  }
+
+  &__io-item.cdk-drag-preview {
+    box-sizing: border-box;
+    background-color: var(--mat-dialog-container-color);
+    box-shadow:
+      0 5px 5px -3px rgba(0, 0, 0, 0.2),
+      0 8px 10px 1px rgba(0, 0, 0, 0.14),
+      0 3px 14px 2px rgba(0, 0, 0, 0.12);
+  }
+
+  &__io-item.cdk-drag-placeholder {
+    opacity: 0.3;
+  }
+
+  // the dropped item moves to its position, the others make room for it
+  &__io-item.cdk-drag-animating,
+  &__io-items.cdk-drop-list-dragging > &__io-item:not(.cdk-drag-placeholder) {
+    transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+  }
 }
 
 .mat-icon {

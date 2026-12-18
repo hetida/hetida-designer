@@ -15,7 +15,7 @@
 </div>
 
 <div mat-dialog-content class="dialog-content">
-  <div class="component-io__input-configuration">
+  <div class="component-io__input-configuration" cdkScrollable>
     <div class="component-io__configuration-header">
       <span class="mat-h2">Input Configuration</span>
       <button
@@ -31,6 +31,9 @@
     @if (_ioItemForm) {
       <form [formGroup]="_ioItemForm">
         <div class="d-flex">
+          @if (data.editMode) {
+            <span class="component-io__drag-handle-column"></span>
+          }
           <h3 class="component-io__default-parameter text-strong m-0">
             Input Type
           </h3>
@@ -40,179 +43,211 @@
           </h3>
           <span class="component-io__action"></span>
         </div>
-        @for (
-          ioItem of _ioItemInputsFormArray.controls;
-          track $index;
-          let i = $index
-        ) {
-          <div [formGroup]="ioItem">
-            <div class="d-flex align-items-center">
-              <mat-form-field
-                class="component-io__default-parameter mat-form-field--no-fixed-width"
-              >
-                <mat-select
-                  formControlName="type"
-                  (valueChange)="_ioTypeOptionChanged($event, ioItem)"
-                  attr.data-testid="{{
-                    ioItem.get('name').value + '-type-input-component-io-dialog'
-                      | lowercase
-                  }}"
-                >
-                  @for (ioTypeOption of _ioTypeOptions; track $index) {
-                    <mat-option [value]="ioTypeOption">
-                      {{ ioTypeOption }}
-                    </mat-option>
-                  }
-                </mat-select>
-                <mat-error [hdErrorVisual]="ioItem.get('type')"></mat-error>
-              </mat-form-field>
-              <mat-form-field
-                class="component-io__label-parameter mat-form-field--no-fixed-width"
-              >
-                <input
-                  formControlName="name"
-                  matInput
-                  type="text"
-                  attr.data-testid="{{
-                    ioItem.get('name').value +
-                      '-label-input-component-io-dialog' | lowercase
-                  }}"
-                />
-                <mat-error [hdErrorVisual]="ioItem.get('name')"></mat-error>
-              </mat-form-field>
-              <mat-form-field
-                class="component-io__type-parameter mat-form-field--no-fixed-width"
-              >
-                <mat-select
-                  formControlName="data_type"
-                  attr.data-testid="{{
-                    ioItem.get('name').value +
-                      '-data-type-input-component-io-dialog' | lowercase
-                  }}"
-                >
-                  @for (ioType of _ioTypes; track $index) {
-                    <mat-option [value]="ioType">
-                      {{ ioType }}
-                    </mat-option>
-                  }
-                </mat-select>
-                <mat-error
-                  [hdErrorVisual]="ioItem.get('data_type')"
-                ></mat-error>
-              </mat-form-field>
-              <button
-                title="Remove Input"
-                class="component-io__action"
-                (click)="_removeInput(i, ioItem.get('id').value)"
-                mat-icon-button
-                [disabled]="!data.editMode"
-                attr.data-testid="{{
-                  ioItem.get('name').value + '-remove-input-component-io-dialog'
-                    | lowercase
-                }}"
-              >
-                <mat-icon>delete</mat-icon>
-              </button>
-            </div>
-            @if (_isEnum(ioItem)) {
-              <div class="d-flex">
-                <mat-form-field class="component-io__enum-values">
-                  <mat-label>Allowed Values</mat-label>
-                  <mat-chip-grid
-                    #enumValuesChipGrid
-                    formControlName="enum_values"
+        <div
+          cdkDropList
+          cdkDropListLockAxis="y"
+          [cdkDropListDisabled]="!data.editMode"
+          (cdkDropListDropped)="_moveInput($event)"
+          class="component-io__io-items"
+          data-testid="inputs-component-io-dialog"
+        >
+          @for (
+            ioItem of _ioItemInputsFormArray.controls;
+            track ioItem;
+            let i = $index
+          ) {
+            <div
+              [formGroup]="ioItem"
+              cdkDrag
+              cdkDragPreviewContainer="parent"
+              class="component-io__io-item"
+              [class.component-io__io-item--movable]="data.editMode"
+            >
+              <div class="d-flex align-items-center">
+                @if (data.editMode) {
+                  <mat-icon
+                    cdkDragHandle
+                    class="component-io__drag-handle-column component-io__drag-handle"
+                    title="Drag to reorder"
                     attr.data-testid="{{
                       ioItem.get('name').value +
-                        '-enum-values-component-io-dialog' | lowercase
+                        '-move-input-component-io-dialog' | lowercase
+                    }}"
+                    >drag_indicator</mat-icon
+                  >
+                }
+                <mat-form-field
+                  class="component-io__default-parameter mat-form-field--no-fixed-width"
+                >
+                  <mat-select
+                    formControlName="type"
+                    (valueChange)="_ioTypeOptionChanged($event, ioItem)"
+                    attr.data-testid="{{
+                      ioItem.get('name').value +
+                        '-type-input-component-io-dialog' | lowercase
                     }}"
                   >
-                    @for (enumValue of _enumValues(ioItem); track enumValue) {
-                      <mat-chip-row
-                        (removed)="_removeEnumValue(enumValue, ioItem)"
-                      >
-                        {{ enumValue }}
-                        <button
-                          matChipRemove
-                          [attr.aria-label]="'remove ' + enumValue"
-                        >
-                          <mat-icon>cancel</mat-icon>
-                        </button>
-                      </mat-chip-row>
+                    @for (ioTypeOption of _ioTypeOptions; track $index) {
+                      <mat-option [value]="ioTypeOption">
+                        {{ ioTypeOption }}
+                      </mat-option>
                     }
-                    <input
-                      placeholder="Add value (Enter)"
-                      [matChipInputFor]="enumValuesChipGrid"
-                      [matChipInputSeparatorKeyCodes]="
-                        _enumValueSeparatorKeyCodes
-                      "
-                      [matChipInputAddOnBlur]="true"
-                      (matChipInputTokenEnd)="_addEnumValue($event, ioItem)"
-                      (input)="_clearEnumValueRejection(ioItem)"
-                      attr.data-testid="{{
-                        ioItem.get('name').value +
-                          '-enum-values-input-component-io-dialog' | lowercase
-                      }}"
-                    />
-                  </mat-chip-grid>
+                  </mat-select>
+                  <mat-error [hdErrorVisual]="ioItem.get('type')"></mat-error>
+                </mat-form-field>
+                <mat-form-field
+                  class="component-io__label-parameter mat-form-field--no-fixed-width"
+                >
+                  <input
+                    formControlName="name"
+                    matInput
+                    type="text"
+                    attr.data-testid="{{
+                      ioItem.get('name').value +
+                        '-label-input-component-io-dialog' | lowercase
+                    }}"
+                  />
+                  <mat-error [hdErrorVisual]="ioItem.get('name')"></mat-error>
+                </mat-form-field>
+                <mat-form-field
+                  class="component-io__type-parameter mat-form-field--no-fixed-width"
+                >
+                  <mat-select
+                    formControlName="data_type"
+                    attr.data-testid="{{
+                      ioItem.get('name').value +
+                        '-data-type-input-component-io-dialog' | lowercase
+                    }}"
+                  >
+                    @for (ioType of _ioTypes; track $index) {
+                      <mat-option [value]="ioType">
+                        {{ ioType }}
+                      </mat-option>
+                    }
+                  </mat-select>
                   <mat-error
-                    [hdErrorVisual]="ioItem.get('enum_values')"
+                    [hdErrorVisual]="ioItem.get('data_type')"
                   ></mat-error>
                 </mat-form-field>
-              </div>
-              @if (_enumValueRejection(ioItem); as rejection) {
-                <div
-                  class="component-io__enum-value-rejection"
-                  role="alert"
+                <button
+                  title="Remove Input"
+                  class="component-io__action"
+                  (click)="_removeInput(i, ioItem.get('id').value)"
+                  mat-icon-button
+                  [disabled]="!data.editMode"
                   attr.data-testid="{{
                     ioItem.get('name').value +
-                      '-enum-value-rejection-component-io-dialog' | lowercase
+                      '-remove-input-component-io-dialog' | lowercase
                   }}"
                 >
-                  {{ rejection }}
-                </div>
-              }
-            }
-            <div class="d-flex">
-              @if (_isDefaultParameter(ioItem)) {
-                <mat-form-field class="component-io__default-value-input">
-                  <mat-label>Default Value</mat-label>
-                  @if (_isEnum(ioItem)) {
-                    <mat-select
-                      formControlName="value"
-                      placeholder="Default Value"
-                      canSelectNullableOptions
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+              @if (_isEnum(ioItem)) {
+                <div class="d-flex">
+                  <mat-form-field class="component-io__enum-values">
+                    <mat-label>Allowed Values</mat-label>
+                    <mat-chip-grid
+                      #enumValuesChipGrid
+                      formControlName="enum_values"
                       attr.data-testid="{{
                         ioItem.get('name').value +
-                          '-optional-input-default-value-component-io-dialog'
-                          | lowercase
+                          '-enum-values-component-io-dialog' | lowercase
                       }}"
                     >
-                      <mat-option [value]="null">null</mat-option>
                       @for (enumValue of _enumValues(ioItem); track enumValue) {
-                        <mat-option [value]="enumValue">{{
-                          enumValue
-                        }}</mat-option>
+                        <mat-chip-row
+                          (removed)="_removeEnumValue(enumValue, ioItem)"
+                        >
+                          {{ enumValue }}
+                          <button
+                            matChipRemove
+                            [attr.aria-label]="'remove ' + enumValue"
+                          >
+                            <mat-icon>cancel</mat-icon>
+                          </button>
+                        </mat-chip-row>
                       }
-                    </mat-select>
-                  } @else {
-                    <input
-                      formControlName="value"
-                      matInput
-                      type="text"
-                      placeholder="Default Value"
-                      attr.data-testid="{{
-                        ioItem.get('name').value +
-                          '-optional-input-default-value-component-io-dialog'
-                          | lowercase
-                      }}"
-                    />
-                  }
-                  <mat-error [hdErrorVisual]="ioItem.get('value')"></mat-error>
-                </mat-form-field>
+                      <input
+                        placeholder="Add value (Enter)"
+                        [matChipInputFor]="enumValuesChipGrid"
+                        [matChipInputSeparatorKeyCodes]="
+                          _enumValueSeparatorKeyCodes
+                        "
+                        [matChipInputAddOnBlur]="true"
+                        (matChipInputTokenEnd)="_addEnumValue($event, ioItem)"
+                        (input)="_clearEnumValueRejection(ioItem)"
+                        attr.data-testid="{{
+                          ioItem.get('name').value +
+                            '-enum-values-input-component-io-dialog' | lowercase
+                        }}"
+                      />
+                    </mat-chip-grid>
+                    <mat-error
+                      [hdErrorVisual]="ioItem.get('enum_values')"
+                    ></mat-error>
+                  </mat-form-field>
+                </div>
+                @if (_enumValueRejection(ioItem); as rejection) {
+                  <div
+                    class="component-io__enum-value-rejection"
+                    role="alert"
+                    attr.data-testid="{{
+                      ioItem.get('name').value +
+                        '-enum-value-rejection-component-io-dialog' | lowercase
+                    }}"
+                  >
+                    {{ rejection }}
+                  </div>
+                }
               }
+              <div class="d-flex">
+                @if (_isDefaultParameter(ioItem)) {
+                  <mat-form-field class="component-io__default-value-input">
+                    <mat-label>Default Value</mat-label>
+                    @if (_isEnum(ioItem)) {
+                      <mat-select
+                        formControlName="value"
+                        placeholder="Default Value"
+                        canSelectNullableOptions
+                        attr.data-testid="{{
+                          ioItem.get('name').value +
+                            '-optional-input-default-value-component-io-dialog'
+                            | lowercase
+                        }}"
+                      >
+                        <mat-option [value]="null">null</mat-option>
+                        @for (
+                          enumValue of _enumValues(ioItem);
+                          track enumValue
+                        ) {
+                          <mat-option [value]="enumValue">{{
+                            enumValue
+                          }}</mat-option>
+                        }
+                      </mat-select>
+                    } @else {
+                      <input
+                        formControlName="value"
+                        matInput
+                        type="text"
+                        placeholder="Default Value"
+                        attr.data-testid="{{
+                          ioItem.get('name').value +
+                            '-optional-input-default-value-component-io-dialog'
+                            | lowercase
+                        }}"
+                      />
+                    }
+                    <mat-error
+                      [hdErrorVisual]="ioItem.get('value')"
+                    ></mat-error>
+                  </mat-form-field>
+                }
+              </div>
             </div>
-          </div>
-        }
+          }
+        </div>
       </form>
     }
   </div>
@@ -228,7 +263,7 @@
     </hetida-flowchart>
   </div>
   <mat-divider vertical></mat-divider>
-  <div class="component-io__output-configuration">
+  <div class="component-io__output-configuration" cdkScrollable>
     <div class="component-io__configuration-header">
       <span class="pl-2 mat-h2"> Output Configuration </span>
       <button
@@ -243,68 +278,97 @@
     </div>
     @if (_ioItemForm) {
       <form [formGroup]="_ioItemForm">
-        <div class="d-flex">
-          <h3 class="component-io__label-parameter text-strong m-0 pl-2">
-            Label
-          </h3>
+        <div class="d-flex pl-2">
+          @if (data.editMode) {
+            <span class="component-io__drag-handle-column"></span>
+          }
+          <h3 class="component-io__label-parameter text-strong m-0">Label</h3>
           <h3 class="component-io__type-parameter text-strong m-0">
             Data Type
           </h3>
           <span class="component-io__action"></span>
         </div>
-        @for (
-          ioItem of _ioItemOutputsFormArray.controls;
-          track $index;
-          let i = $index
-        ) {
-          <div class="d-flex align-items-center" [formGroup]="ioItem">
-            <mat-form-field
-              class="component-io__label-parameter pl-2 mat-form-field--no-fixed-width"
+        <div
+          cdkDropList
+          cdkDropListLockAxis="y"
+          [cdkDropListDisabled]="!data.editMode"
+          (cdkDropListDropped)="_moveOutput($event)"
+          class="component-io__io-items pl-2"
+          data-testid="outputs-component-io-dialog"
+        >
+          @for (
+            ioItem of _ioItemOutputsFormArray.controls;
+            track ioItem;
+            let i = $index
+          ) {
+            <div
+              class="d-flex align-items-center component-io__io-item"
+              [formGroup]="ioItem"
+              cdkDrag
+              cdkDragPreviewContainer="parent"
             >
-              <input
-                formControlName="name"
-                matInput
-                type="text"
+              @if (data.editMode) {
+                <mat-icon
+                  cdkDragHandle
+                  class="component-io__drag-handle-column component-io__drag-handle"
+                  title="Drag to reorder"
+                  attr.data-testid="{{
+                    ioItem.get('name').value +
+                      '-move-output-component-io-dialog' | lowercase
+                  }}"
+                  >drag_indicator</mat-icon
+                >
+              }
+              <mat-form-field
+                class="component-io__label-parameter mat-form-field--no-fixed-width"
+              >
+                <input
+                  formControlName="name"
+                  matInput
+                  type="text"
+                  attr.data-testid="{{
+                    ioItem.get('name').value +
+                      '-label-output-component-io-dialog' | lowercase
+                  }}"
+                />
+                <mat-error [hdErrorVisual]="ioItem.get('name')"></mat-error>
+              </mat-form-field>
+              <mat-form-field
+                class="component-io__type-parameter mat-form-field--no-fixed-width"
+              >
+                <mat-select
+                  formControlName="data_type"
+                  attr.data-testid="{{
+                    ioItem.get('name').value +
+                      '-type-output-component-io-dialog' | lowercase
+                  }}"
+                >
+                  @for (ioType of _outputIoTypes; track $index) {
+                    <mat-option [value]="ioType">
+                      {{ ioType }}
+                    </mat-option>
+                  }
+                </mat-select>
+                <mat-error
+                  [hdErrorVisual]="ioItem.get('data_type')"
+                ></mat-error>
+              </mat-form-field>
+              <button
+                title="Remove Output"
+                class="component-io__action"
+                (click)="_removeOutput(i, ioItem.get('id').value)"
+                mat-icon-button
+                [disabled]="!data.editMode"
                 attr.data-testid="{{
-                  ioItem.get('name').value + '-label-output-component-io-dialog'
-                    | lowercase
-                }}"
-              />
-              <mat-error [hdErrorVisual]="ioItem.get('name')"></mat-error>
-            </mat-form-field>
-            <mat-form-field
-              class="component-io__type-parameter mat-form-field--no-fixed-width"
-            >
-              <mat-select
-                formControlName="data_type"
-                attr.data-testid="{{
-                  ioItem.get('name').value + '-type-output-component-io-dialog'
-                    | lowercase
+                  ioItem.get('name').value +
+                    '-remove-output-component-io-dialog' | lowercase
                 }}"
               >
-                @for (ioType of _outputIoTypes; track $index) {
-                  <mat-option [value]="ioType">
-                    {{ ioType }}
-                  </mat-option>
-                }
-              </mat-select>
-              <mat-error [hdErrorVisual]="ioItem.get('data_type')"></mat-error>
-            </mat-form-field>
-            <button
-              title="Remove Output"
-              class="component-io__action"
-              (click)="_removeOutput(i, ioItem.get('id').value)"
-              mat-icon-button
-              [disabled]="!data.editMode"
-              attr.data-testid="{{
-                ioItem.get('name').value + '-remove-output-component-io-dialog'
-                  | lowercase
-              }}"
-            >
-              <mat-icon>delete</mat-icon>
-            </button>
-          </div>
-        }
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          }
+        </div>
       </form>
     }
   </div>

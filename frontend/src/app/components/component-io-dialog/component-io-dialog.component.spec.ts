@@ -1,3 +1,4 @@
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -77,6 +78,62 @@ describe('ComponentIODialogComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should move inputs and outputs and keep the io interface in their order', () => {
+    const drop = (previousIndex: number, currentIndex: number) =>
+      ({ previousIndex, currentIndex }) as CdkDragDrop<unknown>;
+    const { io_interface: ioInterface } = component.componentTransformation;
+    const inputNames = () => ({
+      rows: component._ioItemInputsFormArray.controls.map(
+        ioItem => ioItem.get('name').value
+      ),
+      ioInterface: ioInterface.inputs.map(io => io.name)
+    });
+    const outputNames = () => ({
+      rows: component._ioItemOutputsFormArray.controls.map(
+        ioItem => ioItem.get('name').value
+      ),
+      ioInterface: ioInterface.outputs.map(io => io.name)
+    });
+    const inBoth = (names: string[]) => ({ rows: names, ioInterface: names });
+
+    component._inputAdd();
+    component._inputAdd();
+    component._outputAdd();
+    component._moveInput(drop(2, 0));
+    component._moveOutput(drop(0, 1));
+    expect(inputNames()).toEqual(
+      inBoth(['new_input_2', 'mockInput', 'new_input_1'])
+    );
+    expect(outputNames()).toEqual(inBoth(['new_output_1', 'mockInput']));
+
+    // a moved input keeps its control, adding an input keeps the order
+    const movedInput = component._ioItemInputsFormArray.at(1);
+    component._moveInput(drop(1, 2));
+    expect(component._ioItemInputsFormArray.at(2)).toBe(movedInput);
+    component._inputAdd();
+    expect(inputNames()).toEqual(
+      inBoth(['new_input_2', 'new_input_1', 'mockInput', 'new_input_3'])
+    );
+
+    // the preview shows the new order
+    expect(
+      component._preview.components[0].inputs.map(input => input.name)
+    ).toEqual(['new_input_2', 'new_input_1', 'mockInput', 'new_input_3']);
+  });
+
+  it('should only offer to move inputs and outputs in edit mode', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const dragHandles = () =>
+      element.querySelectorAll(
+        '[data-testid$="-move-input-component-io-dialog"], [data-testid$="-move-output-component-io-dialog"]'
+      );
+    expect(dragHandles().length).toBe(2);
+
+    component.data.editMode = false;
+    fixture.detectChanges();
+    expect(dragHandles().length).toBe(0);
   });
 
   it('should offer ENUM only for inputs', () => {

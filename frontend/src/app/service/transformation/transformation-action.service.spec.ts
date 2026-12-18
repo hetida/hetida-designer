@@ -6,7 +6,11 @@ import { IOType, IOTypeOption } from 'hetida-flowchart';
 import { RevisionState } from 'src/app/enums/revision-state';
 import { TransformationType } from 'src/app/enums/transformation-type';
 import { MaterialModule } from 'src/app/material.module';
-import { Transformation } from 'src/app/model/transformation';
+import {
+  Transformation,
+  WorkflowTransformation
+} from 'src/app/model/transformation';
+import { IOConnector } from 'src/app/model/io-connector';
 import { WorkflowContent } from 'src/app/model/workflow-content';
 import { TransformationHttpService } from '../http-service/transformation-http.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -29,6 +33,18 @@ class TransformationActionServiceExtended extends TransformationActionService {
     transformation: Transformation
   ): Transformation {
     return super.copyTransformation(newId, groupId, suffix, transformation);
+  }
+
+  public _updateIoItemPositions(
+    ioConnectors: IOConnector[],
+    isInput: boolean,
+    workflowTransformation: WorkflowTransformation
+  ): IOConnector[] {
+    return super._updateIoItemPositions(
+      ioConnectors,
+      isInput,
+      workflowTransformation
+    );
   }
 }
 
@@ -381,6 +397,64 @@ describe('TransformationActionService', () => {
         'Outputs in io_interface should be empty because they are regenerated in the backend'
       )
       .toHaveSize(0);
+  });
+
+  it('should position workflow inputs and outputs next to the shown operator inputs and outputs', () => {
+    // Arrange
+    const operator = mockWorkflowContent.operators[0];
+    const operatorInput = (
+      name: string,
+      type: IOTypeOption,
+      exposed: boolean
+    ) => ({
+      id: `${name}Id`,
+      name,
+      data_type: IOType.ANY,
+      type,
+      exposed,
+      position: { x: 0, y: 0 }
+    });
+    // the flowchart does not show the optional input "hidden", which is not exposed
+    operator.inputs = [
+      operatorInput('a', IOTypeOption.REQUIRED, true),
+      operatorInput('hidden', IOTypeOption.OPTIONAL, false),
+      operatorInput('b', IOTypeOption.REQUIRED, true),
+      operatorInput('opt', IOTypeOption.OPTIONAL, true)
+    ];
+    const workflowInput = (connectorName: string): IOConnector => ({
+      ...mockWorkflowContent.inputs[0],
+      id: `wf_${connectorName}Id`,
+      connector_id: `${connectorName}Id`,
+      connector_name: connectorName,
+      position: { x: 1, y: 2 }
+    });
+    const workflow = {
+      ...mockTransformation,
+      type: TransformationType.WORKFLOW,
+      content: mockWorkflowContent
+    } as WorkflowTransformation;
+    // Act
+    const inputs = transformationActionService._updateIoItemPositions(
+      ['a', 'b', 'opt', 'hidden'].map(workflowInput),
+      true,
+      workflow
+    );
+    const outputs = transformationActionService._updateIoItemPositions(
+      mockWorkflowContent.outputs,
+      false,
+      workflow
+    );
+    // Assert
+    expect(inputs.map(input => input.position)).toEqual([
+      { x: 440 - 250, y: 315 + 60 },
+      { x: 440 - 250, y: 315 + 60 + 30 },
+      { x: 440 - 250, y: 315 + 60 + 2 * 30 },
+      // not shown, so it keeps its position
+      { x: 1, y: 2 }
+    ]);
+    expect(outputs.map(output => output.position)).toEqual([
+      { x: 440 + 450, y: 315 + 60 }
+    ]);
   });
 
   it('IsIncomplete should return false if component fulfills all requirements', () => {
