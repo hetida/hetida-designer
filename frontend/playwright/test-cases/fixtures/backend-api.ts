@@ -10,6 +10,8 @@ interface IoDefinition {
   dataType: string;
   /** The allowed values of an input of data type ENUM */
   enumValues?: string[];
+  /** Makes an input optional with this default value */
+  defaultValue?: string;
 }
 
 export interface ComponentDefinition {
@@ -23,6 +25,8 @@ export interface ComponentDefinition {
   functionBody: string;
   documentation: string;
   testWiring?: unknown;
+  /** Creates a new revision of the revision group instead of a new one */
+  revisionGroupId?: string;
 }
 
 interface IoInterface {
@@ -139,7 +143,7 @@ export class BackendApi {
     const created = await this.request.post(`${this.apiUrl}/transformations`, {
       data: {
         id,
-        revision_group_id: randomUUID(),
+        revision_group_id: component.revisionGroupId ?? randomUUID(),
         name: component.name,
         category: component.category,
         description: component.description,
@@ -152,7 +156,10 @@ export class BackendApi {
             id: randomUUID(),
             name: input.name,
             data_type: input.dataType,
-            ...(input.enumValues ? { enum_values: input.enumValues } : {})
+            ...(input.enumValues ? { enum_values: input.enumValues } : {}),
+            ...(input.defaultValue !== undefined
+              ? { type: 'OPTIONAL', value: input.defaultValue }
+              : {})
           })),
           outputs: component.outputs.map(output => ({
             id: randomUUID(),
@@ -235,6 +242,8 @@ export class BackendApi {
           name: input.name,
           data_type: input.data_type,
           ...(input.enum_values ? { enum_values: input.enum_values } : {}),
+          // optional inputs are not exposed, like in an operator added in the ui
+          ...(input.type ? { type: input.type, value: input.value } : {}),
           position: { x: 0, y: 0 }
         })),
         outputs: transformation.io_interface.outputs.map(output => ({

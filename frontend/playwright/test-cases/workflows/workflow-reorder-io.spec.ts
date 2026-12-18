@@ -138,6 +138,90 @@ test('Reorder the inputs and outputs of a workflow', async ({
   await hetidaDesigner.clickByTestId('cancel-workflow-io-dialog');
 });
 
+interface Operator {
+  transformation_id: string;
+  inputs: { name: string }[];
+  outputs: { name: string }[];
+}
+
+// The upgrade of operators, e.g. with "Upgrade workflow operators", takes over
+// the order of the inputs and outputs of the new revision. Optional inputs are
+// not moved to the end.
+test('Upgrade an operator to a revision with reordered inputs and outputs', async ({
+  hetidaDesigner,
+  backendApi,
+  browserName
+}, testInfo) => {
+  // Arrange
+  const { component, workflow } = names(browserName, testInfo.retry);
+  const componentDefinition = {
+    name: component,
+    category,
+    description: 'Has inputs and outputs to be reordered',
+    versionTag,
+    inputs: [
+      { name: 'a', dataType: 'INT' },
+      { name: 'opt', dataType: 'INT', defaultValue: '1' },
+      { name: 'b', dataType: 'INT' }
+    ],
+    outputs: ['x', 'y'].map(name => ({ name, dataType: 'INT' })),
+    functionBody: 'return {"x": a + opt, "y": b}',
+    documentation: ''
+  };
+  const componentId = await backendApi.createComponent(componentDefinition);
+  await backendApi.releaseComponent(componentId);
+  const { revision_group_id: revisionGroupId } =
+    await backendApi.getTransformation(componentId);
+  const reorderedComponentId = await backendApi.createComponent({
+    ...componentDefinition,
+    versionTag: '0.2.0',
+    revisionGroupId,
+    inputs: ['b', 'opt', 'a'].map(name =>
+      componentDefinition.inputs.find(input => input.name === name)
+    ),
+    outputs: ['y', 'x'].map(name => ({ name, dataType: 'INT' }))
+  });
+  await backendApi.releaseComponent(reorderedComponentId);
+  const workflowId = await backendApi.createWorkflow({
+    name: workflow,
+    category,
+    versionTag,
+    operatorTransformationIds: [componentId]
+  });
+  const operator = async (): Promise<Operator> => {
+    const { content } = await backendApi.getTransformation(workflowId);
+    return (content as unknown as { operators: Operator[] }).operators[0];
+  };
+  const ioNames = ({ inputs, outputs }: Operator) =>
+    [inputs, outputs].map(ios => ios.map(io => io.name));
+  expect(ioNames(await operator())).toEqual([
+    ['a', 'opt', 'b'],
+    ['x', 'y']
+  ]);
+
+  // The navigation is filled on page load.
+  await hetidaDesigner.reloadPage();
+  await hetidaDesigner.clickWorkflowsInNavigation();
+  await hetidaDesigner.clickCategoryInNavigation(category);
+  await hetidaDesigner.doubleClickItemInNavigation(
+    `${workflow}(${versionTag})`
+  );
+
+  // Act
+  await hetidaDesigner.clickIconInToolbar('Upgrade_workflow_operators');
+
+  // Assert
+  await expect
+    .poll(async () => (await operator()).transformation_id, {
+      timeout: 15000
+    })
+    .toEqual(reorderedComponentId);
+  expect(ioNames(await operator())).toEqual([
+    ['b', 'opt', 'a'],
+    ['y', 'x']
+  ]);
+});
+
 // A transformation can only be deleted once no workflow contains it anymore.
 test.afterEach(async ({ backendApi, browserName }, testInfo) => {
   const { component, workflow } = names(browserName, testInfo.retry);

@@ -1,4 +1,5 @@
 - feature: The inputs and outputs of draft components and workflows can be reordered by drag and drop in the "Configure Input / Output" dialog. The order is saved in the io interface, which determines e.g. the order of the connectors of new operators and of the inputs and outputs in the execution dialog.
+- change: "Upgrade workflow operators" orders the inputs and outputs of each operator like those of its transformation. Before, it moved optional inputs behind the required ones and kept the previous order of the operator, so a changed order of the transformation was not taken over. Operators of existing workflows may therefore change the order of their inputs and outputs on the next upgrade, their links are kept.
 
 ## 0.14.13
 

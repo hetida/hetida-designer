@@ -32,7 +32,6 @@ from hetdesrun.persistence.models.transformation import (
 )
 from hetdesrun.persistence.models.workflow import WorkflowContent
 from hetdesrun.trafoutils.trafo_collection import TrafoCollection
-from hetdesrun.trafoutils.upgrade_operators import order_operator_inputs
 from hetdesrun.utils import State, Type
 
 
@@ -136,13 +135,6 @@ class OperatorInfo:
             if op_outp.name is not None
         }
         self.o = OperatorOutputInfos(self.operator_output_infos_by_name)
-
-    def fix_input_ordering(self) -> None:
-        """Fixes the ordering of the operators inputs
-
-        This mutates the underlying operator
-        """
-        self.operator.inputs = order_operator_inputs(self.operator.inputs)
 
 
 class LinkInfo:
@@ -504,9 +496,6 @@ class WorkflowConstructor:
 
     def finalize(self) -> TransformationRevision:
         """Finalize and create TransformationRevision object"""
-
-        for op_info in self._operator_infos_by_id.values():
-            op_info.fix_input_ordering()
 
         for wf_content_inp in self.content_inputs:
             op_info = self._operator_infos_by_id[wf_content_inp.operator_id]
