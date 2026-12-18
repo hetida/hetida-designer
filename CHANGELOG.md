@@ -1,3 +1,5 @@
+- feature: The inputs and outputs of draft components and workflows can be reordered by drag and drop in the "Configure Input / Output" dialog. The order is saved in the io interface, which determines e.g. the order of the connectors of new operators and of the inputs and outputs in the execution dialog.
+
 ## 0.14.13
 
 - feature: New data type ENUM for inputs. See [Enum](https://hetida.github.io/hetida-designer/user_guide/data_types/enum/).

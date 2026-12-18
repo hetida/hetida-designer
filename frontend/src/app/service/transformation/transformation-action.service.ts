@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import {
   ConfirmClickEvent,
   ExecutionDialogData,
+  IoInterface,
   WiringDialogComponent
 } from 'hd-wiring';
 import { Observable, lastValueFrom, of } from 'rxjs';
@@ -973,6 +974,11 @@ export class TransformationActionService {
 
               const updatedWorkflowTransformation: WorkflowTransformation = {
                 ...workflowTransformation,
+                io_interface: this._ioInterfaceInOrderOf(
+                  workflowTransformation.io_interface,
+                  inputIoConnectors,
+                  outputIoConnectors
+                ),
                 content: {
                   ...workflowTransformation.content,
                   links,
@@ -988,6 +994,40 @@ export class TransformationActionService {
             }
           });
       });
+  }
+
+  /**
+   * The io interface of a workflow with the inputs and outputs in the order of the given workflow
+   * inputs and outputs, which is the order set in the workflow io dialog
+   *
+   * The backend keeps the order of the io interface and appends the workflow inputs missing in it,
+   * e.g. a constant which was turned into an input in the dialog. So these are added here at their
+   * position. The backend adjusts all inputs and outputs of the io interface to the workflow ones.
+   */
+  private _ioInterfaceInOrderOf(
+    ioInterface: IoInterface,
+    workflowInputs: IOConnector[],
+    workflowOutputs: IOConnector[]
+  ): IoInterface {
+    const inputsById = new Map(ioInterface.inputs.map(io => [io.id, io]));
+    const outputsById = new Map(ioInterface.outputs.map(io => [io.id, io]));
+    return {
+      inputs: workflowInputs.map(
+        workflowInput =>
+          inputsById.get(workflowInput.id) ?? {
+            id: workflowInput.id,
+            name: workflowInput.name,
+            data_type: workflowInput.data_type,
+            enum_values: workflowInput.enum_values,
+            type: workflowInput.type,
+            value: workflowInput.value
+          }
+      ),
+      // the dialog neither adds nor removes workflow outputs
+      outputs: workflowOutputs
+        .map(workflowOutput => outputsById.get(workflowOutput.id))
+        .filter(Utils.isDefined)
+    };
   }
 
   private _updateIoItemPositions(
