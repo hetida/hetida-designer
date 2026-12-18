@@ -356,8 +356,8 @@ class WorkflowConstructor:
 
         Automatically exposes the operator input if necessary.
 
-        Important: Positioning of workflow content inputs and reordering of operator
-        outputs id deferred to the finalization step
+        Important: Positioning of workflow content inputs is deferred to the finalization step.
+        The operator inputs keep the order of the io interface of the operator's transformation.
         """
 
         if o_inp_info.blocked:
@@ -370,13 +370,8 @@ class WorkflowConstructor:
         wf_input_id = uuid4()
 
         # Make sure it is exposed at the operator!
-        # Note: This requires repositioning operations during finalization of
-        #   the workflow:
-        #     * Ordering of operator inputs must be corrected:
-        #           required inputs
-        #           => followed by exposed optional inputs
-        #           => followed by remaining optional inputs)
-        #     * Computing positioning of workflow content inputs
+        # Note: This changes the positions of the operator inputs shown below it, so the
+        #   workflow content inputs are positioned during finalization of the workflow.
         o_inp_info.operator_input.exposed = True
 
         self.content_inputs.append(

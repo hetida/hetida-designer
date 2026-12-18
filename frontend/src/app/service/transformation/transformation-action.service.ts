@@ -45,6 +45,7 @@ import { TransformationState } from 'src/app/store/transformation/transformation
 import { selectTransformationsByRevisionGroupId } from 'src/app/store/transformation/transformation.selectors';
 import { ExecutionResponse } from '../../components/protocol-viewer/protocol-viewer.component';
 import { IOConnector } from 'src/app/model/io-connector';
+import { Connector } from 'src/app/model/connector';
 import { Link } from 'src/app/model/link';
 import { Constant } from 'src/app/model/constant';
 import {
@@ -1030,7 +1031,7 @@ export class TransformationActionService {
     };
   }
 
-  private _updateIoItemPositions(
+  protected _updateIoItemPositions(
     ioConnectors: IOConnector[],
     isInput: boolean,
     workflowTransformation: WorkflowTransformation
@@ -1040,6 +1041,12 @@ export class TransformationActionService {
     );
   }
 
+  /**
+   * The workflow input or output positioned next to its operator input or output
+   *
+   * The flowchart only shows the optional operator inputs which are exposed, so the others
+   * do not count for the position, and a workflow input of one of them keeps its position.
+   */
   private _updateIoItemPosition(
     ioConnector: IOConnector,
     isInput: boolean,
@@ -1051,17 +1058,19 @@ export class TransformationActionService {
     if (operator === undefined) {
       throw new Error('Operator not found!');
     }
-    let connectorIndex = operator.inputs.findIndex(
+    const connectors = isInput ? operator.inputs : operator.outputs;
+    const connector = connectors.find(
       cio => cio.id === ioConnector.connector_id
     );
-    if (connectorIndex === -1) {
-      connectorIndex = operator.outputs.findIndex(
-        cio => cio.id === ioConnector.connector_id
-      );
-      if (connectorIndex === -1) {
-        throw new Error('Connector not found!');
-      }
+    if (connector === undefined) {
+      throw new Error('Connector not found!');
     }
+    const isShown = (cio: Connector) =>
+      cio.type !== IOTypeOption.OPTIONAL || cio.exposed === true;
+    if (!isShown(connector)) {
+      return ioConnector;
+    }
+    const connectorIndex = connectors.filter(isShown).indexOf(connector);
 
     return {
       ...ioConnector,
