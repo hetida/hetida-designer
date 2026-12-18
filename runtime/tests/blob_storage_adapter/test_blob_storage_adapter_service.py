@@ -166,3 +166,38 @@ async def test_blob_storage_service_get_object_key_strings_in_bucket() -> None:
                 BucketName("bucket-with-objects-name")
             )
             assert object_key_string_list == ["key"]
+
+
+@pytest.mark.asyncio
+async def test_blob_storage_service_get_object_key_strings_in_bucket_beyond_1000_objects() -> None:
+    a_keys = [f"A_{i:04d}" for i in range(1003)]
+    b_keys = ["B_0000", "B_0001"]
+    with mock_aws():
+        client_mock = boto3.client("s3", region_name="eu-central-1")
+        client_mock.create_bucket(
+            Bucket="bucket-name",
+            CreateBucketConfiguration={"LocationConstraint": "eu-central-1"},
+        )
+        for key in a_keys + b_keys:
+            client_mock.put_object(Bucket="bucket-name", Key=key)
+        # A single ListObjectsV2 request returns 1000 keys at most
+        assert client_mock.list_objects_v2(Bucket="bucket-name")["IsTruncated"] is True
+
+        with mock.patch(
+            "hetdesrun.adapters.blob_storage.service.get_s3_client",
+            return_value=client_mock,
+        ):
+            assert await get_object_key_strings_in_bucket(BucketName("bucket-name")) == (
+                a_keys + b_keys
+            )
+            assert (
+                await get_object_key_strings_in_bucket(BucketName("bucket-name"), prefix="A_")
+                == a_keys
+            )
+            assert (
+                await get_object_key_strings_in_bucket(BucketName("bucket-name"), prefix="B_")
+                == b_keys
+            )
+            assert (
+                await get_object_key_strings_in_bucket(BucketName("bucket-name"), prefix="C_") == []
+            )

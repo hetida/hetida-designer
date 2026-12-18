@@ -2,6 +2,7 @@ from logging import getLogger
 
 from hetdesrun.adapters.blob_storage import (
     IDENTIFIER_SEPARATOR,
+    OBJECT_KEY_DIR_SEPARATOR,
 )
 from hetdesrun.adapters.blob_storage.exceptions import (
     StructureObjectNotFound,
@@ -41,12 +42,24 @@ async def get_sources_from_bucket(
     thing_node_ids = list(get_adapter_structure().thing_node_by_id.keys())
     src_list: list[BlobStorageStructureSource] = []
 
-    object_key_strings = await get_object_key_strings_in_bucket(bucket.name)
-    logger.info(
-        "There are the following object keys in bucket %s:\n%s",
-        bucket.name,
-        ", ".join(oks for oks in object_key_strings),
+    # The object keys of a thing node's sources start with the part of its id after the bucket
+    # name followed by the IDENTIFIER_SEPARATOR (see ObjectKey.to_thing_node_id).
+    object_key_prefix = (
+        ""
+        if thing_node_id is None
+        else thing_node_id.removeprefix(bucket.name + OBJECT_KEY_DIR_SEPARATOR)
+        + IDENTIFIER_SEPARATOR
     )
+    object_key_strings = await get_object_key_strings_in_bucket(
+        bucket.name, prefix=object_key_prefix
+    )
+    logger.info(
+        "There are %i objects with key prefix '%s' in bucket %s",
+        len(object_key_strings),
+        object_key_prefix,
+        bucket.name,
+    )
+    logger.debug("Their object keys are:\n%s", ", ".join(object_key_strings))
     for object_key_string in object_key_strings:
         try:
             object_key = ObjectKey.from_string(object_key_string)
@@ -189,7 +202,9 @@ async def get_source_by_id(source_id: IdString) -> BlobStorageStructureSource:
         logger.error(msg)
         raise StructureObjectNotFound(msg) from error
 
-    object_key_strings = await get_object_key_strings_in_bucket(bucket.name)
+    object_key_strings = await get_object_key_strings_in_bucket(
+        bucket.name, prefix=object_key_string
+    )
     if object_key_string not in object_key_strings:
         msg = (
             f"There is no object with key '{object_key_string}' in bucket '{bucket.name}', "
@@ -242,7 +257,9 @@ async def get_source_by_thing_node_id_and_metadata_key(
         logger.error(msg)
         raise StructureObjectNotFound(msg) from error
 
-    object_key_strings = await get_object_key_strings_in_bucket(bucket.name)
+    object_key_strings = await get_object_key_strings_in_bucket(
+        bucket.name, prefix=object_key.string
+    )
     if object_key.string not in object_key_strings:
         msg = (
             f"There is no object with key '{object_key.string}' in bucket '{bucket.name}', "
