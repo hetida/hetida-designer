@@ -65,6 +65,15 @@
     @if (isWorkflow) {
       <mat-icon
         class="clickable unselectable"
+        title="{{ autoLayoutTooltip }}"
+        (click)="autoLayout()"
+        [ngClass]="{ disabled: isReleasedOrDeprecated() }"
+        data-testid="Auto_layout"
+      >
+        account_tree
+      </mat-icon>
+      <mat-icon
+        class="clickable unselectable"
         title="{{ upgradeWorkflowOperatorsTooltip }}"
         (click)="upgradeWorkflowOperators()"
         [ngClass]="{ disabled: isReleasedOrDeprecated() }"

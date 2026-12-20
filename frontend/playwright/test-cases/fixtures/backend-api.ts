@@ -45,6 +45,28 @@ export interface WorkflowDefinition {
   operatorTransformationIds: string[];
 }
 
+interface Position {
+  x: number;
+  y: number;
+}
+
+/**
+ * A workflow whose operators are linked, with named workflow inputs and outputs. Operator
+ * inputs and outputs are given as `<operator key>.<input or output name>`.
+ */
+export interface LinkedWorkflowDefinition {
+  name: string;
+  category: string;
+  versionTag: string;
+  operators: { key: string; transformationId: string; position: Position }[];
+  /** From an operator output to an operator input */
+  links: [string, string][];
+  /** Named after the operator input they feed, with `_` instead of `.` */
+  inputs: { input: string; position: Position }[];
+  /** Named after the operator output they come from, with `_` instead of `.` */
+  outputs: { output: string; position: Position }[];
+}
+
 interface TransformationStub {
   id: string;
   revision_group_id: string;
@@ -277,6 +299,146 @@ export class BackendApi {
     }
 
     return id;
+  }
+
+  /**
+   * Creates a draft workflow with linked operators and named workflow inputs and outputs, all at
+   * the given positions, and returns its id and the ids of its operators by their keys.
+   *
+   * The backend adds the io interface of the workflow, and unnamed workflow inputs and outputs
+   * for the operator inputs and outputs left over.
+   */
+  public async createLinkedWorkflow(
+    workflow: LinkedWorkflowDefinition
+  ): Promise<{ id: string; operatorIds: Record<string, string> }> {
+    const id = randomUUID();
+    const operatorIds: Record<string, string> = {};
+    const operators: {
+      id: string;
+      name: string;
+      inputs: IoInterface['inputs'];
+      outputs: IoInterface['outputs'];
+      [field: string]: unknown;
+    }[] = [];
+    for (const { key, transformationId, position } of workflow.operators) {
+      const transformation = await this.getTransformation(transformationId);
+      operatorIds[key] = randomUUID();
+      operators.push({
+        id: operatorIds[key],
+        revision_group_id: transformation.revision_group_id,
+        name: transformation.name,
+        type: transformation.type,
+        state: transformation.state,
+        version_tag: transformation.version_tag,
+        transformation_id: transformation.id,
+        // Like the frontend does, the connectors keep the ids of the transformation.
+        inputs: transformation.io_interface.inputs.map(input => ({
+          ...input,
+          position: { x: 0, y: 0 }
+        })),
+        outputs: transformation.io_interface.outputs.map(output => ({
+          ...output,
+          position: { x: 0, y: 0 }
+        })),
+        position
+      });
+    }
+
+    const connector = (port: string, kind: 'inputs' | 'outputs') => {
+      const [key, name] = port.split('.');
+      const operator = operators.find(op => op.id === operatorIds[key]);
+      const found = operator?.[kind].find(io => io.name === name);
+      if (found === undefined) {
+        throw new Error(`Unknown operator ${kind.slice(0, -1)} ${port}`);
+      }
+      return {
+        operator: operator.id,
+        connector: {
+          id: found.id,
+          name: found.name,
+          data_type: found.data_type,
+          position: { x: 0, y: 0 }
+        }
+      };
+    };
+    const workflowIo = (
+      port: string,
+      kind: 'inputs' | 'outputs',
+      position: Position
+    ) => {
+      const end = connector(port, kind);
+      return {
+        id: randomUUID(),
+        name: port.replace('.', '_'),
+        data_type: end.connector.data_type,
+        operator_id: end.operator,
+        connector_id: end.connector.id,
+        operator_name: operators.find(op => op.id === end.operator).name,
+        connector_name: end.connector.name,
+        position,
+        type: 'REQUIRED'
+      };
+    };
+    const asVertex = (io: ReturnType<typeof workflowIo>) => ({
+      connector: {
+        id: io.id,
+        name: io.name,
+        data_type: io.data_type,
+        position: io.position
+      }
+    });
+
+    const inputs = workflow.inputs.map(({ input, position }) =>
+      workflowIo(input, 'inputs', position)
+    );
+    const outputs = workflow.outputs.map(({ output, position }) =>
+      workflowIo(output, 'outputs', position)
+    );
+    const links = [
+      ...workflow.links.map(([from, to]) => ({
+        id: randomUUID(),
+        start: connector(from, 'outputs'),
+        end: connector(to, 'inputs'),
+        path: [] as Position[]
+      })),
+      ...inputs.map((input, index) => ({
+        id: randomUUID(),
+        start: asVertex(input),
+        end: connector(workflow.inputs[index].input, 'inputs'),
+        path: [] as Position[]
+      })),
+      ...outputs.map((output, index) => ({
+        id: randomUUID(),
+        start: connector(workflow.outputs[index].output, 'outputs'),
+        end: asVertex(output),
+        path: [] as Position[]
+      }))
+    ];
+
+    const response = await this.request.post(`${this.apiUrl}/transformations`, {
+      data: {
+        id,
+        revision_group_id: randomUUID(),
+        name: workflow.name,
+        category: workflow.category,
+        description: '',
+        version_tag: workflow.versionTag,
+        type: 'WORKFLOW',
+        state: 'DRAFT',
+        documentation: '',
+        io_interface: { inputs: [], outputs: [] },
+        test_wiring: { input_wirings: [], output_wirings: [] },
+        content: { operators, links, inputs, outputs, constants: [] }
+      }
+    });
+
+    if (!response.ok()) {
+      throw new Error(
+        `Could not create ${workflow.name}: ${response.status()} ${await response.text()}`
+      );
+    }
+
+    return { id, operatorIds };
   }
 
   /**

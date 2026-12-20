@@ -11,6 +11,10 @@ import { StoreModule } from '@ngrx/store';
 import { appReducers } from 'src/app/store/app.reducers';
 import { ToolbarComponent } from './toolbar.component';
 import { RouterModule } from '@angular/router';
+import { RevisionState } from 'src/app/enums/revision-state';
+import { TransformationType } from 'src/app/enums/transformation-type';
+import { Transformation } from 'src/app/model/transformation';
+import { WorkflowEditorService } from 'src/app/service/workflow-editor/workflow-editor.service';
 
 describe('ToolbarComponent', () => {
   let component: ToolbarComponent;
@@ -39,5 +43,31 @@ describe('ToolbarComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('auto layout', () => {
+    const autoLayoutOf = (state: RevisionState): string[] => {
+      const requested: string[] = [];
+      TestBed.inject(WorkflowEditorService).autoLayout$.subscribe(id =>
+        requested.push(id)
+      );
+      component.transformation = {
+        id: 'workflow',
+        type: TransformationType.WORKFLOW,
+        state
+      } as Transformation;
+      component.autoLayout();
+      return requested;
+    };
+
+    it('should ask the editor of a draft workflow to lay it out', () => {
+      expect(autoLayoutOf(RevisionState.DRAFT)).toEqual(['workflow']);
+    });
+
+    for (const state of [RevisionState.RELEASED, RevisionState.DISABLED]) {
+      it(`should not lay out a ${state} workflow`, () => {
+        expect(autoLayoutOf(state)).toEqual([]);
+      });
+    }
   });
 });

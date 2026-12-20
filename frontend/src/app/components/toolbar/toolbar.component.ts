@@ -21,6 +21,7 @@ import {
 } from '../../model/transformation';
 import { selectTransformationById } from '../../store/transformation/transformation.selectors';
 import { selectActiveTabItem } from 'src/app/store/tab-item/tab-item.selectors';
+import { WorkflowEditorService } from 'src/app/service/workflow-editor/workflow-editor.service';
 @Component({
   selector: 'hd-toolbar',
   templateUrl: './toolbar.component.html',
@@ -45,7 +46,8 @@ export class ToolbarComponent implements OnInit {
   constructor(
     private readonly transformationStore: Store<TransformationState>,
     private readonly flowchartService: NgHetidaFlowchartService,
-    private readonly transformationActionService: TransformationActionService
+    private readonly transformationActionService: TransformationActionService,
+    private readonly workflowEditorService: WorkflowEditorService
   ) {}
 
   ngOnInit(): void {
@@ -120,6 +122,19 @@ export class ToolbarComponent implements OnInit {
 
   showWorkflow() {
     this.flowchartService.showEntireWorkflow(this.transformation.id);
+  }
+
+  get autoLayoutTooltip(): string {
+    if (!this.isReleasedOrDeprecated()) {
+      return 'Auto layout: arrange the operators from left to right along their links';
+    }
+    return 'Cannot change the layout of released workflows';
+  }
+
+  autoLayout(): void {
+    if (!this.isReleasedOrDeprecated()) {
+      this.workflowEditorService.autoLayout(this.transformation.id);
+    }
   }
 
   showDocumentation() {

@@ -8,8 +8,9 @@ import {
   FlowchartConfiguration,
   SVGManipulatorConfiguration
 } from 'hetida-flowchart';
+import { NgHetidaFlowchartService } from 'ng-hetida-flowchart';
 import { timer } from 'rxjs';
-import { first } from 'rxjs/operators';
+import { filter, first } from 'rxjs/operators';
 import { TransformationType } from 'src/app/enums/transformation-type';
 import { RevisionState } from 'src/app/enums/revision-state';
 import { ContextMenuService } from 'src/app/service/context-menu/context-menu.service';
@@ -42,6 +43,8 @@ import {
 import { TransformationService } from 'src/app/service/transformation/transformation.service';
 import { Connector } from 'src/app/model/connector';
 import { OptionalFieldsDialogComponent } from '../optional-fields-dialog/optional-fields-dialog.component';
+import { WorkflowEditorService } from 'src/app/service/workflow-editor/workflow-editor.service';
+import { autoLayoutWorkflowContent } from './workflow-auto-layout';
 
 interface IdentifiableEntity {
   id: string;
@@ -79,7 +82,9 @@ export class WorkflowEditorComponent implements OnInit {
     private readonly flowchartConverter: FlowchartConverterService,
     private readonly popoverService: PopoverService,
     private readonly dialog: MatDialog,
-    private readonly contextMenuService: ContextMenuService
+    private readonly contextMenuService: ContextMenuService,
+    private readonly workflowEditorService: WorkflowEditorService,
+    private readonly flowchartService: NgHetidaFlowchartService
   ) {}
 
   ngOnInit(): void {
@@ -87,6 +92,31 @@ export class WorkflowEditorComponent implements OnInit {
     timer(500, 500)
       .pipe(takeUntilDestroyed(this._destroyRef))
       .subscribe(() => this._updateWorkflowIfNecessary());
+    this.workflowEditorService.autoLayout$
+      .pipe(
+        takeUntilDestroyed(this._destroyRef),
+        filter(workflowId => workflowId === this._currentWorkflow?.id)
+      )
+      .subscribe(() => this.autoLayout());
+  }
+
+  /**
+   * Arranges the workflow from left to right along its links and saves it like any other change
+   * in the editor. The saved workflow is then drawn anew and shown entirely.
+   */
+  autoLayout(): void {
+    if (this._isReleasedOrDeprecated()) {
+      return;
+    }
+    this._currentWorkflow.content = autoLayoutWorkflowContent(
+      this._currentWorkflow.content
+    );
+    this._hasChanges = true;
+    const workflowId = this._currentWorkflow.id;
+    this._updateWorkflowIfNecessary(() =>
+      // The flowchart draws the saved workflow during the change detection after the update.
+      setTimeout(() => this.flowchartService.showEntireWorkflow(workflowId))
+    );
   }
 
   openContextMenu(mouseEvent: CustomEvent): void {
@@ -576,17 +606,23 @@ export class WorkflowEditorComponent implements OnInit {
     return currentOperator;
   }
 
-  private _updateWorkflowIfNecessary(): void {
-    if (
-      !this._hasChanges ||
-      this._currentWorkflow.state === RevisionState.RELEASED ||
-      this._currentWorkflow.state === RevisionState.DISABLED
-    ) {
+  private _updateWorkflowIfNecessary(afterUpdate?: () => void): void {
+    if (!this._hasChanges || this._isReleasedOrDeprecated()) {
       return;
     }
     this.transformationService
       .updateTransformation(this._currentWorkflow)
-      .subscribe(() => (this._hasChanges = false));
+      .subscribe(() => {
+        this._hasChanges = false;
+        afterUpdate?.();
+      });
+  }
+
+  private _isReleasedOrDeprecated(): boolean {
+    return (
+      this._currentWorkflow.state === RevisionState.RELEASED ||
+      this._currentWorkflow.state === RevisionState.DISABLED
+    );
   }
 
   private _convertWorkflowToFlowchart(workflow: WorkflowTransformation): void {

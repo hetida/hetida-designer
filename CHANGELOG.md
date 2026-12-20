@@ -1,3 +1,5 @@
+- feature: The new button "Auto layout" in the toolbar of draft workflows arranges the workflow from left to right along its links: operators in layers by the links leading to them, with as few link crossings as possible, workflow inputs left of the operator inputs they feed and workflow outputs right of the operator outputs they come from. Bend points of links are removed. The workflow is saved like after any other change in the editor.
+
 ## 0.14.13
 
 - feature: New data type ENUM for inputs. See [Enum](https://hetida.github.io/hetida-designer/user_guide/data_types/enum/).
