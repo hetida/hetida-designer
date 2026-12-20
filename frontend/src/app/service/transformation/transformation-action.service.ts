@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import {
   ConfirmClickEvent,
   ExecutionDialogData,
+  IoInterface,
   WiringDialogComponent
 } from 'hd-wiring';
 import { Observable, lastValueFrom, of } from 'rxjs';
@@ -44,6 +45,7 @@ import { TransformationState } from 'src/app/store/transformation/transformation
 import { selectTransformationsByRevisionGroupId } from 'src/app/store/transformation/transformation.selectors';
 import { ExecutionResponse } from '../../components/protocol-viewer/protocol-viewer.component';
 import { IOConnector } from 'src/app/model/io-connector';
+import { Connector } from 'src/app/model/connector';
 import { Link } from 'src/app/model/link';
 import { Constant } from 'src/app/model/constant';
 import {
@@ -973,6 +975,11 @@ export class TransformationActionService {
 
               const updatedWorkflowTransformation: WorkflowTransformation = {
                 ...workflowTransformation,
+                io_interface: this._ioInterfaceInOrderOf(
+                  workflowTransformation.io_interface,
+                  inputIoConnectors,
+                  outputIoConnectors
+                ),
                 content: {
                   ...workflowTransformation.content,
                   links,
@@ -990,7 +997,41 @@ export class TransformationActionService {
       });
   }
 
-  private _updateIoItemPositions(
+  /**
+   * The io interface of a workflow with the inputs and outputs in the order of the given workflow
+   * inputs and outputs, which is the order set in the workflow io dialog
+   *
+   * The backend keeps the order of the io interface and appends the workflow inputs missing in it,
+   * e.g. a constant which was turned into an input in the dialog. So these are added here at their
+   * position. The backend adjusts all inputs and outputs of the io interface to the workflow ones.
+   */
+  private _ioInterfaceInOrderOf(
+    ioInterface: IoInterface,
+    workflowInputs: IOConnector[],
+    workflowOutputs: IOConnector[]
+  ): IoInterface {
+    const inputsById = new Map(ioInterface.inputs.map(io => [io.id, io]));
+    const outputsById = new Map(ioInterface.outputs.map(io => [io.id, io]));
+    return {
+      inputs: workflowInputs.map(
+        workflowInput =>
+          inputsById.get(workflowInput.id) ?? {
+            id: workflowInput.id,
+            name: workflowInput.name,
+            data_type: workflowInput.data_type,
+            enum_values: workflowInput.enum_values,
+            type: workflowInput.type,
+            value: workflowInput.value
+          }
+      ),
+      // the dialog neither adds nor removes workflow outputs
+      outputs: workflowOutputs
+        .map(workflowOutput => outputsById.get(workflowOutput.id))
+        .filter(Utils.isDefined)
+    };
+  }
+
+  protected _updateIoItemPositions(
     ioConnectors: IOConnector[],
     isInput: boolean,
     workflowTransformation: WorkflowTransformation
@@ -1000,6 +1041,12 @@ export class TransformationActionService {
     );
   }
 
+  /**
+   * The workflow input or output positioned next to its operator input or output
+   *
+   * The flowchart only shows the optional operator inputs which are exposed, so the others
+   * do not count for the position, and a workflow input of one of them keeps its position.
+   */
   private _updateIoItemPosition(
     ioConnector: IOConnector,
     isInput: boolean,
@@ -1011,17 +1058,19 @@ export class TransformationActionService {
     if (operator === undefined) {
       throw new Error('Operator not found!');
     }
-    let connectorIndex = operator.inputs.findIndex(
+    const connectors = isInput ? operator.inputs : operator.outputs;
+    const connector = connectors.find(
       cio => cio.id === ioConnector.connector_id
     );
-    if (connectorIndex === -1) {
-      connectorIndex = operator.outputs.findIndex(
-        cio => cio.id === ioConnector.connector_id
-      );
-      if (connectorIndex === -1) {
-        throw new Error('Connector not found!');
-      }
+    if (connector === undefined) {
+      throw new Error('Connector not found!');
     }
+    const isShown = (cio: Connector) =>
+      cio.type !== IOTypeOption.OPTIONAL || cio.exposed === true;
+    if (!isShown(connector)) {
+      return ioConnector;
+    }
+    const connectorIndex = connectors.filter(isShown).indexOf(connector);
 
     return {
       ...ioConnector,
