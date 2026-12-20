@@ -1,3 +1,4 @@
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -90,6 +91,20 @@ export class WorkflowIODefinition {
   }
 }
 
+/**
+ * The items in the order of the given ids, followed by the items whose ids are not given
+ */
+function orderedByIds<T extends { id: string }>(
+  items: T[],
+  ids: string[]
+): T[] {
+  const position = (item: T): number => {
+    const index = ids.indexOf(item.id);
+    return index === -1 ? ids.length : index;
+  };
+  return [...items].sort((a, b) => position(a) - position(b));
+}
+
 function ioIsConstant(io: IO | Constant): io is Constant {
   let ioConstant: boolean;
   if ('value' in io) {
@@ -147,6 +162,7 @@ export class WorkflowIODialogComponent implements AfterViewInit {
     this.svgConfiguration.showContextMenu = false;
 
     this.setupFormControl();
+    this.orderWorkflowIOsLikeForm();
     // Extra value for IOTypeOption that is not defined in ENUM,
     // because is only needed in the Workflow dialog
     this._ioTypeOptions.push('FIXED');
@@ -183,8 +199,13 @@ export class WorkflowIODialogComponent implements AfterViewInit {
       this.data.workflowTransformation;
     const inputData: WorkflowIODefinition[] = [];
     const outputData: WorkflowIODefinition[] = [];
+    // the order of the io interface is the order of the inputs and outputs of the workflow
+    const { io_interface: ioInterface } = workflowTransformation;
 
-    for (const input of workflowTransformation.content.inputs) {
+    for (const input of orderedByIds(
+      workflowTransformation.content.inputs,
+      ioInterface.inputs.map(io => io.id)
+    )) {
       this.generateWorkflowIODefinition(
         input,
         workflowTransformation,
@@ -200,7 +221,10 @@ export class WorkflowIODialogComponent implements AfterViewInit {
       );
     }
 
-    for (const output of workflowTransformation.content.outputs) {
+    for (const output of orderedByIds(
+      workflowTransformation.content.outputs,
+      ioInterface.outputs.map(io => io.id)
+    )) {
       this.generateWorkflowIODefinition(
         output,
         workflowTransformation,
@@ -304,6 +328,49 @@ export class WorkflowIODialogComponent implements AfterViewInit {
     if (isOutput || connector.exposed) {
       dataArray.push(data);
     }
+  }
+
+  _moveInput(event: CdkDragDrop<unknown>): void {
+    this.moveIOItem(this.ioItemInputsArray, event);
+  }
+
+  _moveOutput(event: CdkDragDrop<unknown>): void {
+    this.moveIOItem(this.ioItemOutputsArray, event);
+  }
+
+  private moveIOItem(
+    ioItemsArray: FormArray,
+    { previousIndex, currentIndex }: CdkDragDrop<unknown>
+  ): void {
+    if (previousIndex === currentIndex) {
+      return;
+    }
+    const ioItemControl = ioItemsArray.at(previousIndex);
+    ioItemsArray.removeAt(previousIndex, { emitEvent: false });
+    ioItemsArray.insert(currentIndex, ioItemControl);
+    this.orderWorkflowIOsLikeForm();
+    this.createPreview();
+  }
+
+  /**
+   * Orders the inputs, constants and outputs of the workflow like the rows of the dialog
+   *
+   * The order of the io interface is the order of the inputs and outputs of the workflow, e.g. of
+   * the connectors of operators for it. The workflow content is ordered as well, since the preview
+   * is based on it and switching between input and constant appends the io to the other list.
+   */
+  private orderWorkflowIOsLikeForm(): void {
+    const ids = (ioItemsArray: FormArray): string[] =>
+      ioItemsArray.controls.map(ioItem => ioItem.get('id').value);
+    const inputIds = ids(this.ioItemInputsArray);
+    const outputIds = ids(this.ioItemOutputsArray);
+    const { content, io_interface: ioInterface } =
+      this.data.workflowTransformation;
+    content.inputs = orderedByIds(content.inputs, inputIds);
+    content.constants = orderedByIds(content.constants, inputIds);
+    content.outputs = orderedByIds(content.outputs, outputIds);
+    ioInterface.inputs = orderedByIds(ioInterface.inputs, inputIds);
+    ioInterface.outputs = orderedByIds(ioInterface.outputs, outputIds);
   }
 
   _isEnum(ioItem: AbstractControl): boolean {
@@ -545,6 +612,7 @@ export class WorkflowIODialogComponent implements AfterViewInit {
     } else {
       throw new Error(`Could not find IO with id '${data.id}'`);
     }
+    this.orderWorkflowIOsLikeForm();
     this.createPreview();
   }
 

@@ -1,3 +1,4 @@
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ENTER } from '@angular/cdk/keycodes';
 import { AfterViewInit, Component, Inject } from '@angular/core';
 import {
@@ -274,6 +275,43 @@ export class ComponentIODialogComponent implements AfterViewInit {
       this.componentTransformation.io_interface.outputs.filter(
         ioItem => ioItem.id !== ioId
       );
+    this._createPreview();
+  }
+
+  _moveInput(event: CdkDragDrop<unknown>): void {
+    this._moveIOItem(
+      this._ioItemInputsFormArray,
+      this.componentTransformation.io_interface.inputs,
+      event
+    );
+  }
+
+  _moveOutput(event: CdkDragDrop<unknown>): void {
+    this._moveIOItem(
+      this._ioItemOutputsFormArray,
+      this.componentTransformation.io_interface.outputs,
+      event
+    );
+  }
+
+  /**
+   * Moves an input or output to the position it was dropped at
+   *
+   * The controls and the ios are kept in the same order, since adding an input or output
+   * creates the controls from the ios again.
+   */
+  private _moveIOItem(
+    ioItemsFormArray: FormArray,
+    ios: IO[],
+    { previousIndex, currentIndex }: CdkDragDrop<unknown>
+  ): void {
+    if (previousIndex === currentIndex) {
+      return;
+    }
+    const ioItemControl = ioItemsFormArray.at(previousIndex);
+    ioItemsFormArray.removeAt(previousIndex, { emitEvent: false });
+    ioItemsFormArray.insert(currentIndex, ioItemControl);
+    moveItemInArray(ios, previousIndex, currentIndex);
     this._createPreview();
   }
 

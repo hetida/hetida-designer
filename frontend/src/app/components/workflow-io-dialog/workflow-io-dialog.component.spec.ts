@@ -1,12 +1,14 @@
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormArray, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { ErrorVisualDirective } from 'src/app/directives/error-visual.directive';
 import { TransformationType } from 'src/app/enums/transformation-type';
 import { RevisionState } from 'src/app/enums/revision-state';
 import { MaterialModule } from 'src/app/material.module';
 import { WorkflowIODialogComponent } from './workflow-io-dialog.component';
-import { IOType } from 'hetida-flowchart';
+import { IOType, IOTypeOption } from 'hetida-flowchart';
+import { WorkflowTransformation } from 'src/app/model/transformation';
 import { NgHetidaFlowchartModule } from 'ng-hetida-flowchart';
 
 describe('WorkflowIODialogComponent', () => {
@@ -252,5 +254,158 @@ describe('WorkflowIODialogComponent with ENUM inputs', () => {
 
     constant.get('constant').setValue('median');
     expect(constant.get('constant').errors).toEqual({ noEnumValue: true });
+  });
+});
+
+describe('WorkflowIODialogComponent reordering inputs and outputs', () => {
+  let component: WorkflowIODialogComponent;
+  let fixture: ComponentFixture<WorkflowIODialogComponent>;
+  let dialogRef: { close: jasmine.Spy };
+
+  const connector = (name: string) => ({
+    id: `${name}ConnectorId`,
+    name,
+    data_type: IOType.INT,
+    exposed: true,
+    position: { x: 0, y: 0 }
+  });
+  const workflowIO = (name: string) => ({
+    id: `${name}Id`,
+    operator_id: 'operatorId',
+    operator_name: 'operator',
+    connector_id: `${name}ConnectorId`,
+    connector_name: name,
+    data_type: IOType.INT,
+    position: { x: 0, y: 0 }
+  });
+  const workflowInput = (name: string) => ({
+    ...workflowIO(name),
+    name: `wf_${name}`,
+    type: IOTypeOption.REQUIRED
+  });
+  const ioInterfaceItem = (name: string) => ({
+    id: `${name}Id`,
+    name: `wf_${name}`,
+    data_type: IOType.INT,
+    type: IOTypeOption.REQUIRED
+  });
+
+  beforeEach(waitForAsync(() => {
+    dialogRef = { close: jasmine.createSpy('close') };
+    TestBed.configureTestingModule({
+      imports: [
+        FormsModule,
+        ReactiveFormsModule,
+        MaterialModule,
+        NgHetidaFlowchartModule
+      ],
+      declarations: [WorkflowIODialogComponent, ErrorVisualDirective],
+      providers: [
+        { provide: MatDialogRef, useValue: dialogRef },
+        {
+          provide: MAT_DIALOG_DATA,
+          useValue: {
+            editMode: true,
+            workflowTransformation: {
+              id: 'mockId',
+              revision_group_id: 'mockGroupId',
+              name: 'mock',
+              description: 'mock description',
+              category: 'EXAMPLES',
+              version_tag: '0.0.1',
+              released_timestamp: null,
+              disabled_timestamp: null,
+              state: RevisionState.DRAFT,
+              type: TransformationType.WORKFLOW,
+              documentation: null,
+              content: {
+                operators: [
+                  {
+                    id: 'operatorId',
+                    name: 'operator',
+                    inputs: ['a', 'b', 'c', 'd'].map(connector),
+                    outputs: ['x', 'y'].map(connector),
+                    position: { x: 0, y: 0 }
+                  }
+                ],
+                links: [],
+                inputs: ['a', 'b', 'c'].map(workflowInput),
+                outputs: ['x', 'y'].map(name => ({
+                  ...workflowIO(name),
+                  name: `wf_${name}`
+                })),
+                constants: [{ ...workflowIO('d'), name: null, value: '1' }]
+              },
+              // the order of the workflow, which may differ from the content
+              io_interface: {
+                inputs: ['c', 'a', 'b'].map(ioInterfaceItem),
+                outputs: ['y', 'x'].map(ioInterfaceItem)
+              },
+              test_wiring: { input_wirings: [], output_wirings: [] }
+            }
+          }
+        }
+      ]
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(WorkflowIODialogComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  const drop = (previousIndex: number, currentIndex: number) =>
+    ({ previousIndex, currentIndex }) as CdkDragDrop<unknown>;
+  const ids = (ios: { id: string }[]): string[] => ios.map(io => io.id);
+  const rowIds = (ioItemsArray: FormArray): string[] =>
+    ioItemsArray.controls.map(ioItem => ioItem.get('id').value);
+  const workflow = (): WorkflowTransformation =>
+    component.data.workflowTransformation;
+
+  it('should show the inputs and outputs in the order of the io interface', () => {
+    expect(rowIds(component.ioItemInputsArray)).toEqual([
+      'cId',
+      'aId',
+      'bId',
+      'dId'
+    ]);
+    expect(rowIds(component.ioItemOutputsArray)).toEqual(['yId', 'xId']);
+    // the preview is based on the content
+    expect(ids(workflow().content.inputs)).toEqual(['cId', 'aId', 'bId']);
+    expect(ids(workflow().content.outputs)).toEqual(['yId', 'xId']);
+  });
+
+  it('should order the io interface and the content like the moved rows', () => {
+    component._moveInput(drop(0, 2));
+    component._moveOutput(drop(1, 0));
+
+    expect(rowIds(component.ioItemInputsArray)).toEqual([
+      'aId',
+      'bId',
+      'cId',
+      'dId'
+    ]);
+    expect(ids(workflow().io_interface.inputs)).toEqual(['aId', 'bId', 'cId']);
+    expect(ids(workflow().content.inputs)).toEqual(['aId', 'bId', 'cId']);
+    expect(rowIds(component.ioItemOutputsArray)).toEqual(['xId', 'yId']);
+    expect(ids(workflow().io_interface.outputs)).toEqual(['xId', 'yId']);
+    expect(ids(workflow().content.outputs)).toEqual(['xId', 'yId']);
+    expect(
+      component.preview.components[0].inputs.map(input => input.name)
+    ).toEqual(['wf_a', 'wf_b', 'wf_c']);
+  });
+
+  it('should keep the position of a constant which becomes an input', () => {
+    component._moveInput(drop(3, 1));
+    const constant = component.ioItemInputsArray.at(1);
+    component._ioTypeOptionChanged(IOTypeOption.REQUIRED, constant);
+    constant.get('name').setValue('wf_d');
+    component._onOk();
+
+    const result = dialogRef.close.calls.mostRecent().args[0];
+    expect(ids(result.inputs)).toEqual(['cId', 'dId', 'aId', 'bId']);
+    expect(result.constants).toEqual([]);
+    expect(ids(result.outputs)).toEqual(['yId', 'xId']);
   });
 });

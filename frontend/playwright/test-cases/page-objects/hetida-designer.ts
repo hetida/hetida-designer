@@ -179,6 +179,33 @@ export class HetidaDesigner {
     await source.dragTo(flowChartGrid);
   }
 
+  /**
+   * Drags an item of a sortable list by its drag handle onto another item, which
+   * moves it to the position of that item.
+   *
+   * The pointer is moved in steps: the cdk drag and drop only starts dragging
+   * once the pointer moved a few pixels, and sorts the list while it moves.
+   */
+  public async dragByHandleOnto(
+    dragHandleTestId: string,
+    targetTestId: string
+  ): Promise<void> {
+    const center = async (testId: string) => {
+      const box = await this.page.getByTestId(testId).boundingBox();
+      if (box === null) {
+        throw new Error(`ERROR: ${testId} is not visible`);
+      }
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    };
+
+    const start = await center(dragHandleTestId);
+    const end = await center(targetTestId);
+    await this.page.mouse.move(start.x, start.y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(end.x, end.y, { steps: 20 });
+    await this.page.mouse.up();
+  }
+
   public async clickOnContextMenu(menuItem: string): Promise<void> {
     if (menuItem === '') {
       throw new Error('ERROR: Menu item must not be empty');

@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 from uuid import UUID, uuid4
 
 from hdutils import DataType
@@ -6,6 +7,7 @@ from hetdesrun.models.revision_selection import RevisionSelection
 from hetdesrun.models.util import enum_value_valid
 from hetdesrun.models.wiring import InputWiring
 from hetdesrun.persistence.models.io import (
+    IO,
     InputType,
     OperatorInput,
     OperatorOutput,
@@ -120,24 +122,26 @@ def get_connector_start_y_positioning_by_operator_output_name(
     }
 
 
-def order_operator_inputs(op_inputs: list[OperatorInput]) -> list[OperatorInput]:
-    """Orders operator inputs correctly (REQUIRED first)"""
+def order_like_trafo_ios[OperatorIO: (OperatorInput, OperatorOutput)](
+    operator_ios: list[OperatorIO], trafo_ios: Sequence[IO]
+) -> list[OperatorIO]:
+    """Orders operator inputs or outputs like the inputs or outputs of the transformation
 
-    required_operator_inputs: list[OperatorInput] = []
-    optional_operator_inputs: list[OperatorInput] = []
+    The order of the io interface of a transformation is set by the user, e.g. in the io dialog
+    of the frontend, which creates operators with their inputs and outputs in this order.
+    Optional inputs are not moved to the end, so an optional input which gets exposed appears
+    at its position.
 
-    for op_inp in op_inputs:
-        if op_inp.type is InputType.REQUIRED:
-            required_operator_inputs.append(op_inp)
-        elif op_inp.type is InputType.OPTIONAL:
-            optional_operator_inputs.append(op_inp)
-        else:
-            raise ValueError(
-                f"Operator Input with id {op_inp.id} with name {op_inp.name}"
-                f" has invalid type {op_inp.type} for ordering."
-            )
-
-    return required_operator_inputs + optional_operator_inputs
+    Operator inputs and outputs correspond to those of the transformation by name. Those without
+    a counterpart keep their order at the end.
+    """
+    position_by_name: dict[str | None, int] = {
+        trafo_io.name: position for position, trafo_io in enumerate(trafo_ios)
+    }
+    return sorted(
+        operator_ios,
+        key=lambda op_io: position_by_name.get(op_io.name, len(trafo_ios)),
+    )
 
 
 def fix_path_end_y_positions(workflow: TransformationRevision, operator: Operator) -> None:
@@ -923,8 +927,9 @@ def upgrade_workflow_operator_in_place(
         handle_new_operator_inputs(operator, new_trafo, to_keep_operator_inputs_by_name)
     )
 
-    operator.inputs = order_operator_inputs(
-        list(to_keep_operator_inputs_by_name.values()) + list(new_operator_inputs_by_name.values())
+    operator.inputs = order_like_trafo_ios(
+        list(to_keep_operator_inputs_by_name.values()) + list(new_operator_inputs_by_name.values()),
+        new_trafo.io_interface.inputs,
     )
 
     # Note: The workflow content is validated whenever it is assigned, including whether the
@@ -991,8 +996,10 @@ def upgrade_workflow_operator_in_place(
         handle_new_operator_outputs(operator, new_trafo, to_keep_operator_outputs_by_name)
     )
 
-    operator.outputs = list(to_keep_operator_outputs_by_name.values()) + list(
-        new_operator_outputs_by_name.values()
+    operator.outputs = order_like_trafo_ios(
+        list(to_keep_operator_outputs_by_name.values())
+        + list(new_operator_outputs_by_name.values()),
+        new_trafo.io_interface.outputs,
     )
 
     fix_links_outof_operator(workflow, operator, original_data_types_by_output_id)
