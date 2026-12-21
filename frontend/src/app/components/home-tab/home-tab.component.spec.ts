@@ -10,6 +10,8 @@ import { HomeTabComponent } from './home-tab.component';
 import { selectHashedTransformationLookupById } from 'src/app/store/transformation/transformation.selectors';
 import { ImportTrafosButtonComponent } from '../import-trafo/import-trafos-button.component';
 import { ImportDialogComponent } from '../import-trafo/import-trafo-dialog.component';
+import { ConfigService } from 'src/app/service/configuration/config.service';
+import { McpSetupDialogComponent } from '../mcp-setup-dialog/mcp-setup-dialog.component';
 
 describe('HomeTabComponent', () => {
   let component: HomeTabComponent;
@@ -19,6 +21,18 @@ describe('HomeTabComponent', () => {
   const mockTabItemService = jasmine.createSpy();
   const httpClientSpy = jasmine.createSpyObj('HttpClient', ['get']);
   const mockMatDialog = jasmine.createSpyObj('MatDialog', ['open']);
+  const mockConfigService = {
+    getConfig: () =>
+      of({
+        apiEndpoint: '/hdapi',
+        authEnabled: true,
+        authConfig: {
+          authority: 'https://auth.example.com/realms/hetida',
+          clientId: 'hetida-designer',
+          userNameAttribute: 'preferred_username'
+        }
+      })
+  };
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -40,6 +54,10 @@ describe('HomeTabComponent', () => {
         {
           provide: MatDialog,
           useValue: mockMatDialog
+        },
+        {
+          provide: ConfigService,
+          useValue: mockConfigService
         }
       ],
       declarations: [
@@ -61,5 +79,25 @@ describe('HomeTabComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('opens the MCP setup with the connection values of this instance', () => {
+    (
+      fixture.nativeElement.querySelector(
+        '[data-testid="open-mcp-setup"]'
+      ) as HTMLElement
+    ).click();
+    expect(mockMatDialog.open).toHaveBeenCalledWith(
+      McpSetupDialogComponent,
+      jasmine.objectContaining({
+        data: jasmine.objectContaining({
+          url: `${window.location.origin}/hdapi/mcp`,
+          authEnabled: true,
+          clientId: 'hetida-designer',
+          authServerMetadataUrl:
+            'https://auth.example.com/realms/hetida/.well-known/openid-configuration'
+        })
+      })
+    );
   });
 });

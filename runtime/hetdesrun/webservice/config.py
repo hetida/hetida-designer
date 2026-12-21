@@ -342,6 +342,85 @@ class RuntimeConfig(BaseSettings):
         validation_alias="HD_RESTRICT_TO_TRAFO_EXEC_SERVICE",
     )
 
+    mcp_enabled: bool = Field(
+        True,
+        validation_alias="HD_MCP_ENABLED",
+        description=(
+            "Offer the MCP endpoint /api/mcp, through which AI assistants with MCP support"
+            " (e.g. Claude Code) can search, read, create, change and test transformations."
+            " Only in backend mode."
+        ),
+    )
+    mcp_resource_url: str | None = Field(
+        None,
+        validation_alias="HD_MCP_RESOURCE_URL",
+        description=(
+            "Public URL of the MCP endpoint as MCP clients reach it, e.g."
+            " https://designer.example.com/hdapi/mcp. Required with auth: it is the resource"
+            " of the OAuth Protected Resource Metadata. Defaults to"
+            " http://localhost:8080/api/mcp."
+        ),
+    )
+    mcp_authorization_server: str | None = Field(
+        None,
+        validation_alias="HD_MCP_AUTHORIZATION_SERVER",
+        description=(
+            "Issuer URL of the OAuth authorization server (Keycloak realm) as the users'"
+            " browsers reach it. Defaults to <auth_url>/realms/<realm> of"
+            " HD_DASHBOARDING_FRONTEND_AUTH_SETTINGS."
+        ),
+    )
+    mcp_oauth_client_id: str | None = Field(
+        None,
+        validation_alias="HD_MCP_OAUTH_CLIENT_ID",
+        description=(
+            "OAuth client id MCP clients use to sign in. Defaults to the frontend's client id"
+            " from HD_DASHBOARDING_FRONTEND_AUTH_SETTINGS."
+        ),
+    )
+    mcp_oauth_callback_port: int = Field(
+        33418,
+        validation_alias="HD_MCP_OAUTH_CALLBACK_PORT",
+        description=(
+            "Local callback port of MCP clients with a fixed port (Claude Code: callbackPort);"
+            " the redirect URI to register at the Keycloak client is"
+            " http://localhost:<port>/callback."
+        ),
+    )
+    mcp_oauth_scopes: str = Field(
+        "openid offline_access",
+        validation_alias="HD_MCP_OAUTH_SCOPES",
+        description=(
+            "Space separated scopes advertised in the Protected Resource Metadata. MCP"
+            " clients request them when signing in; offline_access gives long-lived refresh"
+            " tokens. Empty string: advertise none."
+        ),
+    )
+    mcp_allowed_role: str | None = Field(
+        None,
+        validation_alias="HD_MCP_ALLOWED_ROLE",
+        description=(
+            "If set, the MCP tools may only be used with access tokens containing this role"
+            " (under HD_AUTH_ROLE_KEY, like HD_AUTH_ALLOWED_ROLE)."
+        ),
+    )
+    mcp_instructions: str = Field(
+        "",
+        validation_alias="HD_MCP_INSTRUCTIONS",
+        description=(
+            "Additional instructions for this designer instance, sent to MCP clients with"
+            " the server instructions, e.g. 'Write documentation in German.'"
+        ),
+    )
+    python_source_access_enabled: bool = Field(
+        True,
+        validation_alias="HD_PYTHON_SOURCE_ACCESS_ENABLED",
+        description=(
+            "Offer the MCP tools reading the source of the installed Python packages and of"
+            " the designer itself. Files are only read, never imported."
+        ),
+    )
+
     enable_caching_for_non_draft_trafos_for_execution: bool = Field(
         False,
         validation_alias="HD_ENABLE_CACHING_FOR_NON_DRAFT_TRAFOS_FOR_EXEC",

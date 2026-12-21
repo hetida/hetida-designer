@@ -1,13 +1,17 @@
 import { ComponentPortal } from '@angular/cdk/portal';
 import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { Store } from '@ngrx/store';
 import { combineLatest, Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { TransformationType } from 'src/app/enums/transformation-type';
 import { Transformation } from 'src/app/model/transformation';
 import { TransformationActionService } from 'src/app/service/transformation/transformation-action.service';
-import { ConfigService } from '../../service/configuration/config.service';
+import {
+  Configuration,
+  ConfigService
+} from '../../service/configuration/config.service';
 import { ContextMenuService } from 'src/app/service/context-menu/context-menu.service';
 import { LocalStorageService } from 'src/app/service/local-storage/local-storage.service';
 import { selectHashedTransformationLookupById } from 'src/app/store/transformation/transformation.selectors';
@@ -15,6 +19,8 @@ import { TransformationState } from 'src/app/store/transformation/transformation
 import { Utils } from 'src/app/utils/utils';
 import { TabItemService } from '../../service/tab-item/tab-item.service';
 import { TransformationContextMenuComponent } from '../transformation-context-menu/transformation-context-menu.component';
+import { McpSetupDialogComponent } from '../mcp-setup-dialog/mcp-setup-dialog.component';
+import { mcpConnection } from '../mcp-setup-dialog/mcp-connection';
 @Component({
   selector: 'hd-home-tab',
   templateUrl: './home-tab.component.html',
@@ -29,12 +35,14 @@ export class HomeTabComponent implements OnInit {
     private readonly tabItemService: TabItemService,
     private readonly contextMenuService: ContextMenuService,
     private readonly httpClient: HttpClient,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly dialog: MatDialog
   ) {}
 
   public lastOpened: Observable<Transformation[]> = of([]);
   public _version = '';
   public _userInfoText: string | undefined = '';
+  private _config: Configuration | undefined;
 
   ngOnInit(): void {
     this.httpClient
@@ -69,6 +77,7 @@ export class HomeTabComponent implements OnInit {
     );
 
     this.configService.getConfig().subscribe(config => {
+      this._config = config;
       this._userInfoText = config.userInfoText;
     });
   }
@@ -118,5 +127,17 @@ export class HomeTabComponent implements OnInit {
 
   public newComponent(): void {
     this.transformationActionService.newComponent();
+  }
+
+  /** How to use this designer instance with AI assistants via MCP, e.g. Claude Code */
+  public openMcpSetup(): void {
+    if (this._config === undefined) {
+      return;
+    }
+    this.dialog.open(McpSetupDialogComponent, {
+      width: '880px',
+      maxWidth: '95vw',
+      data: mcpConnection(this._config, window.location.href)
+    });
   }
 }

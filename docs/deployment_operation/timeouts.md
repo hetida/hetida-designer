@@ -10,6 +10,7 @@ When executing long-running workflows or when loading or sending huge amounts of
 * For the deprecated gunicorn mode (enabled by setting `HETIDA_DESIGNER_PURE_UVICORN` to `false`) the worker timeouts can be set via `TIMEOUT` and `GRACEFUL_TIMEOUT` environment variables on the backend / runtime service. See the gunicorn documentation of [timeout](https://gunicorn.org/reference/settings/#timeout) and [graceful_timeout](https://gunicorn.org/reference/settings/#graceful_timeout).
 * Requests to send or receive data from the runtime to the adapter or requests to execute workflows/components from the backend to the runtime can cause timeouts. These timeouts can be set via the `EXTERNAL_REQUEST_TIMEOUT` envirionment variables on the backend / runtime service.
 * If running in kubernetes using an ingress, the ingress may have its own timeout settings.
+* Test executions and unit test runs by AI assistants via the [MCP endpoint](./mcp.md) are subject to the same timeouts, and additionally to the tool timeout of the MCP client (Claude Code: `MCP_TOOL_TIMEOUT` in milliseconds).
 
 ## Keep-alive timeout
 

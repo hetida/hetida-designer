@@ -335,6 +335,25 @@ def init_app() -> FastAPI:  # noqa: PLR0912,PLR0915
             dependencies=get_auth_deps(),
         )
 
+    if (
+        get_config().is_backend_service
+        and len(get_config().restrict_to_trafo_exec_service) == 0
+        and get_config().mcp_enabled
+    ):
+        # Mounted after all routes: the MCP app is mounted at the root and must not shadow
+        # other routes. Before the logfire instrumentation, which wraps the app.
+        try:
+            from hetdesrun.mcp.server import mount_mcp  # noqa: PLC0415 # only in backend mode
+        except ModuleNotFoundError as e:
+            # e.g. a development environment not yet synced to the dependencies
+            logger.error(
+                "The MCP endpoint is not available, since a package is missing: %s."
+                " Install the dependencies of requirements.txt (pipt sync).",
+                str(e),
+            )
+        else:
+            mount_mcp(app)
+
     if get_config().otel_via_logfire_active:
         logfire.configure(
             send_to_logfire=False,
