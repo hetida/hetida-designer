@@ -1188,4 +1188,157 @@ describe('WiringDialogComponent', () => {
     expect(outputWiring?.ref_key).toBeUndefined();
     expect(outputWiring?.type).toBeUndefined();
   });
+
+  describe('metadata of a thing node', () => {
+    const adapterList: Adapter[] = [
+      {
+        id: 'demo-adapter-python',
+        name: 'Python-Demo-Adapter',
+        url: 'https://dummy.de'
+      }
+    ];
+
+    /** Both plants offer the metadata "Temperature Unit" with a filter */
+    const temperatureUnitOf = (plant: string): SourceSinkNode => ({
+      id: `root.${plant}.plant_temperature_unit`,
+      name: 'Temperature Unit',
+      thingNodeId: `root.${plant}`,
+      type: AdapterDataType.METADATA_STRING,
+      visible: true,
+      path: plant,
+      metadataKey: 'Temperature Unit',
+      filters: {
+        latex_mode: { name: 'Latex', type: 'free_text', required: false }
+      } as unknown as SourceSinkNode['filters']
+    });
+
+    const metadataWiring = (
+      inputName: string,
+      plant: string,
+      key: string,
+      filters: Record<string, string>
+    ): InputWiring => ({
+      workflow_input_name: inputName,
+      adapter_id: 'demo-adapter-python',
+      ref_id: `root.${plant}`,
+      ref_id_type: 'THINGNODE',
+      ref_key: key,
+      type: AdapterDataType.METADATA_STRING,
+      filters
+    });
+
+    const openWith = (inputWirings: InputWiring[]): WiringDialogComponent => {
+      TestBed.overrideProvider(MAT_DIALOG_DATA, {
+        useValue: {
+          title: 'test',
+          wiringItem: {
+            id: 'mockWiringId1',
+            test_wiring: { input_wirings: inputWirings, output_wirings: [] },
+            io_interface: {
+              inputs: inputWirings.map(wiring => ({
+                id: `${wiring.workflow_input_name}Id`,
+                name: wiring.workflow_input_name,
+                data_type: IOType.STRING,
+                type: IOTypeOption.REQUIRED
+              })),
+              outputs: []
+            },
+            name: 'mockWiring',
+            version_tag: '1.1.1.mock'
+          },
+          adapterList
+        }
+      });
+      // The structure below a plant
+      mockAdapterService.getNodesOfAdapter.and.callFake(
+        (_url: string, parentThingNodeId?: string) =>
+          of({
+            id: 0,
+            name: 'plant',
+            thingNodes: [],
+            sources: [
+              temperatureUnitOf((parentThingNodeId ?? '').split('.')[1])
+            ],
+            sinks: []
+          })
+      );
+
+      const fixtureLocal = TestBed.createComponent(WiringDialogComponent);
+      fixtureLocal.detectChanges();
+      return fixtureLocal.componentInstance;
+    };
+
+    const uiWiringOf = (
+      componentLocal: WiringDialogComponent,
+      index: number
+    ): { uiWiring: UiItemWiring; filters: unknown[] } => {
+      const formGroup = componentLocal.inputFormArray.controls[
+        index
+      ] as FormGroup;
+      return {
+        uiWiring: formGroup.getRawValue(),
+        filters: componentLocal._textFiltersFormArray(formGroup).getRawValue()
+      };
+    };
+
+    const confirmedInputWirings = (
+      componentLocal: WiringDialogComponent
+    ): InputWiring[] | undefined => {
+      const confirmSpy = spyOn(componentLocal.confirmClick, 'emit');
+      componentLocal._onOk();
+      return confirmSpy.calls.mostRecent().args[0]?.test_wiring.input_wirings;
+    };
+
+    it('should keep the filter values of the source standing for it', () => {
+      // Arrange
+      const inputWirings = [
+        metadataWiring('unitA', 'plantA', 'Temperature Unit', {
+          latex_mode: 'yes'
+        }),
+        metadataWiring('unitB', 'plantB', 'Temperature Unit', {
+          latex_mode: 'no'
+        })
+      ];
+
+      // Act
+      const componentLocal = openWith(inputWirings);
+
+      // Assert
+      expect(mockAdapterService.getNodesOfAdapter).toHaveBeenCalledWith(
+        'https://dummy.de',
+        'root.plantA'
+      );
+      const unitA = uiWiringOf(componentLocal, 0);
+      expect(unitA.uiWiring.displayName).toBe('Temperature Unit');
+      expect(unitA.uiWiring.nodePath).toBe('plantA');
+      expect(unitA.filters).toEqual([
+        jasmine.objectContaining({ value_latex_mode: 'yes' })
+      ]);
+      const unitB = uiWiringOf(componentLocal, 1);
+      expect(unitB.uiWiring.nodePath).toBe('plantB');
+      expect(unitB.filters).toEqual([
+        jasmine.objectContaining({ value_latex_mode: 'no' })
+      ]);
+      const confirmed = confirmedInputWirings(componentLocal);
+      expect(confirmed?.[0]).toEqual(jasmine.objectContaining(inputWirings[0]));
+      expect(confirmed?.[1]).toEqual(jasmine.objectContaining(inputWirings[1]));
+    });
+
+    it('should not miss a source when the metadata has none', () => {
+      // Arrange: wired via the metadata menu of the thing node
+      const inputWiring = metadataWiring('name', 'plantA', 'Plant Name', {});
+
+      // Act
+      const componentLocal = openWith([inputWiring]);
+
+      // Assert
+      expect(mockMatDialog.open).not.toHaveBeenCalled();
+      const name = uiWiringOf(componentLocal, 0);
+      expect(name.uiWiring.displayName).toBe('Plant Name');
+      expect(name.filters).toEqual([]);
+      expect(confirmedInputWirings(componentLocal)?.[0]).toEqual(
+        jasmine.objectContaining(inputWiring)
+      );
+    });
+  });
 });

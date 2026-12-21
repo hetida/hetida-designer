@@ -496,6 +496,23 @@ export class BackendApi {
     }
   }
 
+  /** The url under which the backend reaches the adapter with this id */
+  public async getAdapterUrl(adapterId: string): Promise<string> {
+    const response = await this.request.get(`${this.apiUrl}/adapters`);
+    if (!response.ok()) {
+      throw new Error(
+        `Could not read the adapters: ${response.status()} ${response.statusText()}`
+      );
+    }
+
+    const adapters = (await response.json()) as { id: string; url: string }[];
+    const adapter = adapters.find(candidate => candidate.id === adapterId);
+    if (adapter === undefined) {
+      throw new Error(`Adapter ${adapterId} is not registered`);
+    }
+    return adapter.url.replace(/\/+$/, '');
+  }
+
   public async getTransformation(id: string): Promise<Transformation> {
     const response = await this.request.get(
       `${this.apiUrl}/transformations/${id}`

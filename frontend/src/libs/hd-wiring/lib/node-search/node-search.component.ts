@@ -51,7 +51,12 @@ export class NodeSearchComponent implements OnInit {
 
     this.nodeClick.emit({
       node,
-      event
+      event,
+      // Like in the tree, a source or sink with metadataKey stands for
+      // metadata of its thing node.
+      nodeSourceType: Utils.isDefined(node.metadataKey)
+        ? 'THINGNODE'
+        : this.nodeSourceType
     });
   }
 
