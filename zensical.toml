@@ -67,7 +67,8 @@ nav = [
         { "Reproducibility and Deserialization" = "user_guide/repr_pitfalls.md"},
         { "Optional Inputs / Default Values" = "user_guide/default_values.md"},
         { "Visualizations / Plots" = "user_guide/visualizations.md"},
-        { "Dashboarding" = "user_guide/dashboarding.md"}
+        { "Dashboarding" = "user_guide/dashboarding.md"},
+        { "Working with AI Assistants (MCP)" = "user_guide/mcp_server.md"}
     ]},
     { "Component Writing" = [
         "user_guide/component_writing/index.md",
@@ -127,6 +128,7 @@ nav = [
   ]},
   { "Deployment / Operation" = [
     { "Authentication" = "deployment_operation/authentication.md" },
+    { "MCP Endpoint" = "deployment_operation/mcp.md" },
     { "Managing Python Dependencies" = "deployment_operation/managing_python_dependencies.md" },
     { "Security Hints" = "deployment_operation/security_hints.md" },
     { "Kubernetes Setup" = "deployment_operation/kubernetes.md" },

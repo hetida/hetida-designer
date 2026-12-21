@@ -99,6 +99,9 @@ Using the default settings, backend and runtime will use the access token when m
 * `HD_AUTH_LEEWAY_SECONDS`: Defaults to `30`. Tolerated clock skew in seconds between your auth provider and hetida designer when checking the time based claims `exp` (expiration), `nbf` (not before) and `iat` (issued at) of tokens. If the clock of the auth provider is slightly ahead, tokens used right after being issued are otherwise rejected with `invalid_claim: The token was issued in the future`. Keep it small, at most a few minutes, since expired tokens are accepted for this long. `0` disables the leeway.
 
 
+## MCP endpoint
+AI assistants sign in to the [MCP endpoint](./mcp.md) of the backend with the same Keycloak realm, by default with the frontend client. This needs the redirect URI `http://localhost:33418/callback` and the client scope `offline_access` at that client, or a separate client for MCP. See [MCP endpoint](./mcp.md#keycloak-client) for both variants and their security considerations.
+
 ## Enabling Authentication for adapters
 As explained above, hetida designer backend/runtime will by default (`HD_EXTERNAL_AUTH_MODE` is set to `FORWARD_OR_FIXED`) forward any bearer access token when making http requests to adapter webservices, if the respective environment variables `HD_USE_AUTH` are set to `true`.
 

@@ -47,6 +47,11 @@ FROM runtime_base AS application_base
 COPY ./runtime /app
 COPY ./VERSION /app/VERSION
 COPY ./hdctl /hdctl
+# Markdown documentation (without images and diagrams) for the MCP tools search_docs and read_doc
+COPY ./docs/user_guide /app/docs/user_guide
+COPY ./docs/integration_guide /app/docs/integration_guide
+COPY ./docs/deployment_operation /app/docs/deployment_operation
+COPY ./docs/*.md /app/docs/
 
 RUN chmod +x /app/start.sh
 RUN mkdir -p /mnt/obj_repo && chmod -R a+rw /mnt/obj_repo
@@ -59,6 +64,11 @@ FROM base AS test
 ENV ARROW_DEFAULT_MEMORY_POOL=jemalloc
 COPY ./runtime /app
 COPY ./VERSION /app/VERSION
+# Markdown documentation (without images and diagrams) for the MCP tools search_docs and read_doc
+COPY ./docs/user_guide /app/docs/user_guide
+COPY ./docs/integration_guide /app/docs/integration_guide
+COPY ./docs/deployment_operation /app/docs/deployment_operation
+COPY ./docs/*.md /app/docs/
 RUN chmod +x /app/start.sh
 
 RUN UV_NO_CACHE=true UV_COMPILE_BYTECODE=1 ./pipt sync-system --dev

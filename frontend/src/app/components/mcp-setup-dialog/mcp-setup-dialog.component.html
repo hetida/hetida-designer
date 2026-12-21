@@ -1,0 +1,105 @@
+<div class="d-flex content-space-between" mat-dialog-title>
+  <h4 class="m-0 d-flex align-items-center">
+    <span>Use with AI assistants (MCP)</span>
+  </h4>
+  <button
+    (click)="close()"
+    mat-icon-button
+    data-testid="close-mcp-setup-dialog"
+  >
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+<mat-dialog-content class="mcp-setup" data-testid="mcp-setup-dialog">
+  <p>
+    AI assistants with MCP support, e.g. Claude Code in VS Code, can search,
+    read, create, change, test and release the components and workflows of this
+    designer instance{{ connection.authEnabled ? ' with your account' : '' }}.
+    Their changes are stored right away: reload the designer page to see them,
+    and do not edit the same transformation here at the same time.
+  </p>
+
+  <h5>Connection values</h5>
+  <table class="mcp-setup__values">
+    @for (item of values; track item.testId) {
+      <tr>
+        <th>{{ item.label }}</th>
+        <td>
+          <code [attr.data-testid]="item.testId">{{ item.value }}</code>
+        </td>
+        <td>
+          <button
+            mat-icon-button
+            type="button"
+            (click)="copy(item.value)"
+            [title]="copied === item.value ? 'Copied!' : 'Copy'"
+            [attr.data-testid]="item.testId + '-copy'"
+          >
+            <mat-icon>{{
+              copied === item.value ? 'check' : 'content_copy'
+            }}</mat-icon>
+          </button>
+        </td>
+      </tr>
+    }
+  </table>
+
+  <h5>Claude Code (VS Code or terminal)</h5>
+  <ol>
+    <li>
+      Add the server, once, by running this command in a terminal:
+      <div class="mcp-setup__command">
+        <code data-testid="mcp-claude-code-command">{{ command }}</code>
+        <button
+          mat-icon-button
+          type="button"
+          (click)="copy(command)"
+          [title]="copied === command ? 'Copied!' : 'Copy command'"
+          data-testid="mcp-claude-code-command-copy"
+        >
+          <mat-icon>{{
+            copied === command ? 'check' : 'content_copy'
+          }}</mat-icon>
+        </button>
+      </div>
+    </li>
+    @if (connection.authEnabled) {
+      <li>
+        In the Claude Code chat in VS Code, enter <code>/mcp</code>, select
+        {{ serverName }} and sign in: the browser shows the usual login of this
+        designer.
+      </li>
+    }
+    <li>
+      Ask for what you need, e.g. "Find a hetida designer component for
+      resampling time series" or "Write a new hetida designer component which
+      ..., with unit tests". Claude Code asks before using a tool unless you
+      allow it.
+    </li>
+  </ol>
+
+  <h5>Other MCP clients</h5>
+  <p>
+    Configure an HTTP MCP server with the URL above.
+    @if (connection.authEnabled) {
+      For signing in they need OAuth with a configurable client id; their
+      redirect URI must be registered at this Keycloak client by the
+      administrators of this designer.
+    }
+    See the
+    <a [href]="documentationUrl" target="_blank" rel="noopener">documentation</a
+    >.
+  </p>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button
+    color="primary"
+    mat-raised-button
+    (click)="close()"
+    data-testid="close-btn-mcp-setup-dialog"
+  >
+    Close
+  </button>
+</mat-dialog-actions>
