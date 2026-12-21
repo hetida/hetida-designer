@@ -775,7 +775,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         )
       );
 
-      if (ioItem.data_type === IOType.SERIES) {
+      if (this._isTimestampRangeType(ioItem.data_type)) {
         this._getControlOrFail(formGroup, 'timestampRange').setValidators(
           this._timestampRangeValidation(formGroup)
         );
@@ -1124,6 +1124,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       case IOType.PLOTLYJSON:
       case IOType.DATAFRAME:
       case IOType.MULTITSFRAME:
+      case IOType.SINGLETSFRAME:
         try {
           JSON.parse(controlValue);
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -1232,7 +1233,11 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
   }
 
   public _isTimestampRangeType(type: IOType): boolean {
-    return type === IOType.SERIES || type === IOType.MULTITSFRAME;
+    return (
+      type === IOType.SERIES ||
+      type === IOType.MULTITSFRAME ||
+      type === IOType.SINGLETSFRAME
+    );
   }
 
   public _hasTextFilter(abstractControl: AbstractControl): boolean {
@@ -1601,10 +1606,9 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
         if (Utils.isDefined(uiWiring.rawValue)) {
           filters.value = uiWiring.rawValue;
         }
-        // Apply timestamp only for series and for non manual selection.
+        // Apply timestamp only for timeseries types and for non manual selection.
         if (
-          (uiWiring.ioType === IOType.SERIES ||
-            uiWiring.ioType === IOType.MULTITSFRAME) &&
+          this._isTimestampRangeType(uiWiring.ioType) &&
           Utils.isNullOrUndefined(uiWiring.rawValue)
         ) {
           const timestampRange = uiWiring.timestampRange;
@@ -1871,6 +1875,18 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
           ]
         };
         break;
+      case IOType.SINGLETSFRAME:
+        // A single, possibly multi-dimensional timeseries: no "metric" column,
+        // but arbitrarily many value columns.
+        exampleValue = {
+          value: [1.0, 1.2, 0.5],
+          timestamp: [
+            '2019-08-01T15:42:36.000Z',
+            '2019-08-01T15:45:36.000Z',
+            '2019-08-01T15:48:36.000Z'
+          ]
+        };
+        break;
       case IOType.ANY:
         exampleValue = {
           a: true,
@@ -2124,6 +2140,7 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
       ioType === IOType.SERIES ||
       ioType === IOType.DATAFRAME ||
       ioType === IOType.MULTITSFRAME ||
+      ioType === IOType.SINGLETSFRAME ||
       ioType === IOType.ANY
     ) {
       isJsonType = true;

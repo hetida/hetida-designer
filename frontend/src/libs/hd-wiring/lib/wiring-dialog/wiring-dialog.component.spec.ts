@@ -21,6 +21,7 @@ import {
   InputWiring,
   SourceSinkNode
 } from '../adapter-http.service';
+import { JsonEditorComponent, JsonEditorModalData } from '../json-editor';
 import { MaterialModule } from '../material.module';
 import { NodeClickEvent } from '../node-click/node-click';
 import { WiringChangeEvent } from '../node-wiring-context-menu';
@@ -221,6 +222,153 @@ describe('WiringDialogComponent', () => {
     expect(uiWiring.ioItemId).toBe('mockInput1Id');
     expect(uiWiring.rawValue).toBe('testRawValue');
   });
+
+  const createComponentWithOneInputOfType = (
+    dataType: IOType,
+    inputWirings: InputWiring[] = [],
+    adapterList: Adapter[] = []
+  ): {
+    fixture: ComponentFixture<WiringDialogComponent>;
+    component: WiringDialogComponent;
+  } => {
+    const mockTransformation: WiringItem = {
+      id: 'mockWiringId1',
+      test_wiring: {
+        input_wirings: inputWirings,
+        output_wirings: []
+      },
+      io_interface: {
+        inputs: [
+          {
+            id: 'mockInput1Id',
+            name: 'mockInput1',
+            data_type: dataType,
+            type: IOTypeOption.REQUIRED
+          }
+        ],
+        outputs: []
+      },
+      name: 'mockWiring',
+      version_tag: '1.1.1.mock'
+    };
+    TestBed.overrideProvider(MAT_DIALOG_DATA, {
+      useValue: {
+        title: 'test',
+        wiringItem: mockTransformation,
+        adapterList
+      }
+    });
+    const fixtureLocal = TestBed.createComponent(WiringDialogComponent);
+    const componentLocal = fixtureLocal.componentInstance;
+    componentLocal.adapterList = adapterList;
+    fixtureLocal.detectChanges();
+    return { fixture: fixtureLocal, component: componentLocal };
+  };
+
+  for (const dataType of [
+    IOType.SERIES,
+    IOType.DATAFRAME,
+    IOType.MULTITSFRAME,
+    IOType.SINGLETSFRAME,
+    IOType.ANY
+  ]) {
+    it(`should enter a manual ${dataType} input in the json editor`, () => {
+      // Arrange
+      (mockMatDialog.open as jasmine.Spy).and.returnValue({
+        afterClosed: () => of('{}')
+      });
+      const { fixture: fixtureLocal } =
+        createComponentWithOneInputOfType(dataType);
+      const valueInput: HTMLInputElement =
+        fixtureLocal.nativeElement.querySelector(
+          '[data-testid="mockinput1-value-input-wiring-dialog"]'
+        );
+
+      // Act
+      valueInput.click();
+
+      // Assert
+      expect(valueInput.readOnly).toBeTrue();
+      expect(mockMatDialog.open).toHaveBeenCalledTimes(1);
+      const [dialogComponent, dialogConfig] = (
+        mockMatDialog.open as jasmine.Spy
+      ).calls.mostRecent().args;
+      expect(dialogComponent).toBe(JsonEditorComponent);
+      const dialogData = dialogConfig.data as JsonEditorModalData;
+      expect(dialogData.dataType).toBe(dataType);
+      expect(JSON.parse(dialogData.exampleValue ?? 'null')).not.toBeNull();
+    });
+  }
+
+  for (const dataType of [
+    IOType.SERIES,
+    IOType.DATAFRAME,
+    IOType.MULTITSFRAME,
+    IOType.SINGLETSFRAME
+  ]) {
+    it(`should reject a manual ${dataType} input which is no json`, () => {
+      // Arrange
+      const { component: componentLocal } =
+        createComponentWithOneInputOfType(dataType);
+      const rawValueControl =
+        componentLocal.inputFormArray.controls[0].get('rawValue');
+
+      // Act
+      rawValueControl?.setValue('{"timestamp": [');
+
+      // Assert
+      expect(rawValueControl?.errors?.message).toBe('invalid JSON');
+    });
+  }
+
+  for (const [dataType, adapterDataType] of [
+    [IOType.SERIES, AdapterDataType.TIME_SERIES_FLOAT],
+    [IOType.MULTITSFRAME, AdapterDataType.MULTITSFRAME],
+    [IOType.SINGLETSFRAME, AdapterDataType.SINGLETSFRAME]
+  ] as const) {
+    it(`should keep the timestamp range of a ${dataType} input from an adapter`, () => {
+      // Arrange
+      const adapterList: Adapter[] = [
+        { id: 'testid', name: 'my test adapter', url: 'https://dummy.de' }
+      ];
+      mockAdapterService.getOneSource.and.returnValue(
+        of({
+          id: 'someNodeId',
+          name: 'testMockNode',
+          thingNodeId: 'oneTestThingNodeId',
+          type: adapterDataType,
+          visible: true,
+          path: 'some/test/path'
+        })
+      );
+      const { component: componentLocal } = createComponentWithOneInputOfType(
+        dataType,
+        [
+          {
+            workflow_input_name: 'mockInput1',
+            adapter_id: adapterList[0].id,
+            ref_id: 'someNodeId',
+            ref_id_type: 'SOURCE',
+            type: adapterDataType,
+            filters: { timestampFrom: 'now - 1d', timestampTo: 'now' }
+          }
+        ],
+        adapterList
+      );
+      const confirmSpy = spyOn(componentLocal.confirmClick, 'emit');
+
+      // Act
+      componentLocal._onOk();
+
+      // Assert
+      const inputWiring =
+        confirmSpy.calls.mostRecent().args[0]?.test_wiring.input_wirings[0];
+      expect(inputWiring?.filters).toEqual({
+        timestampFrom: 'now - 1d',
+        timestampTo: 'now'
+      });
+    });
+  }
 
   it('should create form control with wiring from adapter', () => {
     // the name of io item is used to associate the wiring with his io item
