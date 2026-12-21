@@ -324,7 +324,6 @@ export class WiringDialogComponent implements OnInit {
           const dataSourceSink$: Observable<
             SourceSinkNode | ThingNode | null
           >[] = wirings
-            .filter(wiring => wiring.ref_id_type !== 'THINGNODE')
             .filter(wiring => {
               // If 'wiring.uri' is not null or undefined on loading,
               // it falls back to 'Specify URI' as a selected adapter and reset the wiring.
@@ -416,16 +415,10 @@ export class WiringDialogComponent implements OnInit {
                             source => source.metadataKey === wiring.ref_key
                           );
                         }
-                        return new Observable<
-                          SourceSinkNode | ThingNode | null
-                        >(observer => {
-                          if (foundSourceOrSink) {
-                            observer.next(foundSourceOrSink);
-                            observer.complete();
-                          } else {
-                            observer.error(wiring);
-                          }
-                        });
+                        // Metadata wired via the metadata menu of the thing node need
+                        // not have a source or sink of its own, then there is nothing
+                        // to show beyond the metadata key.
+                        return of(foundSourceOrSink ?? null);
                       })
                     );
                   break;
@@ -577,36 +570,26 @@ export class WiringDialogComponent implements OnInit {
         nodePath = (nodesHash[nodeId] as SourceSinkNode)?.path ?? null;
         if (
           Utils.isNullOrUndefined(nodePath) &&
-          Utils.isDefined(inputOrOutputWiring.ref_key)
+          inputOrOutputWiring.ref_id_type === 'THINGNODE'
         ) {
-          // For metadata wirings nodesHash is keyed by the id of the source or
-          // sink providing the metadata, not by the thing node id of the wiring.
-          const metadataNode = Object.values(nodesHash).find(
-            nodeHash =>
-              (nodeHash as SourceSinkNode).metadataKey ===
-              inputOrOutputWiring.ref_key
-          ) as SourceSinkNode | undefined;
-          nodePath = metadataNode?.path ?? null;
+          nodePath =
+            this._metadataSourceOrSink(nodesHash, inputOrOutputWiring)?.path ??
+            null;
         }
       }
 
       // Load filters.
       if (nodeId) {
         let filters;
-        // Don't load filters from sources with selected metadata.
-        if (Utils.isNullOrUndefined(inputOrOutputWiring.ref_key)) {
-          if (inputOrOutputWiring.ref_id_type === 'THINGNODE') {
-            // Not sure if this part is used any more.
-            for (const nodeHash of Object.values(nodesHash)) {
-              const nodeHashObj: SourceSinkNode = nodeHash as SourceSinkNode;
-              if (nodeHashObj.metadataKey === inputOrOutputWiring.ref_key) {
-                filters =
-                  (nodesHash[nodeHashObj.id] as SourceSinkNode)?.filters ?? [];
-              }
-            }
-          } else {
-            filters = (nodesHash[nodeId] as SourceSinkNode)?.filters ?? [];
-          }
+        if (inputOrOutputWiring.ref_id_type === 'THINGNODE') {
+          // Metadata of a thing node has the filters of the source or sink
+          // standing for it, if there is one.
+          filters =
+            this._metadataSourceOrSink(nodesHash, inputOrOutputWiring)
+              ?.filters ?? [];
+        } else if (Utils.isNullOrUndefined(inputOrOutputWiring.ref_key)) {
+          // Metadata of a source or sink has no filters of its own.
+          filters = (nodesHash[nodeId] as SourceSinkNode)?.filters ?? [];
         }
 
         if (filters) {
@@ -1897,6 +1880,21 @@ ${this._timestampRangeQueryDelimiter}${tmpInputWiring.filters.timestampTo}`;
     }
 
     return exampleValue;
+  }
+
+  /**
+   * The source or sink standing for the metadata of a thing node a wiring refers to, if the
+   * adapter offers one. nodesHash is keyed by its own id, not by the thing node id of the wiring.
+   */
+  private _metadataSourceOrSink(
+    nodesHash: SourcesSinksHash,
+    inputOrOutputWiring: InputOrOutputWiring
+  ): SourceSinkNode | undefined {
+    return Object.values(nodesHash).find(
+      node =>
+        (node as SourceSinkNode).thingNodeId === inputOrOutputWiring.ref_id &&
+        (node as SourceSinkNode).metadataKey === inputOrOutputWiring.ref_key
+    ) as SourceSinkNode | undefined;
   }
 
   private _getTextFilters(
