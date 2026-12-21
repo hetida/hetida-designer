@@ -2,6 +2,7 @@
 - feature: The new button "Auto layout" in the toolbar of draft workflows arranges the workflow from left to right along its links: operators in layers by the links leading to them, with as few link crossings as possible, workflow inputs left of the operator inputs they feed and workflow outputs right of the operator outputs they come from. Bend points of links are removed. The workflow is saved like after any other change in the editor.
 - change: "Upgrade workflow operators" orders the inputs and outputs of each operator like those of its transformation. Before, it moved optional inputs behind the required ones and kept the previous order of the operator, so a changed order of the transformation was not taken over. Operators of existing workflows may therefore change the order of their inputs and outputs on the next upgrade, their links are kept.
 - fix: Saving the io dialog of a workflow placed the workflow inputs of an operator one row too low per optional input before them which is not exposed.
+- fix: The execution dialog offers the json editor with an example for manual SINGLETSFRAME inputs again, like for SERIES, DATAFRAME and MULTITSFRAME, and rejects input which is no valid JSON. For SINGLETSFRAME inputs wired to an adapter source it offers the time range selection again, without which such executions failed unless a time interval was set globally. Both got lost in 0.14.5.
 
 ## 0.14.13
 
