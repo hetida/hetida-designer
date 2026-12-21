@@ -6,6 +6,7 @@ from urllib.parse import quote
 
 import pytest
 
+from hetdesrun.adapters.generic_rest.external_types import ExternalType
 from hetdesrun.models.adapter_data import RefIdType
 from hetdesrun.models.wiring import (
     InputWiring,
@@ -225,21 +226,47 @@ def test_uri_query_filters_and_fragment_both_applied(
         (OutputWiring, blob_adapter_output_wiring_dict),
     ],
 )
+@pytest.mark.parametrize("type_in_fragment", [False, True])
 def test_uri_metadata_wiring_equals_wiring_from_fields(
-    wiring_class: type[InputWiring] | type[OutputWiring], wiring_dict: dict
+    wiring_class: type[InputWiring] | type[OutputWiring],
+    wiring_dict: dict,
+    type_in_fragment: bool,
 ) -> None:
     uri = (
         f"hd://{wiring_dict['adapter_id']}/{wiring_dict['ref_id']}"
         f"#ref_key={quote(wiring_dict['ref_key'], safe='')}"
         f"&ref_id_type={wiring_dict['ref_id_type']}"
     )
-    wiring_from_uri = uri_wiring(wiring_class, uri, type=wiring_dict["type"])
+    if type_in_fragment:
+        wiring_from_uri = uri_wiring(wiring_class, uri + f"&type={wiring_dict['type']}")
+    else:
+        wiring_from_uri = uri_wiring(wiring_class, uri, type=wiring_dict["type"])
     wiring_from_fields = wiring_class(**wiring_dict)
 
     not_compared = {"uri", "workflow_input_name", "workflow_output_name"}
     assert wiring_from_uri.model_dump(exclude=not_compared) == wiring_from_fields.model_dump(
         exclude=not_compared
     )
+
+
+@pytest.mark.parametrize("wiring_class", [InputWiring, OutputWiring])
+@pytest.mark.parametrize(
+    "type_in_fragment",
+    # parentheses may be url encoded or not
+    ["timeseries(float)", quote("timeseries(float)", safe="")],
+)
+def test_uri_fragment_sets_type(
+    wiring_class: type[InputWiring] | type[OutputWiring], type_in_fragment: str
+) -> None:
+    wiring = uri_wiring(
+        wiring_class,
+        f"hd://demo-adapter-python/root.plantA.picklingUnit.influx.temp?x=1#type={type_in_fragment}",
+    )
+
+    assert wiring.adapter_id == "demo-adapter-python"
+    assert wiring.ref_id == "root.plantA.picklingUnit.influx.temp"
+    assert wiring.filters == {"x": "1"}
+    assert wiring.type == ExternalType.TIMESERIES_FLOAT
 
 
 def test_uri_fragment_sets_attrs_and_use_default_value() -> None:
@@ -267,13 +294,15 @@ def test_uri_fragment_attrs_and_use_default_value_ignored_for_output_wiring() ->
 def test_uri_fragment_overrides_wiring_fields() -> None:
     wiring = InputWiring(
         workflow_input_name="wf_io",
-        uri="hd://sql-adapter/tbl#ref_key=new&use_default_value=false",
+        uri="hd://sql-adapter/tbl#ref_key=new&use_default_value=false&type=dataframe",
         ref_key="old",
         use_default_value=True,
+        type="timeseries(float)",
     )
 
     assert wiring.ref_key == "new"
     assert wiring.use_default_value is False
+    assert wiring.type == ExternalType.DATAFRAME
 
 
 def test_uri_query_keys_named_like_fragment_fields_are_filters() -> None:
@@ -292,6 +321,7 @@ def test_uri_query_keys_named_like_fragment_fields_are_filters() -> None:
         ("refkey=abc", "Extra inputs are not permitted"),
         ("ref_key=a&ref_key=b", r"\['ref_key'\] more than once"),
         ("ref_id_type=PLANT", "Input should be 'SOURCE', 'SINK' or 'THINGNODE'"),
+        ("type=timeseries(complex)", r"Input should be .* input_value='timeseries\(complex\)'"),
         ("attrs=" + quote("{broken", safe=""), "attrs is not valid json"),
         ("attrs=" + quote("[1, 2]", safe=""), "Input should be a valid dictionary"),
     ],
@@ -356,6 +386,11 @@ def test_uri_wiring_with_explicit_adapter_id_and_null_ref_id(
         (
             "hd://sql-adapter/n#ref_id_type=THINGNODE",
             {"type": "metadata(any)"},
+            "requires additional fields",
+        ),
+        (
+            "hd://sql-adapter/n#ref_id_type=THINGNODE&type=metadata(any)",
+            {},
             "requires additional fields",
         ),
         ("hd://sql-adapter", {"adapter_id": "sql-adapter"}, "ref_id must be provided"),

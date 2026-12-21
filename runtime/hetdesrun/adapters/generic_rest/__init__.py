@@ -82,7 +82,17 @@ def validate_type_and_ref_id(
         ) from e
 
     if len(corresponding_types) < len(wf_in_out_name_to_filtered_source_or_sink_mapping):
-        raise AdapterClientWiringInvalidError("Unset type in a wiring using generic rest adapter.")
+        names_without_type = [
+            wf_in_out_name
+            for wf_in_out_name in wf_in_out_names
+            if wf_in_out_name_to_filtered_source_or_sink_mapping[wf_in_out_name].type is None
+        ]
+        raise AdapterClientWiringInvalidError(
+            "Unset type in the wirings of "
+            + ", ".join(f'"{name}"' for name in names_without_type)
+            + " using generic rest adapter. Provide it via the type field of the wiring"
+            " or, in a uri wiring, via the uri fragment, e.g. #type=timeseries(float)."
+        )
 
     if not all(
         isinstance(rest_adapter_data_type, ExternalType)

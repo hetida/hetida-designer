@@ -22,6 +22,11 @@ def update_wirings(
     # Update adapter_id
     wiring.adapter_id = source_or_sink.adapter_key
 
+    # The referenced adapter may need the type (e.g. generic rest adapters), which
+    # a wiring need not provide, e.g. a uri wiring. The structure knows it.
+    if wiring.type is None:
+        wiring.type = source_or_sink.type
+
     # Update ref_id
     if wiring.type == "metadata(any)":
         wiring.ref_id = source_or_sink.ref_id

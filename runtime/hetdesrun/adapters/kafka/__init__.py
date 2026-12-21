@@ -237,8 +237,11 @@ async def load_data(
 
             filtered_source = wf_input_name_to_filtered_source_mapping_dict[input_name]
 
-            # Validate type
-            if not receive_message_dict[key].external_type is ExternalType(filtered_source.type):
+            # Validate type. The type is part of the Kafka id, so a wiring need
+            # not provide it, e.g. a uri wiring.
+            if filtered_source.type is not None and (
+                receive_message_dict[key].external_type is not ExternalType(filtered_source.type)
+            ):
                 msg = (
                     f"Received wrong external type {str(receive_message_dict[key].external_type)} "
                     f"for input {input_name} from Kafka Adapter config with kafka_config_key "
