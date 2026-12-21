@@ -34,6 +34,7 @@ keras
 libcst
 lightgbm
 logfire[fastapi,httpx,requests,sqlalchemy,psycopg,system-metrics]
+mcp>=2.4  # MCP server for AI assistants (hetdesrun.mcp)
 msgspec
 niquests
 numba!=0.56.2 # due to setuptools dependency resolution problems

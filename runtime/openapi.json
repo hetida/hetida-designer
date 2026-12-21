@@ -7380,6 +7380,26 @@
           }
         }
       }
+    },
+    "/api/mcp/client-config": {
+      "get": {
+        "tags": [
+          "mcp"
+        ],
+        "summary": "Get Mcp Client Config",
+        "description": "An MCP client entry (Claude Code .mcp.json format) to connect to this designer",
+        "operationId": "get_mcp_client_config_api_mcp_client_config_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

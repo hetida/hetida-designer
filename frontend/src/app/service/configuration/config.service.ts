@@ -11,11 +11,23 @@ interface AuthConfig {
   userNameAttribute: string;
 }
 
+/**
+ * Optional overrides of how AI assistants connect to the MCP server of this instance
+ * (defaults: apiEndpoint + /mcp, the frontend's client id and authority, port 33418)
+ */
+export interface McpConfig {
+  url?: string;
+  clientId?: string;
+  callbackPort?: number;
+  authServerMetadataUrl?: string;
+}
+
 export interface Configuration {
   readonly apiEndpoint: string;
   authEnabled?: boolean;
   authConfig?: AuthConfig;
   readonly userInfoText?: string;
+  readonly mcp?: McpConfig;
 }
 
 @Injectable({
