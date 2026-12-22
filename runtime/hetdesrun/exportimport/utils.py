@@ -162,7 +162,7 @@ def import_using_api(
         params={
             "allow_overwrite_released": allow_overwrite_released,
             "update_component_code": update_component_code,
-            "strip_wiring": strip_wiring,
+            "strip_wirings": strip_wiring,
             "deprecate_older_revisions": deprecate_older_revisions,
         },
         verify=get_config().hd_backend_verify_certs,

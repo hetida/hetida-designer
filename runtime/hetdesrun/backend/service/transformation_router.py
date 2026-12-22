@@ -398,7 +398,7 @@ async def get_all_transformation_revisions(
         " Note that expand_component_code needs to be true for this to affect"
         " the release wiring stored in the component code. In particular if component_as_code"
         " is true.",
-        alias="keep_only_wirings_with_adapter_id",
+        alias="keep_only_release_wirings_with_adapter_id",
     ),
 ) -> list[TransformationRevision | str]:
     """Get all transformation revisions from the data base.
@@ -1102,7 +1102,7 @@ async def update_transformation_revisions(
         strip_wirings=strip_wirings,
         strip_wirings_with_adapter_ids=strip_wirings_with_adapter_ids,
         keep_only_wirings_with_adapter_ids=keep_only_wirings_with_adapter_ids,
-        strip_release_wiring=strip_release_wirings,
+        strip_release_wirings=strip_release_wirings,
         strip_release_wirings_with_adapter_ids=strip_release_wirings_with_adapter_ids,
         keep_only_release_wirings_with_adapter_ids=keep_only_release_wirings_with_adapter_ids,
         abort_on_error=abort_on_error,

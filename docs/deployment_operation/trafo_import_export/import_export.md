@@ -210,6 +210,8 @@ The api endpoints which **hdctl** uses (`/api/transformations` GET and PUT) supp
 * `strip_wirings_with_adapter_id`: strip all input wirings and output wirings with that adapter id. Can be provided multiple times
 * `keep_only_wirings_with_adapter_id`: Keep only input wirings and output wirings with that adapter id. Can be specified multiple times and then keeps only wirings having one of the specified adapter ids.
 
+These parameters and `strip_wirings` only affect the test wiring. The release wiring has its own parameters `strip_release_wirings` (removes it completely), `strip_release_wirings_with_adapter_id` and `keep_only_release_wirings_with_adapter_id`. For example, to transfer components and workflows to an instance without the adapters used in their wirings, keep only the manual inputs in both wirings with `keep_only_wirings_with_adapter_id=direct_provisioning&keep_only_release_wirings_with_adapter_id=direct_provisioning`.
+
 Note that for the GET endpoint, if `components_as_code` is set to `true`, you have to also activate `expand_component_code` in order to allow changing the test wiring stored in the component code that is returned.
 
 Typical use cases are:
