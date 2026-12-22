@@ -141,6 +141,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Uses the pandas melt function to convert a wide format DataFrame to a MultiTsFrame.",  # noqa: E501
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "e6d68680-83b7-42c0-af75-62240345769d",
     "revision_group_id": "e1dda214-a6d0-4a03-93db-4eae4670b5ca",
     "state": "RELEASED",

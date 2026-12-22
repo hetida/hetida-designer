@@ -287,6 +287,7 @@ COMPONENT_INFO = {
     "category": "Filters",
     "description": "Detect outliers by moving window median absolute deviation (MAD) bandpass filter",  # noqa: E501
     "version_tag": "1.1.0",
+    "tags": ["base"],
     "id": "1449552b-60b5-45aa-8e5b-09ba2418b143",
     "revision_group_id": "4cf6f5e7-e4de-4714-8929-5206c595a148",
     "state": "RELEASED",

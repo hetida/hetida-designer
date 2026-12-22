@@ -35,6 +35,7 @@ COMPONENT_INFO = {
     "category": "Filters",
     "description": "Evaluates a string expression on a DataFrame",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "4d9fc046-b35d-4c3a-b326-7a631f3e708f",
     "revision_group_id": "87db5d56-9f24-436f-ae8e-4d0a52607004",
     "state": "RELEASED",

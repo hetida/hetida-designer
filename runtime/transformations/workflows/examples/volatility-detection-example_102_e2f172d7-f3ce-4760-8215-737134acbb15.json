@@ -824,6 +824,9 @@
   "released_timestamp": "2026-12-10T12:06:15.087110+00:00",
   "revision_group_id": "d0d40c45-aef0-424a-a8f4-b16cd5f8b129",
   "state": "RELEASED",
+  "tags": [
+    "base"
+  ],
   "test_wiring": {
     "dashboard_positionings": [],
     "input_wirings": [

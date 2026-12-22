@@ -201,6 +201,7 @@ COMPONENT_INFO = {
     "category": "Arithmetic",
     "description": "Running integrals starting again in each period or integrals of the periods",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "543ffb9a-07da-49b8-83f3-64202de91e54",
     "revision_group_id": "3f56cedc-4241-4ae3-be5c-b85c1987fded",
     "state": "RELEASED",

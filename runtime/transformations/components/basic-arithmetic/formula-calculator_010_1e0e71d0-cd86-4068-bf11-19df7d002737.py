@@ -3771,6 +3771,7 @@ COMPONENT_INFO = {
     "category": "Basic Arithmetic",
     "description": "Calculates a formula like in Excel with up to five timeseries a, b, c, d, e",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "1e0e71d0-cd86-4068-bf11-19df7d002737",
     "revision_group_id": "c5f1b53a-b2ce-4833-a108-4c38d4a53b9d",
     "state": "RELEASED",

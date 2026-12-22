@@ -134,6 +134,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Mark locations on a map",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "cf142da3-2bd2-4a77-9897-3ebc1d37075d",
     "revision_group_id": "dc909fa2-93fa-3205-e31d-b05f944cbd29",
     "state": "RELEASED",

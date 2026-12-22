@@ -57,6 +57,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Convert a DataFrame into a SingleTSFrame",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "13f13124-1f22-4e84-a203-5c52dfd2e096",
     "revision_group_id": "38fcb014-cefe-4655-b754-be26c93c036b",
     "state": "RELEASED",

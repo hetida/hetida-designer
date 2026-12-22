@@ -281,6 +281,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Plotting a single timeseries",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "d180674a-41af-4f67-aee3-c4c037ccc6b3",
     "revision_group_id": "8fba9b51-a0f1-6c6c-a6d4-e224103b819c",
     "state": "RELEASED",

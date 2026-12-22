@@ -68,6 +68,7 @@ from hetdesrun.models.execution import (
 )
 from hetdesrun.models.revision_selection import RevisionSelection, validate_revision_selection
 from hetdesrun.models.run import UnitTestPayload, UnitTestResults
+from hetdesrun.models.tags import Tag, TagConjunction
 from hetdesrun.models.wiring import GridstackItemPositioning, WorkflowWiring
 from hetdesrun.persistence.dbservice.exceptions import (
     DBError,
@@ -267,6 +268,15 @@ async def get_all_transformation_revisions(
     names: list[NonEmptyValidStr] | None = Query(
         None, description=("Filter for specified list of names."), alias="name"
     ),
+    tags: list[Tag] | None = Query(
+        None,
+        description="Filter for specified list of tags. Combined as given by tag_conjunction.",
+        alias="tag",
+    ),
+    tag_conjunction: TagConjunction = Query(
+        TagConjunction.OR,
+        description="Whether at least one (or) or all (and) of the specified tags are required.",
+    ),
     include_dependencies: bool = Query(
         False,
         description=(
@@ -407,7 +417,8 @@ async def get_all_transformation_revisions(
     and to export selected transformation revisions.
 
     The parameters filtering the transformation revisions are logically combined as follows
-    * OR for the same filter, e.g. providing two ids will yield both trafos.
+    * OR for the same filter, e.g. providing two ids will yield both trafos. For tags
+      this can be changed to AND with tag_conjunction.
     * AND between different filters.
     """
 
@@ -419,6 +430,8 @@ async def get_all_transformation_revisions(
         revision_group_id=revision_group_id,
         ids=ids,
         names=names,
+        tags=tags,
+        tag_conjunction=tag_conjunction,
         include_dependencies=include_dependencies,
         include_deprecated=include_deprecated,
         unused=unused,
@@ -503,6 +516,15 @@ async def get_all_transformation_revision_stubs(
     names: list[NonEmptyValidStr] | None = Query(
         None, description=("Filter for specified list of names."), alias="name"
     ),
+    tags: list[Tag] | None = Query(
+        None,
+        description="Filter for specified list of tags. Combined as given by tag_conjunction.",
+        alias="tag",
+    ),
+    tag_conjunction: TagConjunction = Query(
+        TagConjunction.OR,
+        description="Whether at least one (or) or all (and) of the specified tags are required.",
+    ),
     include_deprecated: bool = Query(
         True,
         description=(
@@ -523,7 +545,8 @@ async def get_all_transformation_revision_stubs(
     and offer them for configuration / usage in 3rd party applications.
 
     The parameters filtering the transformation revision stubs are logically combined as follows
-    * OR for the same filter, e.g. providing two ids will yield both trafos.
+    * OR for the same filter, e.g. providing two ids will yield both trafos. For tags
+      this can be changed to AND with tag_conjunction.
     * AND between different filters.
     """
 
@@ -535,6 +558,8 @@ async def get_all_transformation_revision_stubs(
         revision_group_id=revision_group_id,
         ids=ids,
         names=names,
+        tags=tags,
+        tag_conjunction=tag_conjunction,
         include_dependencies=False,
         include_deprecated=include_deprecated,
         unused=False,
@@ -550,6 +575,8 @@ async def get_all_transformation_revision_stubs(
             revision_group_id=filter_params.revision_group_id,
             ids=filter_params.ids,
             names=filter_params.names,
+            tags=filter_params.tags,
+            tag_conjunction=filter_params.tag_conjunction,
             include_deprecated=filter_params.include_deprecated,
         )
 
@@ -631,6 +658,15 @@ async def get_selected_transformation_revisions_of_revision_groups(
     names: list[NonEmptyValidStr] | None = Query(
         None, description=("Filter for specified list of names."), alias="name"
     ),
+    tags: list[Tag] | None = Query(
+        None,
+        description="Filter for specified list of tags. Combined as given by tag_conjunction.",
+        alias="tag",
+    ),
+    tag_conjunction: TagConjunction = Query(
+        TagConjunction.OR,
+        description="Whether at least one (or) or all (and) of the specified tags are required.",
+    ),
 ) -> list[TransformationRevision]:
     """Get the latest / highest transformation revision of each revision group.
 
@@ -649,6 +685,7 @@ async def get_selected_transformation_revisions_of_revision_groups(
     matching all filters, the latest / highest of its revisions matching the filters is
     returned. The filters are logically combined as follows
     * OR for the same filter, e.g. providing two categories will yield revisions of both.
+      For tags this can be changed to AND with tag_conjunction.
     * AND between different filters.
 
     The result is ordered by name and revision group id.
@@ -669,6 +706,8 @@ async def get_selected_transformation_revisions_of_revision_groups(
                 category_prefix=category_prefix,
                 revision_group_ids=revision_group_ids,
                 names=names,
+                tags=tags,
+                tag_conjunction=tag_conjunction,
             )
         )
     except DBIntegrityError as err:
@@ -714,6 +753,15 @@ async def get_selected_transformation_revision_stubs_of_revision_groups(
     names: list[NonEmptyValidStr] | None = Query(
         None, description=("Filter for specified list of names."), alias="name"
     ),
+    tags: list[Tag] | None = Query(
+        None,
+        description="Filter for specified list of tags. Combined as given by tag_conjunction.",
+        alias="tag",
+    ),
+    tag_conjunction: TagConjunction = Query(
+        TagConjunction.OR,
+        description="Whether at least one (or) or all (and) of the specified tags are required.",
+    ),
 ) -> list[TransformationRevisionStub]:
     """Get stubs of the latest / highest transformation revision of each revision group.
 
@@ -736,6 +784,8 @@ async def get_selected_transformation_revision_stubs_of_revision_groups(
                 category_prefix=category_prefix,
                 revision_group_ids=revision_group_ids,
                 names=names,
+                tags=tags,
+                tag_conjunction=tag_conjunction,
             )
         )
     except DBIntegrityError as err:
@@ -962,6 +1012,15 @@ async def update_transformation_revisions(
     names: list[NonEmptyValidStr] | None = Query(
         None, description=("Filter for specified list of names."), alias="name"
     ),
+    tags: list[Tag] | None = Query(
+        None,
+        description="Filter for specified list of tags. Combined as given by tag_conjunction.",
+        alias="tag",
+    ),
+    tag_conjunction: TagConjunction = Query(
+        TagConjunction.OR,
+        description="Whether at least one (or) or all (and) of the specified tags are required.",
+    ),
     release_drafts: bool = Query(
         False, description="If true, all trafos in draft state will be released"
     ),
@@ -1080,7 +1139,8 @@ async def update_transformation_revisions(
     will be marked as ignored in the response.
 
     The parameters filtering the transformation revisions are logically combined as follows
-    * OR for the same filter, e.g. providing two ids will store both trafos.
+    * OR for the same filter, e.g. providing two ids will store both trafos. For tags
+      this can be changed to AND with tag_conjunction.
     * AND between different filters.
     """
     filter_params = FilterParams(
@@ -1091,6 +1151,8 @@ async def update_transformation_revisions(
         revision_group_id=revision_group_id,
         ids=ids,
         names=names,
+        tags=tags,
+        tag_conjunction=tag_conjunction,
         include_deprecated=include_deprecated,
         include_dependencies=include_dependencies,
     )

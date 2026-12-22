@@ -11,9 +11,9 @@ In the "Create new Workflow" dialog, enter a name (like "Demo") and for now leav
 
 ![create_workflow_dialog](./../../assets/first_workflow/create_workflow_dialog.png)
 
-Next, you see the workflow editor, which is empty. Switch to the component sidebar, open one of the category drawers, and drag and drop some components onto the workflow editor pane. Boxes appear indicating operators of your workflow (i.e. instances of the chosen components). 
+Next, you see the workflow editor, which is empty. Switch to "Components" in the sidebar, open one of the category drawers, and drag and drop some components onto the workflow editor pane. Boxes appear indicating operators of your workflow (i.e. instances of the chosen components). 
 
-In this tutorial, we create an example workflow for a univariate anomaly detection: A simple volatility detection on a time series. We add connections between operators by clicking on outputs on the right side of the boxes and then clicking on an input on the left side of another box. You can easily find the components used in the picture below by using the search filter in the component sidebar.
+In this tutorial, we create an example workflow for a univariate anomaly detection: A simple volatility detection on a time series. We add connections between operators by clicking on outputs on the right side of the boxes and then clicking on an input on the left side of another box. You can easily find the components used in the picture below by using the search filter in the sidebar.
 
 ![volatility_example_without_io](./../../assets/first_workflow/volatility_example_without_io.png)
 
@@ -27,7 +27,7 @@ Some Notes:
 
 * Connections must respect types of inputs / outputs (indicated by color). However, some inputs /outputs have type "Any" which means that everything can go out/into them. Furthermore, STRING outputs can be connected to [ENUM](../data_types/enum.md) inputs.
 
-* You can also drag workflows from the Workflow sidebar as operators into a workflow, i.e. workflows can be nested. For example, consider a workflow containing a common data preparation pipeline that you want to use in several modeling workflows.
+* You can also drag workflows from the sidebar as operators into a workflow, i.e. workflows can be nested. For example, consider a workflow containing a common data preparation pipeline that you want to use in several modeling workflows.
 
 * You can drag *DRAFT* components/workflows onto the workflow pane, but you can only release a workflow if all contained operators refer to released revisions. This guarantees revision safety, i.e. once a workflow is released this revision of the workflow is fixed and cannot be changed anymore. To edit a released component/workflow a new revision has to be created.
 
@@ -100,7 +100,7 @@ However, for this tutorial we choose to create a completely new component:
 
 #### Adding a new component
 
-This can be done in the component sidebar via the "Add component" button.
+This can be done in the sidebar via the "Add component" button.
 
 ![add_component_button](./../../assets/first_workflow/add_component_button.png)
 
@@ -178,6 +178,6 @@ To release a component revision click on the "Publish" button
 
 ![component_release_button](./../../assets/first_workflow/component_release_button.png)
 
-After confirmation the symbol of your component changes in the component sidebar and the "New revision" button is available
+After confirmation the symbol of your component changes in the sidebar and the "New revision" button is available
 
 ![component_new_revision_button](./../../assets/first_workflow/component_new_revision_button.png)

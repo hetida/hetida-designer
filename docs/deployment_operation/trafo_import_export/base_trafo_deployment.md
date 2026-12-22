@@ -45,6 +45,8 @@ For base components and workflows already in the database, it depends on `HD_BAC
 | The image contains a different version of it, e.g. a fix | overwritten by the version in the image, including documentation and test wiring | kept as it is, including documentation and test wiring |
 | The image contains it deprecated | deprecated, otherwise kept as it is | deprecated, otherwise kept as it is |
 
+The deployed base components and workflows have the tag `base`, see [Tags](../../user_guide/versioning_and_lifecycle.md#tags). Installations with a database of a version before the introduction of tags get it at the first start with auto-deployment. If the auto-deployment does not overwrite released components and workflows, or is switched off, they stay without the tag and the user interface still offers new revisions for them. A [manual deployment](#manual-deployment-of-base-component-and-workflows) with `allow_overwrite_released` adds the tag.
+
 With `HD_BACKEND_ALLOW_OVERWRITE_RELEASED=false`, the backend logs a warning for each base component or workflow it keeps as it is, at each start.
 
 Only `HD_BACKEND_PRESERVE_DB_ON_AUTODEPLOY=true` or `HD_BACKEND_AUTODEPLOY_BASE_TRANSFORMATIONS=false` keep all your changes of base components and workflows in a non-empty database.

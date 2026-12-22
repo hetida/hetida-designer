@@ -9,6 +9,7 @@ This module contains filtering functions for ensembles of transformation revisio
 
 from uuid import UUID
 
+from hetdesrun.models.tags import tags_match
 from hetdesrun.persistence.models.transformation import TransformationRevision
 from hetdesrun.trafoutils.dependencies import get_direct_dependencies
 from hetdesrun.trafoutils.filter.params import FilterParams
@@ -54,6 +55,10 @@ def basic_trafo_filter_map(
         if filter_params.ids is not None and trafo.id not in filter_params.ids:
             allow = False
         if filter_params.names is not None and trafo.name not in filter_params.names:
+            allow = False
+        if filter_params.tags is not None and not tags_match(
+            trafo.tags, filter_params.tags, filter_params.tag_conjunction
+        ):
             allow = False
         if (not filter_params.include_deprecated) and trafo.state == State.DISABLED:
             allow = False

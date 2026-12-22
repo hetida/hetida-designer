@@ -240,6 +240,7 @@ COMPONENT_INFO = {
     "category": "Time Series Analysis",
     "description": "Decomposition of some time series",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "a0158411-5f42-425a-8dbb-95e417c452a5",
     "revision_group_id": "3cfdd244-83a2-4a9f-9546-f913e64d0b2c",
     "state": "DISABLED",

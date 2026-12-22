@@ -49,6 +49,7 @@ COMPONENT_INFO = {
     "category": "Arithmetic",
     "description": "Calculates the integral of a Series",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "29234894-b1f1-4464-8e38-f6419f4dd3a8",
     "revision_group_id": "dd73bac2-cd9d-61c5-0aec-9dec6f337516",
     "state": "RELEASED",

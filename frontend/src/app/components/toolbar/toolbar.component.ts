@@ -19,6 +19,7 @@ import {
   isWorkflowTransformation,
   Transformation
 } from '../../model/transformation';
+import { isBaseTransformation } from '../../model/tags';
 import { selectTransformationById } from '../../store/transformation/transformation.selectors';
 import { selectActiveTabItem } from 'src/app/store/tab-item/tab-item.selectors';
 import { WorkflowEditorService } from 'src/app/service/workflow-editor/workflow-editor.service';
@@ -234,7 +235,18 @@ export class ToolbarComponent implements OnInit {
     if (!this.isReleasedOrDeprecated()) {
       return `New revision is disabled, because the ${this.transformation.type.toLowerCase()} is not released.`;
     }
+    if (isBaseTransformation(this.transformation)) {
+      const type = this.transformation.type.toLowerCase();
+      return `New revision is disabled for base ${type}s. Use Copy to create your own ${type} from it.`;
+    }
     return 'New revision';
+  }
+
+  isNewRevisionPossible(): boolean {
+    return (
+      this.isReleasedOrDeprecated() &&
+      !isBaseTransformation(this.transformation)
+    );
   }
 
   newRevision() {

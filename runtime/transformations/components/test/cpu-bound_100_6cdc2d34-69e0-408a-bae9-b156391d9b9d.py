@@ -64,6 +64,7 @@ COMPONENT_INFO = {
     "category": "Test",
     "description": "Measure simulated cpu bound execution time",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "6cdc2d34-69e0-408a-bae9-b156391d9b9d",
     "revision_group_id": "5f9f4b0a-70aa-44d8-9934-63208eb7041e",
     "state": "RELEASED",

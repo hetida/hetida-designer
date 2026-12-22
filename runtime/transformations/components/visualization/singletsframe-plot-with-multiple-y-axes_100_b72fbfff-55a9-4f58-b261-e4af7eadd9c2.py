@@ -150,6 +150,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Plotting a singletsframe with one Y axis per value dimension",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "b72fbfff-55a9-4f58-b261-e4af7eadd9c2",
     "revision_group_id": "a6a77ede-99b5-42a3-a357-be94e7f71b87",
     "state": "RELEASED",

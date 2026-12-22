@@ -1465,6 +1465,7 @@ COMPONENT_INFO = {
     "category": "Data Quality",
     "description": "Detects gaps in the given timeseries that are larger than the expected data frequency and returns a DataFrame with information about the gaps.",  # noqa: E501
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "cd2a8b7f-a1af-4630-89a5-738af595472a",
     "revision_group_id": "415662ab-e4fb-4084-b752-80433d0df291",
     "state": "RELEASED",

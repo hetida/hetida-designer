@@ -69,7 +69,7 @@ A transformation which is a composition (in form of a [DAG](https://en.wikipedia
 
 The building blocks are called **operators** and are instances of other transformation revisions. Outputs of operators can be linked to inputs of other operators. Unlinked inputs and outputs can be exposed as interface of the workflow as part of the workflow's IO configuration.
 
-Workflows are shown in the workflow tab in the sidebar of the UI, can be created there and are edited in the workflow editor:
+Workflows are shown in the sidebar of the UI, together with the components in "All" (the default) or on their own in "Workflows", can be created there and are edited in the workflow editor:
 
 <figure markdown="span">
   ![Workflow Editor](../../assets/workflow_editor.png){ width="600" }

@@ -369,6 +369,7 @@ COMPONENT_INFO = {
     "category": "Filters",
     "description": "First-order digital lowpass filter",
     "version_tag": "1.0.2",
+    "tags": ["base"],
     "id": "7372a2fd-ff94-44ca-90ea-ab5372da953c",
     "revision_group_id": "d6d755bc-ad63-44b5-804e-66af97947b91",
     "state": "RELEASED",

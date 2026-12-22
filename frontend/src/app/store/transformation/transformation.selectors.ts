@@ -1,6 +1,7 @@
 import { createFeatureSelector, createSelector } from '@ngrx/store';
 import { TransformationType } from 'src/app/enums/transformation-type';
 import { Transformation } from 'src/app/model/transformation';
+import { hasTags, TagConjunction, tagsInUse } from 'src/app/model/tags';
 import { Utils } from 'src/app/utils/utils';
 import { RevisionState } from '../../enums/revision-state';
 import {
@@ -48,25 +49,44 @@ function filterByName(transformation: Transformation, name: string) {
     : transformation.name.toLowerCase().includes(name.toLowerCase());
 }
 
+export const selectTagsInUse = createSelector(
+  selectAllTransformations,
+  tagsInUse
+);
+
+export interface TransformationFilter {
+  /** Components and workflows if not set */
+  type?: TransformationType;
+  name?: string;
+  tags?: string[];
+  tagConjunction?: TagConjunction;
+  includeDeprecated?: boolean;
+}
+
 /**
- * Selects transformations from the store, filtering them by transformationType and name.
+ * Selects the transformations from the store that match the filter.
  * Returns a key value object with the categories as keys and the corresponding transformations as values.
  */
-export const selectTransformationsByCategoryAndName = (
-  transformationType: TransformationType,
-  name?: string,
-  includeDeprecated: boolean = false
-) => {
+export const selectTransformationsByCategory = ({
+  type,
+  name,
+  tags = [],
+  tagConjunction = 'or',
+  includeDeprecated = false
+}: TransformationFilter) => {
   return createSelector(
     selectTransformationState,
     (state: TransformationState) => {
       return Object.values(state.entities)
-        .filter(transformation => transformation.type === transformationType)
+        .filter(
+          transformation => type === undefined || transformation.type === type
+        )
         .filter(
           transformation =>
             transformation.state !== RevisionState.DISABLED || includeDeprecated
         )
         .filter(transformation => filterByName(transformation, name))
+        .filter(transformation => hasTags(transformation, tags, tagConjunction))
         .reduce(
           (acc, transformation) => {
             if (Utils.isNullOrUndefined(acc[transformation.category])) {

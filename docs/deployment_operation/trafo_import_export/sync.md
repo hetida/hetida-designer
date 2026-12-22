@@ -85,7 +85,9 @@ The result consists of the two transformation revisions (but not if they are dep
 
 If you want to filter for certain categories you may add `category=Category1&category=Category2`.
 
-Note that filter conditions of different type are combined with logical AND and filter conditions of the same kind are combined with OR.
+If you want to filter for certain [tags](../../user_guide/versioning_and_lifecycle.md#tags) you may add `tag=Report&tag=wastewater`. Add `tag_conjunction=and` to get only transformations with all of the tags.
+
+Note that filter conditions of different type are combined with logical AND and filter conditions of the same kind are combined with OR (for tags this is the default).
 
 Other filters are `category_prefix`, `name`, `type`, `state`,  and `revision_group_id`.
 
@@ -104,6 +106,9 @@ There are several other relevant parameters:
 Since these options actually edit the component code during export you may be affected by [pitfalls concerning reproducibility and deserializability](../../user_guide/repr_pitfalls.md) when pushing them back or to another instance.
 
 Filter options for pushing are analogous.
+
+!!! note "Tags of components pushed as Python files"
+    Component code only contains [tags](../../user_guide/versioning_and_lifecycle.md#tags) if there are any, and pushing code without tags keeps the tags stored in the target instance. So if you remove all tags of a component, pulling and pushing it as `.py` file does not remove them in the target instance, in contrast to JSON files. Add `"tags": []` to its `COMPONENT_INFO` for this.
 
 Pushing has an additional option `allow_overwrite_released` and also `update_component_code`. You should be especially careful with `allow_overwrite_released` and both these options have the same pitfalls mentioned above!
 

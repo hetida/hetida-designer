@@ -64,6 +64,7 @@ tr_json_component_1 = {
     "type": "COMPONENT",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [
             {
@@ -111,6 +112,7 @@ tr_json_component_1_new_revision = {
     "type": "COMPONENT",
     "state": "DRAFT",
     "version_tag": "1.0.1",
+    "tags": [],
     "io_interface": {
         "inputs": [
             {
@@ -159,6 +161,7 @@ tr_json_component_2 = {
     "state": "RELEASED",
     "released_timestamp": "2019-12-01T12:00:00+00:00",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -181,6 +184,7 @@ tr_json_component_2_update = {
     "state": "RELEASED",
     "released_timestamp": "2019-12-01T12:00:00+00:00",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -204,6 +208,7 @@ tr_json_component_2_deprecate = {
     "released_timestamp": "2019-12-01T12:00:00+00:00",
     "disabled_timestamp": "2023-08-03T12:00:00+00:00",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -223,6 +228,7 @@ tr_json_component_3 = {
     "description": "New created component test",
     "category": "Äpfel",
     "version_tag": "1.0.1",
+    "tags": [],
     "state": "DRAFT",
     "type": "COMPONENT",
     "documentation": "# New Component/Workflow\n## Description\n## Inputs\n## Outputs\n## Details\n## Examples\n",  # noqa: E501
@@ -258,6 +264,7 @@ tr_json_component_3_publish = {
     "description": "New created component test",
     "category": "Äpfel",
     "version_tag": "1.0.1",
+    "tags": [],
     "state": "RELEASED",
     "released_timestamp": "2019-12-01T12:00:00+00:00",
     "type": "COMPONENT",
@@ -296,6 +303,7 @@ tr_json_workflow_1 = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -324,6 +332,7 @@ tr_json_workflow_2_no_operator = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -351,6 +360,7 @@ tr_json_workflow_2_added_operator = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -405,6 +415,7 @@ tr_json_workflow_2_added_io_for_operator = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [
             {
@@ -493,6 +504,7 @@ tr_json_workflow_2_with_named_io_for_operator = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [
             {

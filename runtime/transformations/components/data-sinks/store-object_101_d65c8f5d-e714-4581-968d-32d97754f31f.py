@@ -38,6 +38,7 @@ COMPONENT_INFO = {
     "category": "Data Sinks",
     "description": "Serialize an Object and store it in the object Repository",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "d65c8f5d-e714-4581-968d-32d97754f31f",
     "revision_group_id": "26d99461-38a9-5e92-df4f-d0fd2752879e",
     "state": "RELEASED",

@@ -40,6 +40,7 @@ import {
   Transformation,
   WorkflowTransformation
 } from '../../model/transformation';
+import { BASE_TAG, isBaseTransformation } from '../../model/tags';
 import { Store } from '@ngrx/store';
 import { TransformationState } from 'src/app/store/transformation/transformation.state';
 import { selectTransformationsByRevisionGroupId } from 'src/app/store/transformation/transformation.selectors';
@@ -209,6 +210,7 @@ export class TransformationActionService {
           name: isReleasedOrDisabled,
           category: isReleasedOrDisabled,
           tag: isReleasedOrDisabled,
+          tags: isReleasedOrDisabled,
           description: isReleasedOrDisabled
         }
       }
@@ -239,7 +241,10 @@ export class TransformationActionService {
   }
 
   public async newRevision(transformationOrStub: Transformation) {
-    if (!this.isReleasedOrDisabled(transformationOrStub)) {
+    if (
+      !this.isReleasedOrDisabled(transformationOrStub) ||
+      isBaseTransformation(transformationOrStub)
+    ) {
       return;
     }
     const transformation = await this.ensureFull(transformationOrStub);
@@ -268,6 +273,7 @@ export class TransformationActionService {
           name: true,
           category: false,
           tag: false,
+          tags: false,
           description: false
         }
       }
@@ -501,6 +507,7 @@ export class TransformationActionService {
           name: false,
           category: false,
           tag: false,
+          tags: false,
           description: false
         }
       }
@@ -553,6 +560,7 @@ export class TransformationActionService {
           name: false,
           category: false,
           tag: false,
+          tags: false,
           description: false
         }
       }
@@ -583,6 +591,7 @@ export class TransformationActionService {
           name: false,
           category: false,
           tag: false,
+          tags: false,
           description: false
         }
       }
@@ -734,9 +743,13 @@ export class TransformationActionService {
       new_version = `${new_version} ${suffix}`;
     }
 
+    // copies of base components and workflows are none
+    const tags = transformation.tags?.filter(tag => tag !== BASE_TAG);
+
     if (isWorkflowTransformation(transformation)) {
       copy = {
         ...transformation,
+        tags,
         id: newId,
         revision_group_id: groupId,
         version_tag: new_version,
@@ -753,6 +766,7 @@ export class TransformationActionService {
     } else if (isComponentTransformation(transformation)) {
       copy = {
         ...transformation,
+        tags,
         id: newId,
         revision_group_id: groupId,
         version_tag: new_version,

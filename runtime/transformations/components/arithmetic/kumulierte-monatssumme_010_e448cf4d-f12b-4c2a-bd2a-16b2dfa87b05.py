@@ -197,6 +197,7 @@ COMPONENT_INFO = {
     "category": "Arithmetic",
     "description": "Laufende Summe einer Zeitreihe, die jeden Monat am 1. um Mitternacht neu beginnt",  # noqa: E501
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "e448cf4d-f12b-4c2a-bd2a-16b2dfa87b05",
     "revision_group_id": "a5cd60cb-3049-4e63-8f37-b7b1acd7d69a",
     "state": "RELEASED",

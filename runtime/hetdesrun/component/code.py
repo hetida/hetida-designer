@@ -48,7 +48,7 @@ COMPONENT_INFO = {{
     "name": {name},
     "category": {category},
     "description": {description},{description_too_long_noqa}
-    "version_tag": {version_tag},
+    "version_tag": {version_tag},{tags}
     "id": {id},
     "revision_group_id": {revision_group_id},
     "state": {state},{timestamp}
@@ -189,6 +189,18 @@ def enum_values_part(inp: TransformationInput) -> str:
     return ', "enum_values": ' + repr(inp.enum_values)
 
 
+def tags_part(tags: list[str]) -> str:
+    """The tags entry of the COMPONENT_INFO, nothing for a component without tags
+
+    So the code of components without tags stays the same as before the introduction of tags.
+    The hash of the code is part of the module path of the component, which e.g. pickled objects
+    refer to.
+    """
+    if len(tags) == 0:
+        return ""
+    return '\n    "tags": ' + repr(tags) + ","
+
+
 def generate_function_header(component: TransformationRevision, is_coroutine: bool = False) -> str:
     """Generate entrypoint function header from the inputs and their types"""
     param_list_str = (
@@ -275,6 +287,7 @@ def generate_function_header(component: TransformationRevision, is_coroutine: bo
         ),
         category=repr(component.category),
         version_tag=repr(component.version_tag),
+        tags=tags_part(component.tags),
         id=repr(str(component.id)),
         revision_group_id=repr(str(component.revision_group_id)),
         state=repr(str(component.state)),

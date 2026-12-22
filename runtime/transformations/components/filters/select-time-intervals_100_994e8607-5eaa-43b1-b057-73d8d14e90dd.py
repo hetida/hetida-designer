@@ -129,6 +129,7 @@ COMPONENT_INFO = {
     "category": "Filters",
     "description": "Select all data points in provided time intervals from a time series.",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "994e8607-5eaa-43b1-b057-73d8d14e90dd",
     "revision_group_id": "ffb36ac0-e351-45f1-93cb-5f3f26e0da78",
     "state": "RELEASED",

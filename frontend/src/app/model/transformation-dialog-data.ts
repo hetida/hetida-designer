@@ -13,6 +13,7 @@ export interface TransformationDialogData {
     name: boolean;
     category: boolean;
     tag: boolean;
+    tags: boolean;
     description: boolean;
   };
 }

@@ -1,0 +1,66 @@
+<mat-form-field
+  class="tag-input"
+  [class.noPadding]="!filter"
+  [appearance]="filter ? 'outline' : 'fill'"
+  [subscriptSizing]="filter ? 'dynamic' : 'fixed'"
+>
+  @if (!filter) {
+    <mat-label>Tags</mat-label>
+  }
+  <mat-chip-grid
+    #chipGrid
+    aria-label="Tags"
+    [disabled]="control.disabled"
+    attr.data-testid="tags-{{ testIdSuffix }}"
+  >
+    @for (tag of _tags; track tag) {
+      <mat-chip-row
+        [value]="tag"
+        [removable]="_isRemovable(tag)"
+        (removed)="_remove(tag)"
+      >
+        <span attr.data-testid="tag-{{ testIdSuffix }}">{{ tag }}</span>
+        @if (_isRemovable(tag) && control.enabled) {
+          <button matChipRemove [attr.aria-label]="'remove ' + tag">
+            <mat-icon>cancel</mat-icon>
+          </button>
+        }
+      </mat-chip-row>
+    }
+    <input
+      [placeholder]="
+        control.disabled ? '' : filter ? 'Filter by tags...' : 'Add tag (Enter)'
+      "
+      [matAutocomplete]="autocomplete"
+      [matChipInputFor]="chipGrid"
+      [matChipInputSeparatorKeyCodes]="_separatorKeyCodes"
+      (matChipInputTokenEnd)="_onSeparatorKey()"
+      (input)="_onInput($event)"
+      attr.data-testid="tag-input-{{ testIdSuffix }}"
+    />
+  </mat-chip-grid>
+  @if (!filter && _rejection === null) {
+    <mat-hint align="end">Max. {{ _maxTagLength }} characters each.</mat-hint>
+  }
+  <mat-autocomplete
+    #autocomplete="matAutocomplete"
+    [autoActiveFirstOption]="filter"
+    (optionSelected)="_select($event)"
+  >
+    @for (tag of _suggestions; track tag) {
+      <mat-option [value]="tag">{{ tag }}</mat-option>
+    }
+    @if (_newTag; as newTag) {
+      <mat-option [value]="newTag">Add new tag "{{ newTag }}"</mat-option>
+    }
+  </mat-autocomplete>
+</mat-form-field>
+@if (_rejection; as rejection) {
+  <div
+    class="tag-input__rejection"
+    role="alert"
+    attr.data-testid="tag-rejection-{{ testIdSuffix }}"
+  >
+    {{ rejection }}
+  </div>
+}

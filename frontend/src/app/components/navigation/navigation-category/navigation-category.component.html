@@ -9,17 +9,19 @@
     <mat-panel-description></mat-panel-description>
   </mat-expansion-panel-header>
 
-  @for (transformation of transformations; track transformation.id) {
-    <div
-      class="unselectable expansion-panel-content"
-      [ngClass]="{ active: transformation.id === activeTransformationId }"
-      attr.data-testid="{{
-        category + '-expansion-panel-navigation-category' | lowercase
-      }}"
-    >
-      <hd-navigation-item
-        [transformation]="transformation"
-      ></hd-navigation-item>
-    </div>
-  }
+  <ng-template matExpansionPanelContent>
+    @for (transformation of transformations; track transformation.id) {
+      <div
+        class="unselectable expansion-panel-content"
+        [ngClass]="{ active: transformation.id === activeTransformationId }"
+        attr.data-testid="{{
+          category + '-expansion-panel-navigation-category' | lowercase
+        }}"
+      >
+        <hd-navigation-item
+          [transformation]="transformation"
+        ></hd-navigation-item>
+      </div>
+    }
+  </ng-template>
 </mat-expansion-panel>

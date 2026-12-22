@@ -243,6 +243,7 @@ COMPONENT_INFO = {
     "category": "Arithmetic",
     "description": "Differences or rates of change between consecutive values",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "2da73403-dfc7-4168-bbf4-324c4e6c97db",
     "revision_group_id": "0bc7b6d3-f607-4c7d-8c96-85188d09bdb1",
     "state": "RELEASED",

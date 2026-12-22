@@ -46,7 +46,7 @@ def operator_link(start: dict, end: dict, output: str, input_: str) -> dict:
 
 async def second_derivative_workflow(client: AsyncClient) -> tuple[dict, dict, dict]:
     """A workflow differentiating twice, built from operator templates as a model would"""
-    component = store_base_component()
+    component = store_base_component(tags=[])
     first = json.loads(
         (await call_ok(client, "get_operator_template", transformation_id=str(component.id))).text
     )

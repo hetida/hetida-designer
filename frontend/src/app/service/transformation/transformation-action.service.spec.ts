@@ -1,6 +1,6 @@
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { IOType, IOTypeOption } from 'hetida-flowchart';
 import { RevisionState } from 'src/app/enums/revision-state';
@@ -20,6 +20,7 @@ import { TransformationActionService } from './transformation-action.service';
 import { TransformationService } from './transformation.service';
 import { QueryParameterService } from '../query-parameter/query-parameter.service';
 import { RouterModule } from '@angular/router';
+import { of } from 'rxjs';
 import {
   provideHttpClient,
   withInterceptorsFromDi
@@ -367,6 +368,45 @@ describe('TransformationActionService', () => {
       IOType.ANY
     );
   });
+
+  for (const type of [
+    TransformationType.COMPONENT,
+    TransformationType.WORKFLOW
+  ]) {
+    it(`Copy transformation should keep all tags of a ${type} except base`, () => {
+      const copiedTags = (tags: string[] | undefined) => {
+        mockTransformation.type = type;
+        mockTransformation.tags = tags;
+        return transformationActionService.copyTransformation(
+          'mockId1',
+          'mockGroupId1',
+          'Copy',
+          mockTransformation
+        ).tags;
+      };
+      expect(copiedTags(['Report', 'base'])).toEqual(['Report']);
+      expect(copiedTags(['Report'])).toEqual(['Report']);
+      expect(copiedTags(undefined)).toBeUndefined();
+    });
+  }
+
+  for (const [tags, dialogs] of [
+    [['Report'], 1],
+    [['base'], 0]
+  ] as [string[], number][]) {
+    it(`New revision of a released component with tags ${tags} should open ${dialogs} dialogs`, async () => {
+      mockTransformation.state = RevisionState.RELEASED;
+      mockTransformation.tags = tags;
+      Object.assign(TestBed.inject(TransformationService), {
+        ensureFullTransformation: () => of(mockTransformation)
+      });
+      const open = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({
+        afterClosed: () => of(undefined)
+      } as MatDialogRef<unknown>);
+      await transformationActionService.newRevision(mockTransformation);
+      expect(open).toHaveBeenCalledTimes(dialogs);
+    });
+  }
 
   it('Copy transformation should copy workflows correctly', () => {
     // Arrange

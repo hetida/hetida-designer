@@ -69,6 +69,7 @@ export interface AbstractTransformation {
   description?: string;
   category: string;
   version_tag: string; // should be unique
+  tags?: string[];
   released_timestamp?: string;
   disabled_timestamp?: string;
   state: RevisionState;

@@ -37,6 +37,7 @@ COMPONENT_INFO = {
     "category": "Data Sources",
     "description": "Random timeseries generator",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "f2a39f6b-3336-44f2-8c4f-2fd0a4651dd0",
     "revision_group_id": "d9eae824-087a-4494-9dda-e22de8066586",
     "state": "DRAFT",

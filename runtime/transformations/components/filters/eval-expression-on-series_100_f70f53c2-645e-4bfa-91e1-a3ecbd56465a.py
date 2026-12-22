@@ -38,6 +38,7 @@ COMPONENT_INFO = {
     "category": "Filters",
     "description": "Evaluates a string expression on a series",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "f70f53c2-645e-4bfa-91e1-a3ecbd56465a",
     "revision_group_id": "fae04080-abff-46e4-a964-a118640e95f7",
     "state": "RELEASED",

@@ -6,7 +6,10 @@ import unicodedata
 from pathlib import Path
 
 from hetdesrun.component.code import expand_code
-from hetdesrun.persistence.models.transformation import TransformationRevision
+from hetdesrun.persistence.models.transformation import (
+    TransformationRevision,
+    attributes_to_leave_out,
+)
 from hetdesrun.utils import Type
 
 logger = logging.getLogger(__name__)
@@ -85,7 +88,12 @@ def save_transformation_into_directory(
         try:
             if file_extension == ".json":
                 json.dump(
-                    json.loads(transformation_revision.model_dump_json(exclude_none=True)),
+                    json.loads(
+                        transformation_revision.model_dump_json(
+                            exclude_none=True,
+                            exclude=attributes_to_leave_out(transformation_revision),
+                        )
+                    ),
                     f,
                     indent=2,
                     sort_keys=True,

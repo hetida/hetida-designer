@@ -50,6 +50,22 @@ export class HetidaDesigner {
     await this.page.waitForSelector('hd-navigation-category');
   }
 
+  public async clickAllInNavigation(): Promise<void> {
+    await this.page.getByTestId('all-navigation-container').click();
+    await this.page.waitForSelector('hd-navigation-category');
+  }
+
+  /**
+   * Filters the navigation by a tag in use, besides the tags already chosen
+   */
+  public async addTagFilterInNavigation(tag: string): Promise<void> {
+    const input = this.page.getByTestId('tag-input-navigation-container');
+    await input.click();
+    await input.pressSequentially(tag);
+    await this.page.getByRole('option', { name: tag, exact: true }).click();
+    await expect(input).toHaveValue('');
+  }
+
   public async clickAddButtonInNavigation(buttonText: string): Promise<void> {
     if (buttonText === '') {
       throw new Error('ERROR: Button text must not be empty');
@@ -71,6 +87,10 @@ export class HetidaDesigner {
    * can rebuild the list, and a test may have expanded the category earlier.
    * The click is also retried, in case it lands while the list is still
    * rendering and the header is replaced underneath it.
+   *
+   * Afterwards it waits until the category is completely open. Before, its
+   * items may be clipped, so that playwright scrolls to them inside of the
+   * category, and they move away again while a following click is under way.
    */
   public async clickCategoryInNavigation(categoryName: string): Promise<void> {
     if (categoryName === '') {
@@ -92,6 +112,13 @@ export class HetidaDesigner {
       }
       await expect(firstItem).toBeVisible({ timeout: 5000 });
     }).toPass({ timeout: 30000 });
+
+    await header.evaluate(async element => {
+      const animations = element
+        .closest('mat-expansion-panel')
+        .getAnimations({ subtree: true });
+      await Promise.allSettled(animations.map(({ finished }) => finished));
+    });
   }
 
   public async hoverItemInNavigation(itemName: string): Promise<void> {

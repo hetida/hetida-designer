@@ -161,6 +161,7 @@ COMPONENT_INFO = {
     "category": "Time length operations",
     "description": "Aggregates the values of a time series in regular intervals",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "8d9180a9-9b95-4390-aeff-8a36f25f5d7b",
     "revision_group_id": "b4aa144e-cdfe-4ff5-8337-a5b8e35c1f15",
     "state": "RELEASED",

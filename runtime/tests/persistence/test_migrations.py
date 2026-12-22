@@ -67,6 +67,14 @@ def alembic_config() -> Config:
     return config
 
 
+def add_columns_of_later_migrations(engine: Engine) -> None:
+    """Let the db services, which use the current db models, set up data in an older db"""
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("ALTER TABLE transformation_revisions ADD COLUMN tags JSON DEFAULT '[]'")
+        )
+
+
 def nestings_primary_key(engine: Engine) -> list[str]:
     return sa.inspect(engine).get_pk_constraint("nestings")["constrained_columns"]
 
@@ -78,6 +86,7 @@ def descendants(workflow_id: UUID) -> set[Descendant]:
 
 def test_nested_transformation_in_nestings_primary_key(migration_db_engine):
     command.upgrade(alembic_config(), "c4d81f6a2b90")
+    add_columns_of_later_migrations(migration_db_engine)
     assert nestings_primary_key(migration_db_engine) == [
         "workflow_id",
         "via_operator_id",
@@ -175,6 +184,7 @@ def test_nested_transformation_in_nestings_primary_key(migration_db_engine):
 
 def test_deprecation_flags_of_operators_are_removed(migration_db_engine):
     command.upgrade(alembic_config(), "ad713bfdec0f")
+    add_columns_of_later_migrations(migration_db_engine)
 
     world = NestingWorld()
     component = world.component()
@@ -214,3 +224,21 @@ def test_deprecation_flags_of_operators_are_removed(migration_db_engine):
     # the operators instantiating the deprecated component and the released workflow
     # containing it are flagged when providing the workflows
     world.check()
+
+
+def test_existing_transformation_revisions_get_no_tags(migration_db_engine):
+    command.upgrade(alembic_config(), "head")
+    world = NestingWorld()
+    component = world.component()
+    stored = world.get(component)
+    stored.tags = ["base", "Prüfung"]
+    with get_session()() as session, session.begin():
+        update_tr(session, stored)
+    assert world.get(component).tags == ["Prüfung", "base"]
+
+    command.downgrade(alembic_config(), "2a99b886851b")
+    columns = sa.inspect(migration_db_engine).get_columns("transformation_revisions")
+    assert "tags" not in {column["name"] for column in columns}
+
+    command.upgrade(alembic_config(), "head")
+    assert world.get(component).tags == []

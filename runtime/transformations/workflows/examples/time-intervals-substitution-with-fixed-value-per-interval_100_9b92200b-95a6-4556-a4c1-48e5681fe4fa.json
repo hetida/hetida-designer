@@ -688,6 +688,9 @@
   "released_timestamp": "2024-02-27T12:30:41.876959+00:00",
   "revision_group_id": "c7e0da57-9eda-43f6-b313-866325db3150",
   "state": "RELEASED",
+  "tags": [
+    "base"
+  ],
   "test_wiring": {
     "dashboard_positionings": [],
     "input_wirings": [

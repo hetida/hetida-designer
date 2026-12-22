@@ -25,6 +25,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Show an opencv frame as an image",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "5424ca9d-c892-4469-9340-223f83249f75",
     "revision_group_id": "2376d157-b995-40c3-af9f-b0e65348a112",
     "state": "DRAFT",

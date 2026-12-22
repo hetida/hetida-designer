@@ -39,6 +39,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Add attributes to a singletsframe or update attributes of a singletsframe",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "feeea3fc-f676-4a77-b88d-0ed016fed11f",
     "revision_group_id": "ac47bf43-14e9-4832-bf6a-9c4a56f1b2a8",
     "state": "RELEASED",

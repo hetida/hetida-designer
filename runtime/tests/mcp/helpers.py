@@ -78,7 +78,12 @@ async def call_error(client: AsyncClient, tool: str, /, **arguments: Any) -> Too
     return result
 
 
-def store_base_component(path: Path = DIFFERENTIATE) -> TransformationRevision:
+def store_base_component(
+    path: Path = DIFFERENTIATE, tags: list[str] | None = None
+) -> TransformationRevision:
+    """Store a base component, with other tags it is a component as created by users"""
     trafo = transformation_revision_from_python_code(path.read_text())
+    if tags is not None:
+        trafo.tags = tags
     store_single_transformation_revision(trafo)
     return trafo

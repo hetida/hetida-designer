@@ -117,7 +117,7 @@
       class="clickable unselectable"
       title="{{ newRevisionTooltip }}"
       (click)="newRevision()"
-      [ngClass]="{ disabled: !isReleasedOrDeprecated() }"
+      [ngClass]="{ disabled: !isNewRevisionPossible() }"
       data-test-id="New_revision"
     >
       plus_one

@@ -148,6 +148,7 @@ COMPONENT_INFO = {
     "category": "Time length operations",
     "description": "Combine multiple timeseries from a timeseries dataframe into one, avoiding duplicate timestamps.",  # noqa: E501
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "b1dba357-b6d5-43cd-ac3e-7b6cd829be37",
     "revision_group_id": "79de1ec7-b629-4360-a5e2-4eba19e60bd0",
     "state": "RELEASED",

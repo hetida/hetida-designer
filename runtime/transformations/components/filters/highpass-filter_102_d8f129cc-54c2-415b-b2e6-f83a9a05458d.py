@@ -369,6 +369,7 @@ COMPONENT_INFO = {
     "category": "Filters",
     "description": "First-order digital highpass filter",
     "version_tag": "1.0.2",
+    "tags": ["base"],
     "id": "d8f129cc-54c2-415b-b2e6-f83a9a05458d",
     "revision_group_id": "ea7b4c4d-8d1e-4dc3-8234-c4de128b52cc",
     "state": "RELEASED",

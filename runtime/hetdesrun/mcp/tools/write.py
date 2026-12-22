@@ -16,6 +16,7 @@ from hetdesrun.backend.service.transformation_router import (
 from hetdesrun.mcp.revisions import (
     HEADER_END,
     HEADER_START,
+    check_base_tag_unchanged,
     check_expected_hash,
     component_for_create_from_code,
     component_for_update_from_code,
@@ -25,6 +26,7 @@ from hetdesrun.mcp.revisions import (
     read_revision_or_none,
     revision_hash,
     validation_error_text,
+    without_base_tag,
 )
 from hetdesrun.mcp.summaries import (
     io_signature,
@@ -228,8 +230,9 @@ def register(server: MCPServer) -> None:  # noqa: PLR0915
         Pass exactly one of:
         - transformation: the transformation as JSON, as get_transformation returns it. Needed:
           "type" ("COMPONENT" or "WORKFLOW") and "name"; "category", "version_tag" (default
-          "1.0.0"), "description", "documentation" (markdown), "io_interface", "test_wiring" and
-          "content" are optional, missing ids are generated. For a component, content "" gives
+          "1.0.0"), "description", "documentation" (markdown), "tags" (list of strings without
+          spaces), "io_interface", "test_wiring" and "content" are optional, missing ids are
+          generated. For a component, content "" gives
           the generated code stub for its io_interface; workflow content see
           get_guide("workflow").
         - component_code: a component as Python module in the designer's file format, see
@@ -259,6 +262,7 @@ def register(server: MCPServer) -> None:  # noqa: PLR0915
                 f"A transformation with id {trafo.id} exists already ({revision_line(existing)})."
                 " Use update_transformation to change it, or leave out the id for a new one."
             )
+        warnings += without_base_tag(trafo)
         await call_endpoint(create_endpoint(trafo))
         stored = read_revision(str(trafo.id))
         return write_result("Created", stored, warnings, submitted_code, submitted_content)
@@ -287,6 +291,7 @@ def register(server: MCPServer) -> None:  # noqa: PLR0915
           source of inputs and outputs. id, revision group, state and timestamps are kept from
           the stored revision; a docstring, TEST_WIRING_FROM_PY_FILE_IMPORT or RELEASE_WIRING
           missing in the code keeps the stored documentation or wiring.
+        In both cases missing "tags" keep the stored tags, an empty list removes them.
 
         expected_revision_hash: the revision_hash of your last read or write of this
         transformation, required if it exists. If the stored revision changed since (e.g. the
@@ -326,6 +331,10 @@ def register(server: MCPServer) -> None:  # noqa: PLR0915
             submitted_content = transformation.get("content")
             if isinstance(submitted_content, str):
                 submitted_code = submitted_content
+        if existing is None:
+            warnings += without_base_tag(trafo)
+        else:
+            check_base_tag_unchanged(trafo, existing)
         stored = await store_update(
             trafo_id,
             trafo,

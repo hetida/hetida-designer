@@ -1375,6 +1375,9 @@
   "released_timestamp": "2026-07-14T09:26:25.586000+00:00",
   "revision_group_id": "5c50cd5f-066f-4dbe-a810-4f72ddd8e6ef",
   "state": "RELEASED",
+  "tags": [
+    "base"
+  ],
   "test_wiring": {
     "dashboard_positionings": [],
     "input_wirings": [

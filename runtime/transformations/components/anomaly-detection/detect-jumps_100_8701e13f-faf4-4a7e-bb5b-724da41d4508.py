@@ -391,6 +391,7 @@ COMPONENT_INFO = {
     "category": "Anomaly Detection",
     "description": "Marks sudden changes of a time series to a new, persisting level",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "8701e13f-faf4-4a7e-bb5b-724da41d4508",
     "revision_group_id": "70ce7c79-ce2d-4ca2-81a1-80a0920b5bd8",
     "state": "RELEASED",

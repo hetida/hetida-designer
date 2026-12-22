@@ -1222,6 +1222,7 @@ COMPONENT_INFO = {
     "category": "Basic Arithmetic",
     "description": "Berechnet eine Formel wie in Excel mit bis zu fünf Zeitreihen a, b, c, d, e",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "fbbb2858-c522-43ee-9bf2-4975f2678019",
     "revision_group_id": "92beb254-a16a-428b-b202-ae2645815282",
     "state": "RELEASED",

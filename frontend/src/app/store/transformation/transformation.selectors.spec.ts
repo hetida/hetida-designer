@@ -1,8 +1,9 @@
 import {
   selectAllTransformations,
   selectHashedTransformationLookupById,
+  selectTagsInUse,
   selectTransformationById,
-  selectTransformationsByCategoryAndName
+  selectTransformationsByCategory
 } from './transformation.selectors';
 import { TransformationType } from '../../enums/transformation-type';
 
@@ -169,78 +170,190 @@ describe('Transformation selectors', () => {
     };
   }
 
-  it('#selectTransformationsByCategoryAndName should filter for category "COMPONENT"', () => {
+  it('#selectTransformationsByCategory should filter for category "COMPONENT"', () => {
     // Arrange
     const mockEntityState = createMockEntityState();
 
     // Act
-    const filteredTransformations = selectTransformationsByCategoryAndName(
-      TransformationType.COMPONENT,
-      null
-    ).projector(mockEntityState);
+    const filteredTransformations = selectTransformationsByCategory({
+      type: TransformationType.COMPONENT
+    }).projector(mockEntityState);
 
     // Assert
     expect(filteredTransformations.EXAMPLES.length).toBe(1);
     expect(filteredTransformations.BASIC.length).toBe(2);
   });
 
-  it('#selectTransformationsByCategoryAndName should filter for category "WORKFLOW"', () => {
+  it('#selectTransformationsByCategory should filter for category "WORKFLOW"', () => {
     // Arrange
     const mockEntityState = createMockEntityState();
 
     // Act
-    const filteredTransformations = selectTransformationsByCategoryAndName(
-      TransformationType.WORKFLOW,
-      null
-    ).projector(mockEntityState);
+    const filteredTransformations = selectTransformationsByCategory({
+      type: TransformationType.WORKFLOW
+    }).projector(mockEntityState);
 
     // Assert
     expect(filteredTransformations.BASIC.length).toBe(2);
   });
 
-  it('#selectTransformationsByCategoryAndName should filter for category "COMPONENT" and name', () => {
+  it('#selectTransformationsByCategory should filter for category "COMPONENT" and name', () => {
     // Arrange
     const mockEntityState = createMockEntityState();
     const name = 'aver';
 
     // Act
-    const filteredTransformations = selectTransformationsByCategoryAndName(
-      TransformationType.COMPONENT,
+    const filteredTransformations = selectTransformationsByCategory({
+      type: TransformationType.COMPONENT,
       name
-    ).projector(mockEntityState);
+    }).projector(mockEntityState);
 
     // Assert
     expect(filteredTransformations.BASIC.length).toBe(1);
   });
 
-  it('#selectTransformationsByCategoryAndName should filter for category "WORKFLOW" and name', () => {
+  it('#selectTransformationsByCategory should filter for category "WORKFLOW" and name', () => {
     // Arrange
     const mockEntityState = createMockEntityState();
     const name = 'LIN';
 
     // Act
-    const filteredTransformations = selectTransformationsByCategoryAndName(
-      TransformationType.WORKFLOW,
+    const filteredTransformations = selectTransformationsByCategory({
+      type: TransformationType.WORKFLOW,
       name
-    ).projector(mockEntityState);
+    }).projector(mockEntityState);
 
     // Assert
     expect(filteredTransformations.BASIC.length).toBe(1);
   });
 
-  it('#selectTransformationsByCategoryAndName should filter out RevisionState "DISABLED"', () => {
+  it('#selectTransformationsByCategory should filter out RevisionState "DISABLED"', () => {
     // Arrange
     const mockEntityState = createMockEntityState();
     const name = 'RUL';
 
     // Act
-    const filteredTransformations = selectTransformationsByCategoryAndName(
-      TransformationType.WORKFLOW,
+    const filteredTransformations = selectTransformationsByCategory({
+      type: TransformationType.WORKFLOW,
       name
-    ).projector(mockEntityState);
+    }).projector(mockEntityState);
 
     // Assert
     expect(filteredTransformations.BASIC.length).toBe(2);
+  });
+
+  it('#selectTransformationsByCategory without type should merge the categories of components and workflows', () => {
+    const mockEntityState = createMockEntityState();
+
+    const transformationsByCategory = selectTransformationsByCategory(
+      {}
+    ).projector(mockEntityState);
+
+    expect(transformationsByCategory.EXAMPLES.length).toBe(1);
+    expect(transformationsByCategory.BASIC.map(({ type }) => type)).toEqual(
+      jasmine.arrayWithExactContents([
+        TransformationType.COMPONENT,
+        TransformationType.COMPONENT,
+        TransformationType.WORKFLOW,
+        TransformationType.WORKFLOW
+      ])
+    );
+  });
+
+  describe('with tags', () => {
+    const stateWithTags = (
+      tagsById: Record<string, string[] | undefined>
+    ): TransformationState => {
+      const template = createMockEntityState().entities.mockId0;
+      return {
+        loaded: true,
+        ids: Object.keys(tagsById),
+        entities: Object.fromEntries(
+          Object.entries(tagsById).map(([id, tags]) => [
+            id,
+            { ...template, id, name: id, tags }
+          ])
+        )
+      };
+    };
+
+    // STORED_TAGS and FILTER_CASES in runtime/tests/test_tags.py, so that both filter equally
+    const state = stateWithTags({
+      none: [],
+      report: ['report'],
+      Report: ['Report'],
+      re_port: ['re_port'],
+      'Report-2': ['Report-2'],
+      two: ['Report', 'wastewater'],
+      three: ['Report', 'base', 'wastewater'],
+      umlaut: ['Prüfung'],
+      'umlaut lower': ['prüfung'],
+      missing: undefined
+    });
+
+    const cases: [string[], 'or' | 'and', string[]][] = [
+      [['report'], 'or', ['report']],
+      [['Report'], 'or', ['Report', 'two', 'three']],
+      [['Report'], 'and', ['Report', 'two', 'three']],
+      [['Report', 'wastewater'], 'or', ['Report', 'two', 'three']],
+      [['Report', 'wastewater'], 'and', ['two', 'three']],
+      [['wastewater', 'base', 'Report'], 'and', ['three']],
+      [['report', 're_port'], 'or', ['report', 're_port']],
+      [['re_port'], 'or', ['re_port']],
+      [['Repor_'], 'or', []],
+      [['Report-2'], 'or', ['Report-2']],
+      [['Prüfung'], 'or', ['umlaut']],
+      [['PRÜFUNG'], 'or', []],
+      [['unknown'], 'or', []],
+      [['unknown', 'base'], 'or', ['three']],
+      [['unknown', 'base'], 'and', []],
+      // the sidebar without a tag filter
+      [[], 'or', Object.keys(state.entities)],
+      [[], 'and', Object.keys(state.entities)]
+    ];
+
+    cases.forEach(([tags, tagConjunction, expectedIds]) => {
+      it(`#selectTransformationsByCategory should filter by "${tags}" with "${tagConjunction}"`, () => {
+        const transformationsByCategory = selectTransformationsByCategory({
+          tags,
+          tagConjunction
+        }).projector(state);
+
+        expect(
+          (transformationsByCategory.EXAMPLES ?? []).map(({ id }) => id)
+        ).toEqual(jasmine.arrayWithExactContents(expectedIds));
+      });
+    });
+
+    it('#selectTransformationsByCategory should combine tags with the other filters', () => {
+      const transformationsByCategory = selectTransformationsByCategory({
+        type: TransformationType.COMPONENT,
+        name: 'two',
+        tags: ['Report']
+      }).projector(state);
+
+      expect(transformationsByCategory.EXAMPLES.map(({ id }) => id)).toEqual([
+        'two'
+      ]);
+    });
+
+    it('#selectTagsInUse should return each tag once, the most frequently used first', () => {
+      const tags = selectTagsInUse.projector(
+        selectAllTransformations.projector(state)
+      );
+
+      expect(tags.slice(0, 2)).toEqual(['Report', 'wastewater']);
+      expect(tags.slice(2)).toEqual(
+        jasmine.arrayWithExactContents([
+          'base',
+          'Prüfung',
+          'prüfung',
+          'report',
+          'Report-2',
+          're_port'
+        ])
+      );
+    });
   });
 
   it('#selectHashedTransformationLookupById should return a transformation lookup tabelle by id', () => {

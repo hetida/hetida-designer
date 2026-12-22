@@ -891,6 +891,7 @@ COMPONENT_INFO = {
     "category": "Time Series Analysis",
     "description": "Quick forecast baseline for arbitrary time series inputs.",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "e20049ad-272f-4588-9358-c123b6c813a0",
     "revision_group_id": "e2f66407-8297-44fe-8a91-0ed6ce72f553",
     "state": "RELEASED",

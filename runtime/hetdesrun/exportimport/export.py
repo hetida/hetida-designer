@@ -4,6 +4,7 @@ from uuid import UUID
 
 from hetdesrun.exportimport.utils import get_transformation_revisions
 from hetdesrun.models.code import NonEmptyValidStr, ValidStr
+from hetdesrun.models.tags import Tag, TagConjunction
 from hetdesrun.persistence.models.transformation import TransformationRevision
 from hetdesrun.trafoutils.filter.params import FilterParams
 from hetdesrun.trafoutils.io.save import save_transformation_into_directory
@@ -68,6 +69,8 @@ def export_transformations(
     components_as_code: bool = False,
     expand_component_code: bool = False,
     directly_from_db: bool = False,
+    tags: list[Tag] | None = None,
+    tag_conjunction: TagConjunction = TagConjunction.OR,
 ) -> None:
     """Export transformation revisions.
 
@@ -94,6 +97,10 @@ def export_transformations(
         expand_component_code (bool = False): Set to True to add the documentation as module
             docstring and the test wiring as dictionary to the component code.
         directly_from_db (bool = False): Set to True to export directly from the databse.
+        tags (List[str]): Tags of the transformations.
+        tag_conjunction (TagConjunction): One of the two values of the enum TagConjunction: "or"
+            (default) to export transformations with at least one of the tags or "and" to export
+            only those with all of them.
 
     Usage examples:
         export_transformations("/mnt/obj_repo/migration_data")
@@ -129,6 +136,8 @@ def export_transformations(
         names=names,
         include_dependencies=True,
         include_deprecated=include_deprecated,
+        tags=tags,
+        tag_conjunction=tag_conjunction,
     )
 
     transformation_list = get_transformation_revisions(

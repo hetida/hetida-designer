@@ -79,6 +79,7 @@ COMPONENT_INFO = {
     "category": "Time length operations",
     "description": "Add a timedelta to the index of a frame or series",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "c587ced1-7841-4208-8f88-9a9bd6a28f20",
     "revision_group_id": "3b838621-8d8e-493a-a91a-5a7680385ed9",
     "state": "RELEASED",

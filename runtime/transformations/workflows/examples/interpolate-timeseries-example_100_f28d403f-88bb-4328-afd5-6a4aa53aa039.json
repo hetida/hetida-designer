@@ -525,6 +525,9 @@
   "released_timestamp": "2024-02-22T16:03:07.398956+00:00",
   "revision_group_id": "edd52821-9b74-40c2-ae43-151be3afc8e4",
   "state": "RELEASED",
+  "tags": [
+    "base"
+  ],
   "test_wiring": {
     "dashboard_positionings": [],
     "input_wirings": [

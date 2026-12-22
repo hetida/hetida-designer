@@ -35,6 +35,7 @@ COMPONENT_INFO = {
     "category": "Data Sources",
     "description": "Get camera frame via opencv",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "1c78ae7f-0407-4ff3-a9fa-bab1e1b689db",
     "revision_group_id": "fe512cba-102d-4736-b713-13e3c8f24bc8",
     "state": "RELEASED",

@@ -122,6 +122,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Extract the data of a single metric of a MultiTSFrame as a SingleTSFrame",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "03fb74a1-b8ef-47fa-a0a4-64314e05b82f",
     "revision_group_id": "6841e125-9662-4aab-a57e-a5a3f74e4077",
     "state": "RELEASED",

@@ -207,6 +207,7 @@ COMPONENT_INFO = {
     "category": "Anomaly Detection",
     "description": "Marks where a time series crosses a threshold",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "076036e9-9298-4deb-a0c4-4d2180149d9f",
     "revision_group_id": "cd3d8d41-05ae-4bb4-9266-6350981d08fd",
     "state": "RELEASED",

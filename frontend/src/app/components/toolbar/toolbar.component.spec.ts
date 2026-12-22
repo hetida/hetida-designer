@@ -45,6 +45,47 @@ describe('ToolbarComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('new revision', () => {
+    const newRevisionOf = (
+      state: RevisionState,
+      tags?: string[]
+    ): { possible: boolean; tooltip: string } => {
+      component.transformation = {
+        id: 'component',
+        type: TransformationType.COMPONENT,
+        state,
+        tags
+      } as Transformation;
+      return {
+        possible: component.isNewRevisionPossible(),
+        tooltip: component.newRevisionTooltip
+      };
+    };
+
+    for (const tags of [undefined, [], ['Report', 'database']]) {
+      it(`should be possible for released components with tags ${tags}`, () => {
+        expect(newRevisionOf(RevisionState.RELEASED, tags)).toEqual({
+          possible: true,
+          tooltip: 'New revision'
+        });
+      });
+    }
+
+    for (const state of [RevisionState.RELEASED, RevisionState.DISABLED]) {
+      it(`should not be possible for ${state} base components`, () => {
+        const { possible, tooltip } = newRevisionOf(state, ['base', 'Report']);
+        expect(possible).toBeFalse();
+        expect(tooltip).toContain('disabled for base components');
+      });
+    }
+
+    it('should not be possible for drafts', () => {
+      const { possible, tooltip } = newRevisionOf(RevisionState.DRAFT);
+      expect(possible).toBeFalse();
+      expect(tooltip).toContain('not released');
+    });
+  });
+
   describe('auto layout', () => {
     const autoLayoutOf = (state: RevisionState): string[] => {
       const requested: string[] = [];

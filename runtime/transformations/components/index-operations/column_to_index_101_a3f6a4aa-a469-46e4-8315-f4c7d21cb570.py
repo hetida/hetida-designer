@@ -44,6 +44,7 @@ COMPONENT_INFO = {
     "category": "Index Operations",
     "description": "Set the specified column (default timestamp) as the index of the DataFrame.",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "a3f6a4aa-a469-46e4-8315-f4c7d21cb570",
     "revision_group_id": "6c922176-ea46-4d8b-8352-477e4d45265c",
     "state": "RELEASED",

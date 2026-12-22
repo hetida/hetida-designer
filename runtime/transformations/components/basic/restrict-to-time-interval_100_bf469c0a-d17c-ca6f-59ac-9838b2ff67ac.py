@@ -145,6 +145,7 @@ COMPONENT_INFO = {
     "category": "Basic",
     "description": "Returns the data belonging to some time interval",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "bf469c0a-d17c-ca6f-59ac-9838b2ff67ac",
     "revision_group_id": "bf469c0a-d17c-ca6f-59ac-9838b2ff67ac",
     "state": "RELEASED",
