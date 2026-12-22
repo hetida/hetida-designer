@@ -24,6 +24,7 @@ from hetdesrun.models.code import (
     ValidStr,
 )
 from hetdesrun.models.component import ComponentNode, ComponentRevision
+from hetdesrun.models.tags import Tag, normalized_tag_list
 from hetdesrun.models.util import check_enum_values_fit_data_type
 from hetdesrun.models.wiring import WorkflowWiring
 from hetdesrun.models.workflow import WorkflowNode
@@ -175,6 +176,16 @@ class TransformationRevisionStub(BaseModel):
         ),
     )
     version_tag: ShortNonEmptyValidStr
+    tags: list[Tag] = Field(
+        [],
+        description=(
+            "Tags for filtering transformation revisions, e.g. in the user interface or in 3rd"
+            " party applications. Upper and lower case are distinguished. The tag base is"
+            " reserved for the base components and workflows of hetida designer. When updating"
+            " a transformation revision, leaving out this attribute keeps the stored tags."
+        ),
+        examples=[["report", "wastewater"]],
+    )
     disabled_timestamp: IsoformatDatetime | None = Field(
         None,
         description=(
@@ -210,6 +221,11 @@ class TransformationRevisionStub(BaseModel):
         if v.lower() == "latest":
             raise ValueError('version_tag is not allowed to be "latest"')
         return v
+
+    @field_validator("tags")
+    @classmethod
+    def tags_normalized(cls, v: list[str]) -> list[str]:
+        return normalized_tag_list(v)
 
     @field_validator("disabled_timestamp")
     @classmethod
@@ -300,6 +316,7 @@ class TransformationRevisionStub(BaseModel):
                 description=orm_model.description,
                 category=orm_model.category,
                 version_tag=orm_model.version_tag,
+                tags=orm_model.tags,
                 state=orm_model.state,
                 type=orm_model.type,
                 io_interface=orm_model.io_interface,
@@ -734,6 +751,7 @@ class TransformationRevision(TransformationRevisionStub):
             description=self.description,
             category=self.category,
             version_tag=self.version_tag,
+            tags=self.tags,
             state=self.state,
             type=self.type,
             documentation=self.documentation,
@@ -815,6 +833,7 @@ class TransformationRevision(TransformationRevisionStub):
                 description=orm_model.description,
                 category=orm_model.category,
                 version_tag=orm_model.version_tag,
+                tags=orm_model.tags,
                 state=orm_model.state,
                 type=orm_model.type,
                 documentation=orm_model.documentation,
@@ -843,6 +862,15 @@ class TransformationRevision(TransformationRevisionStub):
             raise DBIntegrityError(msg) from error
 
     model_config = ConfigDict(validate_assignment=True)
+
+
+def attributes_to_leave_out(transformation_revision: TransformationRevision) -> set[str]:
+    """Attributes to exclude from a JSON export or import request
+
+    Tags are left out if they were not given, e.g. in a file exported by a version without
+    tags. Otherwise importing the result would remove the stored tags instead of keeping them.
+    """
+    return {"tags"} - transformation_revision.model_fields_set
 
 
 class UpdatedTransformationRevision(TransformationRevision):

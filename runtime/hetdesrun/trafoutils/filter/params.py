@@ -3,6 +3,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from hetdesrun.models.code import NonEmptyValidStr, ValidStr
+from hetdesrun.models.tags import Tag, TagConjunction
 from hetdesrun.utils import State, Type
 
 
@@ -26,6 +27,15 @@ class FilterParams(BaseModel):
     )
     names: list[NonEmptyValidStr] | None = Field(
         None, alias="name", description="Filter for specified list of names."
+    )
+    tags: list[Tag] | None = Field(
+        None,
+        alias="tag",
+        description="Filter for specified list of tags. Combined as given by tag_conjunction.",
+    )
+    tag_conjunction: TagConjunction = Field(
+        TagConjunction.OR,
+        description="Whether at least one (or) or all (and) of the specified tags are required.",
     )
     include_deprecated: bool = Field(
         True,

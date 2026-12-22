@@ -6,6 +6,14 @@
       [formControl]="typeFilter"
     >
       <mat-button-toggle
+        value="ALL"
+        [ngClass]="{ active: getFilterState('ALL') }"
+        title="Workflows and components"
+        data-testid="all-navigation-container"
+      >
+        All
+      </mat-button-toggle>
+      <mat-button-toggle
         value="WORKFLOW"
         [ngClass]="{ active: getFilterState('WORKFLOW') }"
         data-testid="workflows-navigation-container"
@@ -26,7 +34,7 @@
 </div>
 
 <div class="navigation-container__buttons">
-  @if (getFilterState('WORKFLOW')) {
+  @if (!getFilterState('COMPONENT')) {
     <div
       class="add-button clickable"
       (click)="newWorkflow()"
@@ -38,7 +46,7 @@
       <span>Add workflow</span>
     </div>
   }
-  @if (getFilterState('COMPONENT')) {
+  @if (!getFilterState('WORKFLOW')) {
     <div
       class="add-button clickable"
       (click)="newComponent()"
@@ -50,20 +58,12 @@
       <span>Add component</span>
     </div>
   }
-  <div class="right-aligned-toggle mr-1">
-    <mat-slide-toggle
-      [formControl]="showDeprecatedFilter"
-      data-testid="show deprecated-navigation-container"
-    >
-      Show deprecated
-    </mat-slide-toggle>
-  </div>
 </div>
 
 <mat-divider></mat-divider>
 
 <form class="navigation-container__search">
-  <mat-form-field appearance="outline">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <input
       matInput
       placeholder="Type to search..."
@@ -71,6 +71,36 @@
       data-testid="search-navigation-container"
     />
   </mat-form-field>
+  <hd-tag-input
+    [control]="tagFilter"
+    [tagsInUse]="tagsInUse$ | async"
+    [filter]="true"
+    testIdSuffix="navigation-container"
+  ></hd-tag-input>
+  <div class="navigation-container__options">
+    @if (tagFilter.value.length > 1) {
+      <mat-button-toggle-group
+        [hideSingleSelectionIndicator]="true"
+        [formControl]="tagConjunctionFilter"
+        aria-label="How to combine the tags"
+        data-testid="tag-conjunction-navigation-container"
+      >
+        <mat-button-toggle value="or" title="At least one of the tags">
+          Any tag
+        </mat-button-toggle>
+        <mat-button-toggle value="and" title="All of the tags">
+          All tags
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+    <mat-slide-toggle
+      class="navigation-container__show-deprecated"
+      [formControl]="showDeprecatedFilter"
+      data-testid="show deprecated-navigation-container"
+    >
+      Show deprecated
+    </mat-slide-toggle>
+  </div>
 </form>
 
 <div class="navigation-container__scrollable">

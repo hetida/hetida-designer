@@ -9,6 +9,7 @@ import { switchMap } from 'rxjs/operators';
 import {
   popoverHeight,
   popoverMinHeight,
+  popoverTagsHeight,
   popoverWidth
 } from 'src/app/constants/popover-sizes';
 import { RevisionState } from 'src/app/enums/revision-state';
@@ -34,18 +35,11 @@ export class PopoverTransformationComponent implements OnInit {
     }
     const bodyRect = window.document.body.getBoundingClientRect();
     if (this.showPopoverData.posY === null) {
-      const renderAtY =
-        (bodyRect.height -
-          (this.showPopoverData.showPreview
-            ? popoverHeight
-            : popoverMinHeight)) *
-        0.5;
+      const renderAtY = (bodyRect.height - this.height) * 0.5;
       return `${renderAtY}px`;
     }
     const bottomOverflow =
-      bodyRect.bottom -
-      ((this.showPopoverData.showPreview ? popoverHeight : popoverMinHeight) +
-        this.showPopoverData.posY);
+      bodyRect.bottom - (this.height + this.showPopoverData.posY);
     if (bottomOverflow < 0) {
       // would overflow bottom -> Position upwards
       return `${this.showPopoverData.posY + bottomOverflow}px`;
@@ -78,9 +72,18 @@ export class PopoverTransformationComponent implements OnInit {
     if (this.showPopoverData === null) {
       return `${popoverHeight}px`;
     }
-    return `${
-      this.showPopoverData.showPreview ? popoverHeight : popoverMinHeight
-    }px`;
+    return `${this.height}px`;
+  }
+
+  private get height(): number {
+    return (
+      (this.showPopoverData.showPreview ? popoverHeight : popoverMinHeight) +
+      (this._hasTags ? popoverTagsHeight : 0)
+    );
+  }
+
+  get _hasTags(): boolean {
+    return this.transformation?.tags?.length > 0;
   }
 
   constructor(

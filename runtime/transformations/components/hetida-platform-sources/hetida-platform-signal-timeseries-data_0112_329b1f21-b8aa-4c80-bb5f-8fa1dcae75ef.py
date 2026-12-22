@@ -859,6 +859,7 @@ COMPONENT_INFO = {
     "category": "hetida platform Sources",
     "description": "Load multiple signal timeseries data from hetida platform",
     "version_tag": "0.1.12",
+    "tags": ["base"],
     "id": "329b1f21-b8aa-4c80-bb5f-8fa1dcae75ef",
     "revision_group_id": "c8c22f6a-b046-4c50-9364-5cbb517cfb97",
     "state": "RELEASED",

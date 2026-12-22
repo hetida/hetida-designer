@@ -191,6 +191,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Apply a substitution to a timeseries and plot the results together with ignored, replaced and new values",  # noqa: E501
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "3160c5a1-0cfb-7396-739a-a106c2a3e130",
     "revision_group_id": "3160c5a1-0cfb-7396-739a-a106c2a3e130",
     "state": "RELEASED",

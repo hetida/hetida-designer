@@ -54,17 +54,22 @@
         <mat-error [hdErrorVisual]="infoForm.get('description')"></mat-error>
       </mat-form-field>
       <mat-form-field class="noPadding">
-        <mat-label>Tag</mat-label>
+        <mat-label>Version tag</mat-label>
         <input
           formControlName="tag"
           id="tag"
           matInput
-          placeholder="Tag"
+          placeholder="Version tag"
           type="text"
         />
         <mat-hint align="end">Unique and max. 20 characters.</mat-hint>
         <mat-error [hdErrorVisual]="infoForm.get('tag')"></mat-error>
       </mat-form-field>
+      <hd-tag-input
+        [control]="infoForm.controls.tags"
+        [tagsInUse]="tagsInUse$ | async"
+        testIdSuffix="copy-transformation-dialog"
+      ></hd-tag-input>
     </form>
   }
   <small class="block__small-info"

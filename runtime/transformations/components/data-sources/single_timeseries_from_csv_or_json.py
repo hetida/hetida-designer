@@ -103,6 +103,7 @@ COMPONENT_INFO = {
     "category": "Data Sources",
     "description": "Load data for a single timeseries from an input provided with eiter CSV or JSON",  # noqa: E501
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "fffb2264-df2d-487b-844e-7430f083d080",
     "revision_group_id": "f043a312-e4ef-45be-b54f-5e9697ae47aa",
     "state": "RELEASED",

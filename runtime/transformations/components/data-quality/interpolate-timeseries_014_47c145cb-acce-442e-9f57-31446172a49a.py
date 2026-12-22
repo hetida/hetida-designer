@@ -101,6 +101,7 @@ COMPONENT_INFO = {
     "category": "Data Quality",
     "description": "Interpolate a timeseries at filtered positions",
     "version_tag": "0.1.4",
+    "tags": ["base"],
     "id": "47c145cb-acce-442e-9f57-31446172a49a",
     "revision_group_id": "ee2eb771-be37-44a4-b8f3-8a5414aff234",
     "state": "RELEASED",

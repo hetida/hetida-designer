@@ -13,7 +13,10 @@ from hetdesrun.persistence.dbservice.revision import (
     update_or_create_single_transformation_revision,
 )
 from hetdesrun.persistence.models.exceptions import ModifyForbidden
-from hetdesrun.persistence.models.transformation import TransformationRevision
+from hetdesrun.persistence.models.transformation import (
+    TransformationRevision,
+    attributes_to_leave_out,
+)
 from hetdesrun.trafoutils.filter.params import FilterParams
 from hetdesrun.trafoutils.nestings import structure_ids_by_nesting_level
 from hetdesrun.utils import State, get_backend_basic_auth
@@ -162,11 +165,12 @@ def import_using_api(
         params={
             "allow_overwrite_released": allow_overwrite_released,
             "update_component_code": update_component_code,
-            "strip_wiring": strip_wiring,
+            "strip_wirings": strip_wiring,
             "deprecate_older_revisions": deprecate_older_revisions,
         },
         verify=get_config().hd_backend_verify_certs,
-        json=[json.loads(x.model_dump_json()) for x in trafos],  # TODO: avoid double serialization.
+        # TODO: avoid double serialization.
+        json=[json.loads(x.model_dump_json(exclude=attributes_to_leave_out(x))) for x in trafos],
         auth=get_backend_basic_auth(),  # type: ignore
         headers=headers,
         timeout=get_config().external_request_timeout,

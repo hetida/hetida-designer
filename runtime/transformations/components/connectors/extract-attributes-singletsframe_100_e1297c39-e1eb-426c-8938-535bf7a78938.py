@@ -32,6 +32,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Extract attributes from a singletsframe",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "e1297c39-e1eb-426c-8938-535bf7a78938",
     "revision_group_id": "444a0abd-fab9-46f7-b719-11e9c93d4c61",
     "state": "RELEASED",

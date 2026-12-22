@@ -47,6 +47,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Convert a SingleTSFrame into a DataFrame with the timestamps as index",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "7b95ac28-1df1-4611-afcf-599b2a0d8725",
     "revision_group_id": "30982eb7-a66b-404f-8737-c509949ef027",
     "state": "RELEASED",

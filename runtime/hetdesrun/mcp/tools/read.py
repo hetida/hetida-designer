@@ -15,6 +15,7 @@ from hetdesrun.mcp.summaries import (
     with_line_numbers,
 )
 from hetdesrun.mcp.tools.common import designer_tool, require_type
+from hetdesrun.models.tags import Tag, TagConjunction
 from hetdesrun.persistence.dbservice.exceptions import DBNotFoundError
 from hetdesrun.persistence.dbservice.revision import (
     flag_deprecated_operators,
@@ -33,19 +34,27 @@ def register(server: MCPServer) -> None:
         include_drafts: bool = True,
         include_deprecated: bool = False,
         max_results: int = 30,
+        tags: list[Tag] | None = None,
+        tag_conjunction: Literal["or", "and"] = "or",
     ) -> str:
         """Search the components and workflows of this designer instance.
 
         Matches the words of the query (case-insensitive) in name, category, description and
-        input/output names; an empty query lists everything (filtered by type/category).
+        input/output names; an empty query lists everything (filtered by type/category/tags).
+        tags filters for transformations with at least one of the tags, or with all of them if
+        tag_conjunction is "and"; upper and lower case are distinguished.
         Deprecated transformations are left out unless include_deprecated is true; never suggest
-        them for new work. Each hit: TYPE 'name' (version) [category] STATE id
-        revision_group_id, description, inputs and outputs. Read one with get_transformation.
+        them for new work. Each hit: TYPE 'name' (version) [category] STATE tags (if it has
+        any) id revision_group_id, description, inputs and outputs. Read one with
+        get_transformation.
         """
         # words of one or two letters (e.g. "of", "to") match almost everything
         words = [w for w in query.lower().split() if len(w) > 2] or query.lower().split()
         stubs = select_multiple_transformation_revision_stubs(
-            type=Type(type) if type else None, include_deprecated=include_deprecated
+            type=Type(type) if type else None,
+            include_deprecated=include_deprecated,
+            tags=tags,
+            tag_conjunction=TagConjunction(tag_conjunction),
         )
         hits = []
         for stub in stubs:

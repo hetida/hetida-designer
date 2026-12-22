@@ -57,6 +57,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Convert a SingleTSFrame into a MultiTSFrame with a single metric",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "11807797-2bb3-44bd-90e0-0305c9240280",
     "revision_group_id": "a01e4664-057e-415e-a833-57723df33b4f",
     "state": "RELEASED",

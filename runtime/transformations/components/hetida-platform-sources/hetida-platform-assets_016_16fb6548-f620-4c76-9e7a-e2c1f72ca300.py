@@ -825,6 +825,7 @@ COMPONENT_INFO = {
     "category": "hetida platform Sources",
     "description": "Load asset data from hetida platform",
     "version_tag": "0.1.6",
+    "tags": ["base"],
     "id": "16fb6548-f620-4c76-9e7a-e2c1f72ca300",
     "revision_group_id": "654c7e54-066a-4631-812b-21609cf5ae2c",
     "state": "RELEASED",

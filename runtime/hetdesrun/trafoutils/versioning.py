@@ -8,6 +8,7 @@ import semver
 
 from hetdesrun.models.code import NonEmptyValidStr, ValidStr
 from hetdesrun.models.revision_selection import RevisionSelection, validate_revision_selection
+from hetdesrun.models.tags import Tag, TagConjunction
 from hetdesrun.persistence.dbservice.exceptions import DBNotFoundError
 from hetdesrun.persistence.dbservice.revision import (
     RevisionSelectionRow,
@@ -110,6 +111,8 @@ def select_revision_ids_per_group(
     category_prefix: ValidStr | None = None,
     revision_group_ids: list[UUID] | None = None,
     names: list[NonEmptyValidStr] | None = None,
+    tags: list[Tag] | None = None,
+    tag_conjunction: TagConjunction = TagConjunction.OR,
 ) -> dict[UUID, UUID]:
     """Select the latest / highest revision of each revision group from db
 
@@ -130,6 +133,8 @@ def select_revision_ids_per_group(
         category_prefix=category_prefix,
         revision_group_ids=revision_group_ids,
         names=names,
+        tags=tags,
+        tag_conjunction=tag_conjunction,
     )
     return pick_revision_ids_per_group(rows, by)
 

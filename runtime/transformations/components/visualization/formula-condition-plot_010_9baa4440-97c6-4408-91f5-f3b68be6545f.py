@@ -668,6 +668,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Plots up to five timeseries and marks where a condition on them is true",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "9baa4440-97c6-4408-91f5-f3b68be6545f",
     "revision_group_id": "ad70012d-5cbf-470d-9d87-1151e4d2feda",
     "state": "RELEASED",

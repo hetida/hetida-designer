@@ -20,7 +20,10 @@ from hetdesrun.exportimport.importing import (
     import_importables,
     import_transformations_from_dir,
 )
-from hetdesrun.exportimport.utils import update_or_create_transformation_revision
+from hetdesrun.exportimport.utils import (
+    import_using_api,
+    update_or_create_transformation_revision,
+)
 from hetdesrun.persistence.dbservice.exceptions import DBNotFoundError
 from hetdesrun.persistence.dbservice.revision import (
     read_single_transformation_revision,
@@ -512,3 +515,24 @@ def test_autoimport_from_directory_import_configs(tmp_path, monkeypatch):
     assert importables[1].import_config.update_config.allow_overwrite_released is False
     assert importables[2].import_config.filter_params.names == [components[1]["name"]]
     assert importables[2].import_config.update_config.update_component_code is True
+
+
+def test_import_using_api_only_sends_parameters_of_the_endpoint():
+    """The endpoint ignores unknown query parameters without an error"""
+    with (
+        mock.patch("hetdesrun.exportimport.utils.sync_wrapped_get_auth_headers", return_value={}),
+        mock.patch("hetdesrun.exportimport.utils.requests.put") as mocked_put,
+    ):
+        import_using_api(
+            [],
+            allow_overwrite_released=False,
+            update_component_code=False,
+            strip_wiring=True,
+            deprecate_older_revisions=False,
+        )
+    sent_parameters = mocked_put.call_args.kwargs["params"]
+
+    openapi = json.loads(Path("openapi.json").read_text(encoding="utf8"))
+    endpoint = openapi["paths"]["/api/transformations"]["put"]
+    assert set(sent_parameters) <= {parameter["name"] for parameter in endpoint["parameters"]}
+    assert sent_parameters["strip_wirings"] is True

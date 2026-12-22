@@ -27,6 +27,24 @@ async def test_search_transformations(mcp_client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_search_transformations_by_tags(mcp_client: AsyncClient) -> None:
+    trafo = store_base_component(tags=["Report", "wastewater"])
+
+    async def found(**arguments: object) -> bool:
+        result = await call_ok(mcp_client, "search_transformations", **arguments)
+        assert (str(trafo.id) in result.text) != (result.text == "No matching transformations.")
+        return str(trafo.id) in result.text
+
+    assert await found(tags=["Report", "other"])
+    assert not await found(tags=["Report", "other"], tag_conjunction="and")
+    assert await found(tags=["Report", "wastewater"], tag_conjunction="and")
+    assert not await found(tags=["report"])
+    assert not await found(tags=["Report"], query="xyzzy")
+    result = await call_ok(mcp_client, "search_transformations")
+    assert "[Arithmetic] RELEASED tags=Report,wastewater id=" in result.text
+
+
+@pytest.mark.asyncio
 async def test_get_transformation_json_and_code(mcp_client: AsyncClient) -> None:
     trafo = store_base_component()
     stored_hash = revision_hash(read_single_transformation_revision(trafo.id))

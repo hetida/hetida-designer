@@ -71,6 +71,10 @@ def test_main(): ...
   (read_doc("user_guide/component_writing/async_main_function.md")).
 - An input with `"default_value"` is optional; `None` defaults are allowed for every data type. ENUM
   inputs need `"enum_values"` (list of strings) and get one of them (or None).
+- `"tags": ["report", "wastewater"]` after `"version_tag"` in COMPONENT_INFO is optional: letters,
+  digits, `-`, `_` and `.`, no spaces. Users filter by tags, other applications may offer only
+  components with a certain tag. The tag `base` is reserved. If `"tags"` is missing, the stored tags
+  are kept.
 - The module docstring is the documentation (markdown) when the code is imported: first line
   "Documentation for <name>", a blank line, then the documentation; or directly the
   documentation starting with a "# " heading.

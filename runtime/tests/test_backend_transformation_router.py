@@ -64,6 +64,7 @@ tr_json_component_1 = {
     "type": "COMPONENT",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [
             {
@@ -111,6 +112,7 @@ tr_json_component_1_new_revision = {
     "type": "COMPONENT",
     "state": "DRAFT",
     "version_tag": "1.0.1",
+    "tags": [],
     "io_interface": {
         "inputs": [
             {
@@ -159,6 +161,7 @@ tr_json_component_2 = {
     "state": "RELEASED",
     "released_timestamp": "2019-12-01T12:00:00+00:00",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -181,6 +184,7 @@ tr_json_component_2_update = {
     "state": "RELEASED",
     "released_timestamp": "2019-12-01T12:00:00+00:00",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -204,6 +208,7 @@ tr_json_component_2_deprecate = {
     "released_timestamp": "2019-12-01T12:00:00+00:00",
     "disabled_timestamp": "2023-08-03T12:00:00+00:00",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -223,6 +228,7 @@ tr_json_component_3 = {
     "description": "New created component test",
     "category": "Äpfel",
     "version_tag": "1.0.1",
+    "tags": [],
     "state": "DRAFT",
     "type": "COMPONENT",
     "documentation": "# New Component/Workflow\n## Description\n## Inputs\n## Outputs\n## Details\n## Examples\n",  # noqa: E501
@@ -258,6 +264,7 @@ tr_json_component_3_publish = {
     "description": "New created component test",
     "category": "Äpfel",
     "version_tag": "1.0.1",
+    "tags": [],
     "state": "RELEASED",
     "released_timestamp": "2019-12-01T12:00:00+00:00",
     "type": "COMPONENT",
@@ -296,6 +303,7 @@ tr_json_workflow_1 = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -324,6 +332,7 @@ tr_json_workflow_2_no_operator = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -351,6 +360,7 @@ tr_json_workflow_2_added_operator = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [],
         "outputs": [],
@@ -405,6 +415,7 @@ tr_json_workflow_2_added_io_for_operator = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [
             {
@@ -493,6 +504,7 @@ tr_json_workflow_2_with_named_io_for_operator = {
     "type": "WORKFLOW",
     "state": "DRAFT",
     "version_tag": "1.0.0",
+    "tags": [],
     "io_interface": {
         "inputs": [
             {
@@ -796,6 +808,90 @@ async def test_get_transformation_revisions_strip_wirings(
         assert len(trafo_from_resp.test_wiring.input_wirings) == 1
         assert trafo_from_resp.test_wiring.input_wirings[0].adapter_id == "other"
         assert len(trafo_from_resp.test_wiring.output_wirings) == 0
+
+
+def component_with_two_wired_inputs() -> dict:
+    """Released component whose test and release wiring wire x directly and y via an adapter"""
+    wiring = {
+        "input_wirings": [
+            {
+                "workflow_input_name": "x",
+                "adapter_id": "direct_provisioning",
+                "filters": {"value": "1"},
+            },
+            {"workflow_input_name": "y", "adapter_id": "other", "ref_id": "a"},
+        ],
+        "output_wirings": [],
+    }
+    return deepcopy(tr_json_component_2) | {
+        "io_interface": {
+            "inputs": [
+                {"id": str(get_uuid_from_seed(name)), "name": name, "data_type": "INT"}
+                for name in ("x", "y")
+            ],
+            "outputs": [],
+        },
+        "test_wiring": wiring,
+        "release_wiring": deepcopy(wiring),
+    }
+
+
+def wired_inputs(wiring: dict | None) -> list[str] | None:
+    if wiring is None:
+        return None
+    return [input_wiring["workflow_input_name"] for input_wiring in wiring["input_wirings"]]
+
+
+WIRING_PARAMETER_CASES = [
+    # parameters, expected inputs in test wiring, expected inputs in release wiring
+    ({"strip_wirings": True}, [], ["x", "y"]),
+    ({"strip_wirings_with_adapter_id": "other"}, ["x"], ["x", "y"]),
+    ({"keep_only_wirings_with_adapter_id": "other"}, ["y"], ["x", "y"]),
+    ({"strip_release_wirings": True}, ["x", "y"], None),
+    ({"strip_release_wirings_with_adapter_id": "other"}, ["x", "y"], ["x"]),
+    ({"keep_only_release_wirings_with_adapter_id": "other"}, ["x", "y"], ["y"]),
+    (
+        {
+            "keep_only_wirings_with_adapter_id": "other",
+            "keep_only_release_wirings_with_adapter_id": "direct_provisioning",
+        },
+        ["y"],
+        ["x"],
+    ),
+]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("parameters", "expected_test", "expected_release"), WIRING_PARAMETER_CASES
+)
+async def test_wiring_parameters_of_get_and_put(
+    async_test_client,
+    mocked_clean_test_db_session,
+    parameters,
+    expected_test,
+    expected_release,
+):
+    payload = component_with_two_wired_inputs()
+    with mock.patch("hetdesrun.models.wiring.ALLOW_UNCONFIGURED_ADAPTER_IDS_IN_WIRINGS", new=True):
+        async with async_test_client as ac:
+            store_single_transformation_revision(TransformationRevision(**payload))
+            response = await ac.get("/api/transformations", params=parameters)
+            assert response.status_code == 200, response.text
+            (received,) = response.json()
+            assert wired_inputs(received["test_wiring"]) == expected_test
+            assert wired_inputs(received.get("release_wiring")) == expected_release
+
+            response = await ac.put(
+                "/api/transformations",
+                params=parameters | {"allow_overwrite_released": True},
+                json=[payload],
+            )
+            assert response.status_code == 207, response.text
+            assert [summary["status"] for summary in response.json().values()] == ["SUCCESS"]
+            stored = read_single_transformation_revision(payload["id"]).model_dump(mode="json")
+            assert wired_inputs(stored["test_wiring"]) == expected_test
+            assert wired_inputs(stored["release_wiring"]) == expected_release
 
 
 @pytest.mark.asyncio

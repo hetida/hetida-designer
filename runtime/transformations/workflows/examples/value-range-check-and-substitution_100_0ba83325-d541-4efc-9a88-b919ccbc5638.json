@@ -1252,6 +1252,9 @@
   "released_timestamp": "2024-02-27T12:16:42.987157+00:00",
   "revision_group_id": "5c50cd5f-066f-4dbe-a810-4f72ddd8e6ef",
   "state": "DISABLED",
+  "tags": [
+    "base"
+  ],
   "test_wiring": {
     "dashboard_positionings": [],
     "input_wirings": [

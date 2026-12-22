@@ -1085,5 +1085,8 @@
         "output_wirings": []
     },
     "type": "WORKFLOW",
+    "tags": [
+        "base"
+    ],
     "version_tag": "1.0.0"
 }

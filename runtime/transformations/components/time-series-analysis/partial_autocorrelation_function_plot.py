@@ -222,6 +222,7 @@ COMPONENT_INFO = {
     "category": "Time Series Analysis",
     "description": "Kwiatkowski-Phillips-Schmidt-Shin test to check trend stationarity",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "7caf5722-1bbb-459a-bfe7-b6ed826ccad3",
     "revision_group_id": "ec53f7cc-8f6c-4ac3-8927-9d1016561659",
     "state": "RELEASED",

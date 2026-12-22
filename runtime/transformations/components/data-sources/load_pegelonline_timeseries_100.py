@@ -246,6 +246,7 @@ COMPONENT_INFO = {
     "category": "Data Sources",
     "description": "Load single timeseries from Pegelonline",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "230dfa9a-0efe-4418-a5b4-2ac3954ebd8f",
     "revision_group_id": "17eb8a67-fbce-452c-a1b7-2403a6834ce2",
     "state": "RELEASED",

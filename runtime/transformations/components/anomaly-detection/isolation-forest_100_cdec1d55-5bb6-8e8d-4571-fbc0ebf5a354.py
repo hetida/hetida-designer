@@ -353,6 +353,7 @@ COMPONENT_INFO = {
     "category": "Anomaly Detection",
     "description": "A Isolation Forest Model",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "cdec1d55-5bb6-8e8d-4571-fbc0ebf5a354",
     "revision_group_id": "cdec1d55-5bb6-8e8d-4571-fbc0ebf5a354",
     "state": "RELEASED",

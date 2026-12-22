@@ -23,7 +23,7 @@ A revision in DRAFT mode can be published via the appropriate button in the UI. 
 
 Note that a workflow can only be released if all its contained operators refer to released components/workflows. Similarly, a component can only be released if it does not import from draft components.
 
-If later you need to change the component you have to create a new revision for this component through the UI button for "new revision" in the component view. Again you have to provide a version tag for this new revision of your component and it starts in DRAFT mode.
+If later you need to change the component you have to create a new revision for this component through the UI button for "new revision" in the component view. Again you have to provide a version tag for this new revision of your component and it starts in DRAFT mode. This is not possible for the base components and workflows shipped with hetida designer, [copy](#copying-a-component-revision) them instead, see [Conflicts](#conflicts).
 
 Note that even when publishing this new second revision of your component the instances of your first revision in existing workflows won't be updated automatically! This protects working workflows from unexpected changes in their behaviour and again this is necessary to guarantee stability and reproducibility of workflow execution.
 
@@ -34,7 +34,7 @@ For completely analogous reasons, if this component revision is imported in anot
 ### Deprecating revisions
 You can deprecate a revision of a component that you do not want to be used anymore (probably because there exists a newer, better revision of this component). To do so you have to press the deprecate button in the component revision's view and confirm this step. After that this component revision is not deleted — instead it is marked as deprecated which has the following consequences:
 
-* The deprecated revision does not occur in the component sidebar anymore by default. There is a toggle that allows to show deprecated revisions.
+* The deprecated revision does not occur in the sidebar anymore by default. There is a toggle that allows to show deprecated revisions.
 * Deprecated revisions cannot be dragged into workflows which prevents new uses of it.
 * In every workflow where instances of this component revision are used, they are marked as deprecated, as well as instances of workflows containing it, also nested in further workflows. If the workflow itself can be edited (i.e. is in DRAFT mode) you can rightclick on such an instance and choose to replace it with another (probably newer) revision. This will replace the instance and hetida designer tries to keep connections that are not changed. Workflows already opened in the user interface show the marks only after reloading the page.
 * The deprecated component can still be executed, e.g. by external systems via API or in hetida designer UI if you toggle showing deprecated revisions.
@@ -61,7 +61,28 @@ Semantic versioning is also what determines the "highest" revision of a revision
 
 The latest and the highest revision of revision groups can be obtained via the [API](../integration_guide/api.md) endpoints `/api/transformations/revision_groups` (one revision for each revision group, with filters similar to `/api/transformations`), `/api/transformations/revision_groups/{revision_group_id}` and their variants for stubs, using the query parameter `by` with value `latest` (default) or `highest`. They can be executed via the `execute-latest` and `execute-highest` endpoints, see [Executing Transformation via Backend API](../integration_guide/trafo_exec_guide/execution_via_api.md). By default all of them only consider released revisions. Deprecated revisions and, for the highest revision, also drafts can be included.
 
-## Conflicts
-Conflicts can occur if you import components/workflows and your installation already includes a revision with the same tag in the same revision group (but different id). E.g. if you start a new revision for a pre-installed base component using the next semver tag and a hetida designer upgrade wants to deploy its own new revision with the same tag, the upgrade will fail.
+## Tags
+Besides its version tag, a revision of a component or workflow can have any number of tags like `Report` or `wastewater`. They serve for filtering, e.g. other applications can offer only transformations with a certain tag for a certain purpose.
 
-To avoid this you should make a copy (which starts a new revision group) instead of a new revision of the base component. Or in cases where you expect possible conflicts you should use a non-semantic version tag, e.g. adding a prefix.
+Tags are added and removed in the "Edit" dialog of a draft component or workflow, and in the dialogs for creating, copying and new revisions. While typing, the dialog suggests the tags already in use, the most frequent ones first. It takes the spelling of an existing tag if your input only differs in upper and lower case, and offers any other input as a new tag.
+
+In the sidebar, "Filter by tags..." only shows components and workflows with the chosen tags. With two or more tags you can choose between "Any tag" and "All tags".
+
+* A tag consists of at most 30 letters (including umlauts), digits, `-`, `_` and `.`, without spaces. Upper and lower case are distinguished: `Report` and `report` are different tags.
+* Tags belong to the revision, not to the revision group. New revisions and copies start with the tags of the original.
+* Like the name or category, tags of released revisions are fixed.
+* The tag `base` is reserved for the base components and workflows shipped with hetida designer. It cannot be added or removed in the user interface, which also offers no new revisions for them, and copies do not have the tag. They get the tag with their [deployment](../deployment_operation/trafo_import_export/base_trafo_deployment.md).
+
+Tags are the attribute `tags` of a transformation in the [API](../integration_guide/api.md) and in exported JSON files, and the entry `"tags"` of the `COMPONENT_INFO` in [component code](./component_writing/special_parts.md). An update or import without this attribute or entry keeps the stored tags, an empty list removes them.
+
+The endpoints `/api/transformations`, `/api/transformations/revision_groups` and their variants for stubs filter by the query parameter `tag`, which can be given several times. By default they return transformations with at least one of the tags, with `tag_conjunction=and` only those with all of them:
+
+```
+GET /api/transformations/stubs?tag=Report&state=RELEASED
+GET /api/transformations/revision_groups/stubs?tag=Report&tag=wastewater&tag_conjunction=and
+```
+
+## Conflicts
+Conflicts can occur if you import components/workflows and your installation already includes a revision with the same tag in the same revision group (but different id). E.g. if your installation contains your own new revision of a pre-installed base component using the next semver tag and a hetida designer upgrade wants to deploy its own new revision with the same tag, the upgrade will fail.
+
+To avoid this, the user interface offers no new revisions for base components and workflows (having the tag `base`). Make a copy instead, which starts a new revision group. In other cases where you expect possible conflicts you should use a non-semantic version tag, e.g. adding a prefix.

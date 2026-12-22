@@ -52,6 +52,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Convert a Series into a SingleTSFrame",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "e5f84360-d059-443d-a5c6-d86ff2d2e405",
     "revision_group_id": "e058c62a-78d8-4e0a-bb2c-349e28e8f507",
     "state": "RELEASED",

@@ -1307,6 +1307,9 @@
   "released_timestamp": "2025-09-09T12:00:00+00:00",
   "revision_group_id": "8143721f-9974-4912-910c-89c03a2b526b",
   "state": "DISABLED",
+  "tags": [
+    "base"
+  ],
   "test_wiring": {
     "dashboard_positionings": [],
     "input_wirings": [

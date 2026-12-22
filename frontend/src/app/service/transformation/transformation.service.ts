@@ -183,6 +183,7 @@ export class TransformationService {
       category: 'Draft',
       type: TransformationType.COMPONENT,
       version_tag: '0.1.0',
+      tags: [],
       state: RevisionState.DRAFT,
       description: 'New created component',
       io_interface: {
@@ -205,6 +206,7 @@ export class TransformationService {
       category: 'Draft',
       type: TransformationType.WORKFLOW,
       version_tag: '0.1.0',
+      tags: [],
       state: RevisionState.DRAFT,
       description: 'New created workflow',
       io_interface: {

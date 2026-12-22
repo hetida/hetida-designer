@@ -20,7 +20,8 @@ All revisions of a transformation share a `revision_group_id`; each has its own 
 `version_tag` unique within the group (semantic versions recommended, e.g. 1.0.0, 1.1.0).
 
 - create_new_revision(id): a new DRAFT revision of a released or deprecated transformation, the way
-  to change it. Default version: the next patch version.
+  to change it. Default version: the next patch version. Not possible for the transformations
+  shipped with hetida designer, which have the tag `base`: copy them instead.
 - copy_transformation(id): a new, independent transformation (new revision group), e.g. to start a
   variant of a base component.
 - release_transformation(id): releases a DRAFT, by default deprecating the other released revisions

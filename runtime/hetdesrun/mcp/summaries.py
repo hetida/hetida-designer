@@ -70,9 +70,10 @@ def io_signature(io_interface: IOInterface) -> str:
 
 
 def revision_line(trafo: TransformationRevision | TransformationRevisionStub) -> str:
+    tags = f" tags={','.join(trafo.tags)}" if trafo.tags else ""
     return (
         f"{trafo.type} {trafo.name!r} ({trafo.version_tag}) [{trafo.category}] {trafo.state}"
-        f" id={trafo.id} revision_group_id={trafo.revision_group_id}"
+        f"{tags} id={trafo.id} revision_group_id={trafo.revision_group_id}"
     )
 
 

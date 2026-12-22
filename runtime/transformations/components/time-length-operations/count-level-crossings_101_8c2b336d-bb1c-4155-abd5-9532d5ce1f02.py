@@ -107,6 +107,7 @@ COMPONENT_INFO = {
     "category": "Time length operations",
     "description": "Count the level crossings of the input data",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "8c2b336d-bb1c-4155-abd5-9532d5ce1f02",
     "revision_group_id": "8b8046ec-0817-e314-936c-08e8c5116ef5",
     "state": "RELEASED",

@@ -809,6 +809,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Plot single timeseries using µplot",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "4cbc35fd-4fe7-4680-a1d7-13fa4ce78ee3",
     "revision_group_id": "e31e90b1-1baa-4f8b-b3c7-c93ab5620ef9",
     "state": "RELEASED",

@@ -213,6 +213,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Aligns two time series in time and combines their values",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "79ffe3ff-346f-4dad-ab38-ecb7b477325d",
     "revision_group_id": "212ead20-b2e7-4ca7-9eb5-c38c6f32e23b",
     "state": "RELEASED",

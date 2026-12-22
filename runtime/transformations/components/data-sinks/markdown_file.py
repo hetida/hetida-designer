@@ -18,6 +18,7 @@ COMPONENT_INFO = {
     "category": "DataSinks",
     "description": "Save string in file.",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "c7fc3132-459c-4ede-8b06-59974b50eb17",
     "revision_group_id": "37d96b49-5d39-4497-b0db-c25ca1490c5b",
     "state": "RELEASED",

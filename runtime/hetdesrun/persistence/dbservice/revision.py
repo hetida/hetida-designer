@@ -1,11 +1,24 @@
 import datetime
+import json
 import logging
 from collections.abc import Iterable
 from typing import NamedTuple
 from uuid import UUID
 
 from pydantic import StrictInt, StrictStr
-from sqlalchemy import delete, select, update
+from sqlalchemy import (
+    ColumnElement,
+    String,
+    and_,
+    cast,
+    delete,
+    false,
+    func,
+    or_,
+    select,
+    true,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import load_only
 from sqlalchemy.sql.selectable import Select
@@ -13,6 +26,7 @@ from sqlalchemy.sql.selectable import Select
 from hetdesrun.component.code import expand_code, update_code
 from hetdesrun.component.code_utils import CodeParsingException, get_global_component_imports
 from hetdesrun.models.code import NonEmptyValidStr, ValidStr
+from hetdesrun.models.tags import Tag, TagConjunction
 from hetdesrun.persistence.db_engine_and_session import SQLAlchemySession, get_session
 from hetdesrun.persistence.dbmodels import NestingDBModel, TransformationRevisionDBModel
 from hetdesrun.persistence.dbservice.exceptions import DBIntegrityError, DBNotFoundError
@@ -301,6 +315,7 @@ def update_tr(session: SQLAlchemySession, transformation_revision: Transformatio
                 description=db_model.description,
                 category=db_model.category,
                 version_tag=db_model.version_tag,
+                tags=db_model.tags,
                 state=db_model.state,
                 type=db_model.type,
                 documentation=db_model.documentation,
@@ -636,6 +651,11 @@ def update_or_create_single_transformation_revision(
 
             add_tr(session, transformation_revision)
         else:
+            if "tags" not in transformation_revision.model_fields_set:
+                # e.g. files exported by a version without tags or component code without
+                # tags in its COMPONENT_INFO
+                transformation_revision.tags = existing_transformation_revision.tags
+
             modifiable, msg = is_modifiable(
                 existing_transformation_revision=existing_transformation_revision,
                 updated_transformation_revision=transformation_revision,
@@ -859,6 +879,22 @@ def get_distinct_categories(types: set[Type] | None = None) -> list[str]:
     return results
 
 
+def tags_condition(tags: Iterable[Tag], conjunction: TagConjunction) -> ColumnElement[bool]:
+    """Condition for having at least one (OR) respectively all (AND) of the tags
+
+    Looks for the tag including its quotes in the json text of the stored tags. This is exact,
+    since tags do not contain quotes. LIKE is not suited: SQLite ignores the case of ASCII
+    letters, postgres does not.
+
+    Must filter in the same way as hetdesrun.models.tags.tags_match.
+    """
+    stored_tags = cast(TransformationRevisionDBModel.tags, String)
+    conditions = [func.replace(stored_tags, json.dumps(tag), "") != stored_tags for tag in tags]
+    if conjunction is TagConjunction.AND:
+        return and_(true(), *conditions)
+    return or_(false(), *conditions)
+
+
 def multiple_trafo_select_filtered(
     type: Type | None = None,  # noqa: A002
     state: State | None = None,
@@ -870,6 +906,8 @@ def multiple_trafo_select_filtered(
     include_deprecated: bool = True,
     states: list[State] | None = None,
     revision_group_ids: list[UUID] | None = None,
+    tags: list[Tag] | None = None,
+    tag_conjunction: TagConjunction = TagConjunction.OR,
 ) -> Select:
     selection = select(TransformationRevisionDBModel)
 
@@ -899,6 +937,8 @@ def multiple_trafo_select_filtered(
         selection = selection.where(
             TransformationRevisionDBModel.name.in_(names),
         )
+    if tags is not None:
+        selection = selection.where(tags_condition(tags, tag_conjunction))
     if not include_deprecated:
         selection = selection.where(TransformationRevisionDBModel.state != State.DISABLED)
 
@@ -916,6 +956,8 @@ def select_multiple_transformation_revision_stubs(
     include_deprecated: bool = True,
     states: list[State] | None = None,
     revision_group_ids: list[UUID] | None = None,
+    tags: list[Tag] | None = None,
+    tag_conjunction: TagConjunction = TagConjunction.OR,
 ) -> list[TransformationRevisionStub]:
     """Filterable selection of transformation revision stubs from db
 
@@ -933,6 +975,8 @@ def select_multiple_transformation_revision_stubs(
             include_deprecated=include_deprecated,
             states=states,
             revision_group_ids=revision_group_ids,
+            tags=tags,
+            tag_conjunction=tag_conjunction,
         )
         selection = selection.options(
             load_only(
@@ -942,6 +986,7 @@ def select_multiple_transformation_revision_stubs(
                 TransformationRevisionDBModel.description,
                 TransformationRevisionDBModel.category,
                 TransformationRevisionDBModel.version_tag,
+                TransformationRevisionDBModel.tags,
                 TransformationRevisionDBModel.disabled_timestamp,
                 TransformationRevisionDBModel.released_timestamp,
                 TransformationRevisionDBModel.state,
@@ -978,6 +1023,8 @@ def select_multiple_transformation_revisions(
     include_deprecated: bool = True,
     states: list[State] | None = None,
     revision_group_ids: list[UUID] | None = None,
+    tags: list[Tag] | None = None,
+    tag_conjunction: TagConjunction = TagConjunction.OR,
 ) -> list[TransformationRevision]:
     """Filterable selection of transformation revisions from db"""
 
@@ -993,6 +1040,8 @@ def select_multiple_transformation_revisions(
             include_deprecated=include_deprecated,
             states=states,
             revision_group_ids=revision_group_ids,
+            tags=tags,
+            tag_conjunction=tag_conjunction,
         )
 
         results = session.execute(selection).scalars().all()
@@ -1013,6 +1062,8 @@ def get_multiple_transformation_revisions(
         ids=params.ids,
         names=params.names,
         include_deprecated=params.include_deprecated,
+        tags=params.tags,
+        tag_conjunction=params.tag_conjunction,
     )
 
     if params.unused:
@@ -1099,6 +1150,8 @@ def select_revision_selection_rows(
     category_prefix: ValidStr | None = None,
     revision_group_ids: list[UUID] | None = None,
     names: list[NonEmptyValidStr] | None = None,
+    tags: list[Tag] | None = None,
+    tag_conjunction: TagConjunction = TagConjunction.OR,
 ) -> list[RevisionSelectionRow]:
     """Filterable selection of the attributes needed to select revisions of revision groups
 
@@ -1113,6 +1166,8 @@ def select_revision_selection_rows(
             revision_group_ids=revision_group_ids,
             names=names,
             states=states,
+            tags=tags,
+            tag_conjunction=tag_conjunction,
         ).with_only_columns(
             TransformationRevisionDBModel.id,
             TransformationRevisionDBModel.revision_group_id,

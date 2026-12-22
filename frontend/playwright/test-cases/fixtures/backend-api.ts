@@ -25,6 +25,7 @@ export interface ComponentDefinition {
   functionBody: string;
   documentation: string;
   testWiring?: unknown;
+  tags?: string[];
   /** Creates a new revision of the revision group instead of a new one */
   revisionGroupId?: string;
 }
@@ -45,6 +46,7 @@ export interface WorkflowDefinition {
   name: string;
   category: string;
   versionTag: string;
+  tags?: string[];
   /** One operator is added for each id, a transformation may occur repeatedly. */
   operatorTransformationIds: string[];
 }
@@ -76,6 +78,7 @@ interface TransformationStub {
   revision_group_id: string;
   name: string;
   version_tag: string;
+  tags: string[];
   type: 'COMPONENT' | 'WORKFLOW';
   state: 'DRAFT' | 'RELEASED' | 'DISABLED';
   io_interface: IoInterface;
@@ -170,6 +173,7 @@ export class BackendApi {
         category: component.category,
         description: component.description,
         version_tag: component.versionTag,
+        tags: component.tags ?? [],
         type: 'COMPONENT',
         state: 'DRAFT',
         documentation: component.documentation,
@@ -286,6 +290,7 @@ export class BackendApi {
         category: workflow.category,
         description: '',
         version_tag: workflow.versionTag,
+        tags: workflow.tags ?? [],
         type: 'WORKFLOW',
         state: 'DRAFT',
         documentation: '',

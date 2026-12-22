@@ -26,6 +26,7 @@ COMPONENT_INFO = {
     "category": "Test",
     "description": "Summarize some timeseries information",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "5fa2c117-8777-46ae-9fd9-b4683bc073cf",
     "revision_group_id": "fd964492-f3a9-4a95-8753-1a191571d63d",
     "state": "RELEASED",

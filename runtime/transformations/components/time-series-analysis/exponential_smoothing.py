@@ -730,6 +730,7 @@ COMPONENT_INFO = {
     "category": "Time Series Analysis",
     "description": "Exponential Smoothing Plot",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "61ef085b-0a83-443b-a4ee-dc1cc6ce1077",
     "revision_group_id": "b1e582b3-b2a8-47a8-a019-e0a0ba0f1d87",
     "state": "RELEASED",

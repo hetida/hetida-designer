@@ -33,6 +33,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Wrap tensorflow keras model with custom classes",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "5576783d-421e-475b-bec8-5f2e6535c244",
     "revision_group_id": "e3a1e276-2aa1-460c-bbc9-c73fa88db2ce",
     "state": "RELEASED",

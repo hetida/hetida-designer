@@ -117,7 +117,7 @@ async def test_release_refuses_workflows_with_draft_operators(mcp_client: AsyncC
 async def test_new_revision_release_deprecates_the_other_revisions(
     mcp_client: AsyncClient,
 ) -> None:
-    base = store_base_component()
+    base = store_base_component(tags=["Report"])
     result = await call_error(mcp_client, "create_new_revision", id=str(uuid4()))
     assert "There is no transformation" in result.text
 
@@ -127,6 +127,7 @@ async def test_new_revision_release_deprecates_the_other_revisions(
     assert new.revision_group_id == base.revision_group_id
     assert new.state is State.DRAFT
     assert new.release_wiring is None
+    assert new.tags == ["Report"]
     assert {inp.id for inp in new.io_interface.inputs}.isdisjoint(
         {inp.id for inp in base.io_interface.inputs}
     )
@@ -193,3 +194,18 @@ async def test_upgrade_single_operator_to_a_new_revision(mcp_client: AsyncClient
     )
     assert "Differentiate Time Series: 1.0.1 (RELEASED)" in upgraded.text
     assert "Differentiate Time Series (2): 1.0.0 (DISABLED)" in upgraded.text
+
+
+@pytest.mark.asyncio
+async def test_base_components_can_only_be_copied(mcp_client: AsyncClient) -> None:
+    base = store_base_component(tags=["base", "Report"])
+    result = await call_error(mcp_client, "create_new_revision", id=str(base.id))
+    assert "cannot get new revisions" in result.text
+    assert "copy_transformation" in result.text
+    assert len(select_multiple_transformation_revision_stubs()) == 1
+
+    copy = await call_ok(mcp_client, "copy_transformation", id=str(base.id))
+    stored = read_single_transformation_revision(copy.trafo_id)
+    assert stored.tags == ["Report"]
+    assert '"tags": ["Report"],' in stored.content
+    assert stored.revision_group_id != base.revision_group_id

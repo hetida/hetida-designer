@@ -37,6 +37,7 @@ from hetdesrun.mcp.tools.common import (
     stored_state_text,
 )
 from hetdesrun.mcp.tools.write import store_update, trafo_from_json
+from hetdesrun.models.tags import BASE_TAG
 from hetdesrun.persistence.dbservice.revision import (
     flag_deprecated_operators,
     select_multiple_transformation_revision_stubs,
@@ -136,6 +137,8 @@ def copied(
             "released_timestamp": None,
             "disabled_timestamp": None,
             "release_wiring": None,
+            # copies are no base transformations
+            "tags": [tag for tag in trafo.tags if tag != BASE_TAG],
         }
     )
     for key, value in (("name", name), ("category", category), ("description", description)):
@@ -239,12 +242,19 @@ def register(server: MCPServer) -> None:  # noqa: PLR0915
         The way to change a released transformation without overwriting it, as "New revision"
         in the designer UI: a copy with a new id in the same revision group. version_tag
         defaults to the next patch version (e.g. 1.0.1 for 1.0.0) or "<version> Draft"; it
-        must be unique within the revision group.
+        must be unique within the revision group. Not possible for the components and
+        workflows shipped with hetida designer (tag "base"): use copy_transformation.
         """
         trafo = read_revision(id)
         if trafo.state is State.DRAFT:
             raise ToolError(
                 f"{revision_line(trafo)} is a DRAFT: change it directly with update_transformation."
+            )
+        if BASE_TAG in trafo.tags:
+            raise ToolError(
+                f"{revision_line(trafo)} is shipped with hetida designer and cannot get new"
+                " revisions, they could conflict with those of later versions. Use"
+                " copy_transformation to create an own transformation from it."
             )
         new_tag = version_tag or next_version_tag(trafo.version_tag, "Draft", increase=True)
         return await create_copy(copied(trafo, trafo.revision_group_id, new_tag))

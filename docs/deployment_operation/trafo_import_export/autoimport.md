@@ -49,6 +49,8 @@ Its content must consist of a json representation describing an instance of the 
 
 The filter params determine filters that are applied before importing. In this example we tell it to import all transformation revisions with category starting with "MATH_" which are not deprecated and their dependencies (the later even if they are deprecated!).
 
+To import only transformation revisions with certain [tags](../../user_guide/versioning_and_lifecycle.md#tags), add e.g. `"tag": ["Report", "wastewater"]`, and `"tag_conjunction": "and"` if all of them are required.
+
 The update config is used to control some aspects of the actual importing process. Here we allow to overwrite existing released transformation revisions.
 
 Both `filter_params` and `update_config` are required, otherwise the import source is not imported. The config file replaces the environment variables described above for its import source: Options not set in it have the defaults of the ImportSourceConfig class, which differ from them in some cases, e.g. `update_component_code` is true.

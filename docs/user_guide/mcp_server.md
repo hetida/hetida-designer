@@ -50,9 +50,9 @@ Claude Code asks once whether to use the project's server; then sign in with `/m
 
 The tools of the server, grouped:
 
-* **Read:** search transformations, read a transformation as JSON or a component as Python module, read component code with line numbers, list the workflows using a transformation.
+* **Read:** search transformations, also by [tags](./versioning_and_lifecycle.md#tags), read a transformation as JSON or a component as Python module, read component code with line numbers, list the workflows using a transformation.
 * **Write:** create components and workflows (always as drafts), replace a transformation as a whole (the central tool, like the update endpoint of the REST API), replace a part of a component's code.
-* **Lifecycle:** release, deprecate, delete, create a new revision, copy, upgrade the operators of a workflow.
+* **Lifecycle:** release, deprecate, delete, create a new revision (not of base components and workflows, as in the designer UI), copy, upgrade the operators of a workflow.
 * **Run:** run the unit tests of a component, execute a component or workflow with its test wiring or another wiring.
 * **Knowledge:** guides for components, workflows, wirings and the lifecycle, the documentation of the running designer version, read-only access to the source of the installed Python packages and of the designer itself.
 

@@ -19,6 +19,7 @@ import { NavigationCategoryComponent } from '../navigation/navigation-category/n
 import { NavigationItemComponent } from '../navigation/navigation-item/navigation-item.component';
 import { PopoverTransformationComponent } from '../popover-transformation/popover-transformation.component';
 import { ProtocolViewerComponent } from '../protocol-viewer/protocol-viewer.component';
+import { TagInputComponent } from '../tag-input/tag-input.component';
 import { WorkflowEditorComponent } from '../workflow-editor/workflow-editor.component';
 import { ConfigService } from '../../service/configuration/config.service';
 import { of } from 'rxjs';
@@ -71,6 +72,7 @@ describe('HomeComponent', () => {
         ProtocolViewerComponent,
         PopoverTransformationComponent,
         ComponentEditorComponent,
+        TagInputComponent,
         WorkflowEditorComponent
       ],
       imports: [

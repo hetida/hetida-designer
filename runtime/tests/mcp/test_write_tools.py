@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable
 from pathlib import Path
 from uuid import uuid4
 
@@ -9,6 +10,7 @@ from hetdesrun.persistence.dbservice.revision import read_single_transformation_
 from hetdesrun.utils import State
 from tests.mcp.helpers import (
     DIFFERENTIATE,
+    ToolResult,
     call_error,
     call_ok,
     store_base_component,
@@ -113,8 +115,10 @@ async def test_create_from_code(mcp_client: AsyncClient) -> None:
     result = await call_ok(
         mcp_client, "create_transformation", component_code=code_without_ids_and_state()
     )
-    assert "Warnings" not in result.text
+    assert result.text.count("\n- ") == 1
+    assert 'Warnings:\n- The tag "base" was removed' in result.text
     stored = read_single_transformation_revision(result.trafo_id)
+    assert stored.tags == []
     assert stored.name == "Differentiate Time Series"
     assert stored.state is State.DRAFT
     assert stored.documentation.startswith("# Differentiate Time Series")
@@ -492,3 +496,79 @@ async def test_edit_component_code(mcp_client: AsyncClient) -> None:
         new_text='"name": "Other"',
     )
     assert "touches the generated header" in result.text
+
+
+@pytest.mark.asyncio
+async def test_tags_in_json_mode(mcp_client: AsyncClient) -> None:
+    created = await call_ok(
+        mcp_client, "create_transformation", transformation=new_component_json(tags=["Report"])
+    )
+    assert "[Test] DRAFT tags=Report id=" in created.text
+    data = (await call_ok(mcp_client, "get_transformation", id=created.trafo_id)).json_part()
+
+    async def update(current_hash: str, **changes: object) -> str:
+        transformation = {
+            key: value for key, value in (data | changes).items() if value is not None
+        }
+        result = await call_ok(
+            mcp_client,
+            "update_transformation",
+            id=created.trafo_id,
+            expected_revision_hash=current_hash,
+            transformation=transformation,
+        )
+        return result.revision_hash
+
+    new_hash = await update(created.revision_hash, tags=["Report", "wastewater"])
+    assert read_single_transformation_revision(created.trafo_id).tags == ["Report", "wastewater"]
+    new_hash = await update(new_hash, tags=None, description="tags left out")
+    stored = read_single_transformation_revision(created.trafo_id)
+    assert (stored.description, stored.tags) == ("tags left out", ["Report", "wastewater"])
+
+    for tag in ("base", "Base"):
+        result = await call_error(
+            mcp_client,
+            "update_transformation",
+            id=created.trafo_id,
+            expected_revision_hash=new_hash,
+            transformation=data | {"tags": ["Report", tag]},
+        )
+        assert "can neither be added nor removed" in result.text
+    result = await call_error(
+        mcp_client,
+        "update_transformation",
+        id=created.trafo_id,
+        expected_revision_hash=new_hash,
+        transformation=data | {"tags": ["two words"]},
+    )
+    assert "tags.0" in result.text
+
+    await update(new_hash, tags=[])
+    assert read_single_transformation_revision(created.trafo_id).tags == []
+
+
+@pytest.mark.asyncio
+async def test_tags_in_code_mode(mcp_client: AsyncClient) -> None:
+    base = store_base_component(tags=["base", "Report"])
+    read = await call_ok(mcp_client, "get_transformation", id=str(base.id), format="code")
+    code = read.text.split("component_code of update_transformation):\n\n")[1]
+    tags_line = '    "tags": ["base"],\n'
+    assert tags_line in code  # the stored code is not regenerated for reading
+
+    async def update(component_code: str, call: Callable = call_ok) -> ToolResult:
+        current = await call_ok(mcp_client, "get_transformation", id=str(base.id))
+        return await call(
+            mcp_client,
+            "update_transformation",
+            id=str(base.id),
+            expected_revision_hash=current.revision_hash,
+            component_code=component_code,
+            allow_overwrite_released=True,
+        )
+
+    await update(code.replace(tags_line, ""))
+    assert read_single_transformation_revision(base.id).tags == ["Report", "base"]
+    await update(code.replace(tags_line, '    "tags": ["base", "other"],\n'))
+    assert read_single_transformation_revision(base.id).tags == ["base", "other"]
+    result = await update(code.replace(tags_line, '    "tags": ["other"],\n'), call_error)
+    assert "can neither be added nor removed" in result.text

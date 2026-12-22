@@ -1,4 +1,10 @@
-import { Component, EventEmitter, Inject, OnInit } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Inject,
+  OnInit,
+  ViewChild
+} from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { select, Store } from '@ngrx/store';
@@ -9,10 +15,12 @@ import { Utils } from 'src/app/utils/utils';
 import { NotOnlyWhitespacesValidator } from 'src/app/validation/not-only-whitespaces-validator';
 import { AllowedCharsValidator } from 'src/app/validation/allowed-chars-validator';
 import { selectAllTransformations } from '../../store/transformation/transformation.selectors';
+import { tagsInUse } from '../../model/tags';
 import { Transformation } from '../../model/transformation';
 import { TransformationState } from 'src/app/store/transformation/transformation.state';
 import { UniqueVersionTagValidator } from 'src/app/validation/unique-version-tag-validator';
 import { ConfigService } from '../../service/configuration/config.service';
+import { TagInputComponent } from '../tag-input/tag-input.component';
 
 @Component({
   selector: 'hd-copy-transformation-dialog',
@@ -25,6 +33,15 @@ export class CopyTransformationDialogComponent implements OnInit {
 
   copiedId: string | null = null;
 
+  @ViewChild(TagInputComponent)
+  private readonly tagInput: TagInputComponent;
+
+  /**
+   * The tags of the other transformations, so that the spelling of a tag which only this one
+   * has can be corrected
+   */
+  readonly tagsInUse$: Observable<string[]>;
+
   constructor(
     public dialogRef: MatDialogRef<CopyTransformationDialogComponent>,
     @Inject(MAT_DIALOG_DATA)
@@ -35,6 +52,18 @@ export class CopyTransformationDialogComponent implements OnInit {
     this.config.getConfig().subscribe(runtimeConfig => {
       this.apiEndpoint = runtimeConfig.apiEndpoint;
     });
+    this.tagsInUse$ = this.transformationStore
+      .select(selectAllTransformations)
+      .pipe(
+        map(transformations =>
+          tagsInUse(
+            transformations.filter(
+              transformation =>
+                transformation.id !== this.data.transformation.id
+            )
+          )
+        )
+      );
   }
 
   /**
@@ -76,7 +105,7 @@ export class CopyTransformationDialogComponent implements OnInit {
 
   public _onOk(): void {
     this.infoForm.markAllAsTouched();
-    if (this.infoForm.invalid) {
+    if (!this.tagInput.addEnteredText() || this.infoForm.invalid) {
       return;
     }
     this.dialogRef.close(this.data.transformation);
@@ -179,7 +208,11 @@ export class CopyTransformationDialogComponent implements OnInit {
               NotOnlyWhitespacesValidator(),
               AllowedCharsValidator()
             ]
-          )
+          ),
+          tags: new FormControl<string[]>({
+            value: this.data.transformation.tags ?? [],
+            disabled: this.data.disabledState.tags
+          })
         });
         this.infoForm.valueChanges.subscribe(() => {
           if (this.infoForm.invalid) {
@@ -194,6 +227,7 @@ export class CopyTransformationDialogComponent implements OnInit {
           this.data.transformation.name = withDisabledAttributes.name.trim();
           this.data.transformation.version_tag =
             withDisabledAttributes.tag.trim();
+          this.data.transformation.tags = withDisabledAttributes.tags;
         });
 
         this.filteredCategories$ = combineLatest([

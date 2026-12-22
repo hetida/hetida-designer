@@ -279,7 +279,7 @@ def test_update_or_create_transformation_revision_happy_path():
             )
             assert kwargs["params"]["allow_overwrite_released"] is True
             assert kwargs["params"]["update_component_code"] is True
-            assert kwargs["params"]["strip_wiring"] is False
+            assert kwargs["params"]["strip_wirings"] is False
 
             update_or_create_transformation_revision(
                 example_tr_draft,
@@ -296,7 +296,7 @@ def test_update_or_create_transformation_revision_happy_path():
             )
             assert kwargs["params"]["allow_overwrite_released"] is False
             assert kwargs["params"]["update_component_code"] is False
-            assert kwargs["params"]["strip_wiring"] is True
+            assert kwargs["params"]["strip_wirings"] is True
 
 
 def test_deprecate_all_but_latest_in_group():

@@ -242,6 +242,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Plots the series and each value interval in value_interval_dict.",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "9b4ca94e-0e20-4341-bb23-abe73d33c7ab",
     "revision_group_id": "b2c8fc6a-c550-4b4c-94f1-7cec0d87a081",
     "state": "RELEASED",

@@ -2316,5 +2316,8 @@
     },
     "type": "WORKFLOW",
     "update_state": "SUCCESS",
+    "tags": [
+        "base"
+    ],
     "version_tag": "1.0.0"
 }

@@ -62,7 +62,7 @@
         />
       </mat-form-field>
       <mat-form-field class="noPadding">
-        <mat-label>Tag</mat-label>
+        <mat-label>Version tag</mat-label>
         <input
           id="tag"
           matInput
@@ -71,6 +71,18 @@
           [value]="transformation.version_tag"
         />
       </mat-form-field>
+      @if (_hasTags) {
+        <mat-form-field class="noPadding">
+          <mat-label>Tags</mat-label>
+          <input
+            id="tags"
+            matInput
+            type="text"
+            readonly
+            [value]="transformation.tags.join(', ')"
+          />
+        </mat-form-field>
+      }
     </div>
   </div>
 }

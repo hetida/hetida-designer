@@ -88,6 +88,7 @@ COMPONENT_INFO = {
     "category": "Visualization",
     "description": "Display DataFrame as table",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "a11c5089-de92-4197-8e40-1ce827e094b8",
     "revision_group_id": "e0320729-10df-8979-4444-feb6fe7adc82",
     "state": "RELEASED",

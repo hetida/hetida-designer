@@ -57,6 +57,7 @@ COMPONENT_INFO = {
     "category": "Time length operations",
     "description": "Resamples data with given distances using mean",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "20ac2fca-0819-4816-a33e-4f1a8002e070",
     "revision_group_id": "015d7a72-f9c3-8a14-dde8-3aa59b2e9f10",
     "state": "RELEASED",

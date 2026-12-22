@@ -81,6 +81,7 @@ COMPONENT_INFO = {
     "category": "Data Quality",
     "description": "Create a timeseries with the provided fixed value for all gap timestamps.",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "82024fd1-b1a0-409d-a337-1db4330aa268",
     "revision_group_id": "2f66114c-2df9-4a03-b93e-60dc908e9cf4",
     "state": "RELEASED",

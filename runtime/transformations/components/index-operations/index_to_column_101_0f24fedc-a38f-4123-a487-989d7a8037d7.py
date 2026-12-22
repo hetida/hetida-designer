@@ -40,6 +40,7 @@ COMPONENT_INFO = {
     "category": "Index Operations",
     "description": "Uses the pandas reset_index method to reset the index of a DataFrame and save the previous index as a column.",  # noqa: E501
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "0f24fedc-a38f-4123-a487-989d7a8037d7",
     "revision_group_id": "175f432d-0efd-499c-bf62-85aa42761de9",
     "state": "RELEASED",

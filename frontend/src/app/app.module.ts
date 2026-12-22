@@ -53,6 +53,7 @@ import { DocumentationEditorComponent } from './components/documentation-editor-
 import { HomeComponent } from './components/home/home.component';
 import { HomeTabComponent } from './components/home-tab/home-tab.component';
 import { SchedulingTabComponent } from './components/scheduling-tab/scheduling-tab.component';
+import { TagInputComponent } from './components/tag-input/tag-input.component';
 import { NavigationCategoryComponent } from './components/navigation/navigation-category/navigation-category.component';
 import { NavigationContainerComponent } from './components/navigation/navigation-container/navigation-container.component';
 import { NavigationItemComponent } from './components/navigation/navigation-item/navigation-item.component';
@@ -128,6 +129,7 @@ const monacoConfig: NgxMonacoEditorConfig = {
     ToolbarComponent,
     PopoverTransformationComponent,
     NavigationItemComponent,
+    TagInputComponent,
     CopyTransformationDialogComponent,
     ContainingWorkflowsComponent,
     RenameOperatorDialogComponent,

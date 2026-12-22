@@ -135,6 +135,7 @@ COMPONENT_INFO = {
     "category": "hetida platform Sources",
     "description": "Load multiple channel timeseries data from hetida platform",
     "version_tag": "0.1.8",
+    "tags": ["base"],
     "id": "15f06de7-472a-4429-b558-20b98f9cd0c9",
     "revision_group_id": "c8c22f6a-b046-4c50-9364-5cbb517cfb97",
     "state": "DISABLED",

@@ -47,6 +47,7 @@ COMPONENT_INFO = {
     "category": "Basic",
     "description": "Compute difference quotiens of a series",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "3de190af-3103-4462-b5ba-2f431494abe8",
     "revision_group_id": "6c7665d7-8f4e-4ec9-892b-e3a89b213a11",
     "state": "RELEASED",

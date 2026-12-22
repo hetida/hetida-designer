@@ -45,6 +45,23 @@
           }
         }
       }
+
+      &__options {
+        .mat-button-toggle {
+          background-color: map.get($secondary, 700);
+
+          &.mat-button-toggle-checked {
+            background-color: map.get($secondary, 500);
+            font-weight: 500;
+          }
+
+          .mat-button-toggle-label-content {
+            padding: 0 var(--spacing-1);
+            line-height: 26px;
+            font-size: 13px;
+          }
+        }
+      }
     }
   }
 }

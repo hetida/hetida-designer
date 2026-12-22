@@ -57,6 +57,7 @@ COMPONENT_INFO = {
     "category": "Time length operations",
     "description": "Resamples data for some time frequency by taking means",
     "version_tag": "1.0.1",
+    "tags": ["base"],
     "id": "0de3f794-2bbe-453c-92c9-c35a61c961e3",
     "revision_group_id": "d48ce6ad-05ab-8bc1-fb79-c1960966f595",
     "state": "RELEASED",

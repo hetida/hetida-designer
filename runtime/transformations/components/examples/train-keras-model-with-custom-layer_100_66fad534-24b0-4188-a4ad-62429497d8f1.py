@@ -38,6 +38,7 @@ COMPONENT_INFO = {
     "category": "Examples",
     "description": "Train tensorflow keras model with custom AntirectifierLayer",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "66fad534-24b0-4188-a4ad-62429497d8f1",
     "revision_group_id": "1fb6b27d-53b6-4442-98d9-e053d07aa8a2",
     "state": "RELEASED",

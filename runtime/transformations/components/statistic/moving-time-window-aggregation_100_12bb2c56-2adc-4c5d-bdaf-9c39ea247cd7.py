@@ -284,6 +284,7 @@ COMPONENT_INFO = {
     "category": "Statistic",
     "description": "Aggregates values in time windows moving in a regular rhythm",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "12bb2c56-2adc-4c5d-bdaf-9c39ea247cd7",
     "revision_group_id": "f1642f90-cc86-48f9-8feb-50e750204d40",
     "state": "RELEASED",

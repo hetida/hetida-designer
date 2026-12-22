@@ -136,6 +136,7 @@ COMPONENT_INFO = {
     "category": "Statistic",
     "description": "Infers the size to choose for a moving window",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "4615ec0d-99bd-40ba-a88b-643dd28fa6e7",
     "revision_group_id": "a9614fc3-e7a0-4df1-8a8c-a1c8cadeb84b",
     "state": "RELEASED",

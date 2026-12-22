@@ -25,6 +25,7 @@ from hetdesrun.component.code_utils import (
     update_module_level_variable,
 )
 from hetdesrun.component.load import ComponentCodeImportError
+from hetdesrun.models.tags import BASE_TAG
 from hetdesrun.models.wiring import WorkflowWiring
 from hetdesrun.persistence.dbservice.exceptions import DBNotFoundError
 from hetdesrun.persistence.dbservice.revision import read_single_transformation_revision
@@ -81,6 +82,43 @@ def check_expected_hash(stored: TransformationRevision, expected_revision_hash: 
             f" changed since you read it (expected revision_hash {expected_revision_hash},"
             f" current {current}), e.g. by the user in the designer UI. Nothing was written. Read"
             " it again, apply your change to the current state and tell the user."
+        )
+
+
+def is_base_tag(tag: str) -> bool:
+    """Whether the tag is the reserved tag in any spelling, e.g. Base"""
+    return tag.casefold() == BASE_TAG
+
+
+def without_base_tag(trafo: TransformationRevision) -> list[str]:
+    """Remove the reserved tag from a transformation to create, returning warnings
+
+    E.g. if the code of a base component is the starting point of a new component.
+    """
+    if not any(is_base_tag(tag) for tag in trafo.tags):
+        return []
+    trafo.tags = [tag for tag in trafo.tags if not is_base_tag(tag)]
+    return [
+        (
+            f'The tag "{BASE_TAG}" was removed, it is reserved for the components and workflows'
+            " shipped with hetida designer."
+        )
+    ]
+
+
+def check_base_tag_unchanged(
+    trafo: TransformationRevision, existing: TransformationRevision
+) -> None:
+    """As in the designer UI, the reserved tag can neither be added nor removed"""
+    if "tags" not in trafo.model_fields_set:
+        # the stored tags are kept
+        return
+    if [tag for tag in trafo.tags if is_base_tag(tag)] != [
+        tag for tag in existing.tags if is_base_tag(tag)
+    ]:
+        raise ToolError(
+            f'The tag "{BASE_TAG}" is reserved for the components and workflows shipped with'
+            " hetida designer. It can neither be added nor removed."
         )
 
 
@@ -255,8 +293,8 @@ def component_for_update_from_code(
 ) -> tuple[TransformationRevision, list[str]]:
     """The revision to store when updating (or creating, if not existing) via code mode
 
-    id, revision group, state and timestamps come from the stored revision; documentation and
-    wirings missing in the code are kept.
+    id, revision group, state and timestamps come from the stored revision; documentation,
+    wirings and tags missing in the code are kept.
     """
     warnings = list(parsed.warnings)
     info = parsed.component_info
@@ -291,6 +329,8 @@ def component_for_update_from_code(
         "released_timestamp": existing.released_timestamp,
         "disabled_timestamp": existing.disabled_timestamp,
     }
+    if "tags" not in info:
+        update["tags"] = existing.tags
     if not parsed.has_docstring:
         update["documentation"] = existing.documentation
     if not parsed.has_test_wiring:

@@ -2,17 +2,28 @@ import { Component, OnInit } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { Store } from '@ngrx/store';
 import { combineLatest, Observable } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { startWith, switchMap } from 'rxjs/operators';
 import { TransformationType } from 'src/app/enums/transformation-type';
 import { TransformationActionService } from 'src/app/service/transformation/transformation-action.service';
 import { PopoverService } from 'src/app/service/popover/popover.service';
 import { AuthService } from '../../../auth/auth.service';
 import { TransformationService } from '../../../service/transformation/transformation.service';
 import { TransformationState } from '../../../store/transformation/transformation.state';
-import { selectTransformationsByCategoryAndName } from '../../../store/transformation/transformation.selectors';
+import {
+  selectTagsInUse,
+  selectTransformationsByCategory
+} from '../../../store/transformation/transformation.selectors';
+import { TagConjunction } from 'src/app/model/tags';
 import { Transformation } from 'src/app/model/transformation';
 import { KeyValue } from '@angular/common';
 import { Utils } from '../../../utils/utils';
+
+/**
+ * Components and workflows together
+ */
+const ALL = 'ALL';
+
+type TypeFilter = TransformationType | typeof ALL;
 
 @Component({
   selector: 'hd-navigation-container',
@@ -27,29 +38,23 @@ export class NavigationContainerComponent implements OnInit {
     private readonly popoverService: PopoverService,
     private readonly transformationActionService: TransformationActionService,
     private readonly authService: AuthService
-  ) {}
+  ) {
+    this.tagsInUse$ = this.transformationStore.select(selectTagsInUse);
+  }
 
   readonly searchFilter = new FormControl('');
-  readonly typeFilter = new FormControl(TransformationType.WORKFLOW);
+  readonly typeFilter = new FormControl<TypeFilter>(ALL);
+  readonly tagFilter = new FormControl<string[]>([]);
+  readonly tagConjunctionFilter = new FormControl<TagConjunction>('or');
 
   readonly showDeprecatedFilter = new FormControl(false);
 
+  readonly tagsInUse$: Observable<string[]>;
+
   transformationsByCategory: { [category: string]: Transformation[] };
 
-  getFilterState(type: string): boolean {
-    return (this.typeFilter.value as string) === type;
-  }
-
-  get filterChanges(): Observable<TransformationType> {
-    return this.typeFilter.valueChanges;
-  }
-
-  get searchFilterChanges(): Observable<string> {
-    return this.searchFilter.valueChanges;
-  }
-
-  get deprecatedFilterChanges(): Observable<boolean> {
-    return this.showDeprecatedFilter.valueChanges;
+  getFilterState(type: TypeFilter): boolean {
+    return this.typeFilter.value === type;
   }
 
   trackCategory(_index: number, category: any) {
@@ -62,18 +67,22 @@ export class NavigationContainerComponent implements OnInit {
     });
 
     combineLatest([
-      this.filterChanges,
-      this.searchFilterChanges,
-      this.deprecatedFilterChanges
+      this.valuesOf(this.typeFilter),
+      this.valuesOf(this.searchFilter),
+      this.valuesOf(this.tagFilter),
+      this.valuesOf(this.tagConjunctionFilter),
+      this.valuesOf(this.showDeprecatedFilter)
     ])
       .pipe(
-        switchMap(([transformationType, searchString, showDeprecated]) =>
+        switchMap(([type, name, tags, tagConjunction, includeDeprecated]) =>
           this.transformationStore.select(
-            selectTransformationsByCategoryAndName(
-              transformationType,
-              searchString,
-              showDeprecated
-            )
+            selectTransformationsByCategory({
+              type: type === ALL ? undefined : type,
+              name,
+              tags,
+              tagConjunction,
+              includeDeprecated
+            })
           )
         )
       )
@@ -81,10 +90,13 @@ export class NavigationContainerComponent implements OnInit {
         this.transformationsByCategory = filteredTransformations;
       });
 
-    this.filterChanges.subscribe(() => this.popoverService.closePopover());
-    this.typeFilter.updateValueAndValidity({ emitEvent: true });
-    this.searchFilter.updateValueAndValidity({ emitEvent: true });
-    this.showDeprecatedFilter.updateValueAndValidity({ emitEvent: true });
+    this.typeFilter.valueChanges.subscribe(() =>
+      this.popoverService.closePopover()
+    );
+  }
+
+  private valuesOf<T>(control: FormControl<T>): Observable<T> {
+    return control.valueChanges.pipe(startWith(control.value));
   }
 
   newWorkflow(): void {

@@ -4,6 +4,9 @@
   "name": "Linear RUL from last positive Step",
   "description": "Linear RUL regression from last detected positive step onwards",
   "category": "Examples",
+  "tags": [
+    "base"
+  ],
   "version_tag": "1.0.2",
   "released_timestamp": "2026-06-23T12:09:05.387320+00:00",
   "state": "RELEASED",

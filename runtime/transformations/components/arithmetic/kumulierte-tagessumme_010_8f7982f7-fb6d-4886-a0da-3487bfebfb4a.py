@@ -493,6 +493,7 @@ COMPONENT_INFO = {
     "category": "Arithmetic",
     "description": "Laufende Summe einer Zeitreihe, die jeden Tag um Mitternacht neu beginnt",
     "version_tag": "0.1.0",
+    "tags": ["base"],
     "id": "8f7982f7-fb6d-4886-a0da-3487bfebfb4a",
     "revision_group_id": "0e24be6a-483f-4399-8564-bbe6e09be32e",
     "state": "RELEASED",

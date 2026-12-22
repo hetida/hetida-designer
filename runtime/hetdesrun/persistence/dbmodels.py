@@ -46,6 +46,7 @@ class TransformationRevisionDBModel(Base):
     description: Mapped[str] = mapped_column(String, nullable=False)
     category: Mapped[str] = mapped_column(String, nullable=False)
     version_tag: Mapped[str] = mapped_column(String, nullable=False)
+    tags: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
     state: Mapped[State] = mapped_column(Enum(State), nullable=False)
     type: Mapped[Type] = mapped_column(Enum(Type), nullable=False)
     documentation: Mapped[str] = mapped_column(String, nullable=False)

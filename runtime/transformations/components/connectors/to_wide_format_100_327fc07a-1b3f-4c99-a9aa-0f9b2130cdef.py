@@ -55,6 +55,7 @@ COMPONENT_INFO = {
     "category": "Connectors",
     "description": "Uses the pandas pivot funtion to convert a MultiTsFrame to a wide format DataFrame.",  # noqa: E501
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "327fc07a-1b3f-4c99-a9aa-0f9b2130cdef",
     "revision_group_id": "c12c96de-ab43-4b05-991b-be01024ea580",
     "state": "DISABLED",

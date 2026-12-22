@@ -37,6 +37,7 @@ COMPONENT_INFO = {
     "category": "Examples",
     "description": "Test tensorflow keras model with custom AntirectifierLayer",
     "version_tag": "1.0.0",
+    "tags": ["base"],
     "id": "0c4f85b7-1cf1-48be-8cfb-19f228c1f88e",
     "revision_group_id": "5673a16b-7179-48fc-9472-ab6a169896ab",
     "state": "RELEASED",

@@ -3267,7 +3267,7 @@
           "transformations"
         ],
         "summary": "Returns combined list of all transformation revisions (components and workflows)",
-        "description": "Get all transformation revisions from the data base.\n\nUsed by frontend for initial loading of all transformations to populate the sidebar\nand to export selected transformation revisions.\n\nThe parameters filtering the transformation revisions are logically combined as follows\n* OR for the same filter, e.g. providing two ids will yield both trafos.\n* AND between different filters.",
+        "description": "Get all transformation revisions from the data base.\n\nUsed by frontend for initial loading of all transformations to populate the sidebar\nand to export selected transformation revisions.\n\nThe parameters filtering the transformation revisions are logically combined as follows\n* OR for the same filter, e.g. providing two ids will yield both trafos. For tags\n  this can be changed to AND with tag_conjunction.\n* AND between different filters.",
         "operationId": "get_all_transformation_revisions_api_transformations_get",
         "parameters": [
           {
@@ -3412,6 +3412,41 @@
             "description": "Filter for specified list of names."
           },
           {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30,
+                    "pattern": "^[\\w.\\-]+$"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter for specified list of tags. Combined as given by tag_conjunction.",
+              "title": "Tag"
+            },
+            "description": "Filter for specified list of tags. Combined as given by tag_conjunction."
+          },
+          {
+            "name": "tag_conjunction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TagConjunction",
+              "description": "Whether at least one (or) or all (and) of the specified tags are required.",
+              "default": "or"
+            },
+            "description": "Whether at least one (or) or all (and) of the specified tags are required."
+          },
+          {
             "name": "include_dependencies",
             "in": "query",
             "required": false,
@@ -3535,11 +3570,11 @@
                   }
                 ]
               },
-              "description": "In each release wiring keep only the input wirings and output wirings with the given adapter id. Can be set multiple times and then only wirings with any of the given ids are kept. If not set, this has no effect (use strip_release_wirings if you actually want to remove all wirings in the release wiring). A typical case is when you want to only keep the wirings with adapter id direct_provisioning, i.e. manual inputs of the release wiring, in order to remove dependencies from external adapters not present on the target hetida designer installation. Note that expand_component_code needs to be true for this to affect the release wiring stored in the component code. In particular if component_as_code is true.",
+              "description": "In each test wiring keep only the input wirings and output wirings with the given adapter id. Can be set multiple times and then only wirings with any of the given ids are kept. If not set, this has no effect (use strip_wirings if you actually want to remove all wirings in the test wiring). A typical case is when you want to only keep the wirings with adapter id direct_provisioning, i.e. manual inputs of the test wiring, in order to remove dependencies from external adapters not present on the target hetida designer installation. Note that expand_component_code needs to be true for this to affect the test wiring stored in the component code. In particular if component_as_code is true.",
               "default": [],
               "title": "Keep Only Wirings With Adapter Id"
             },
-            "description": "In each release wiring keep only the input wirings and output wirings with the given adapter id. Can be set multiple times and then only wirings with any of the given ids are kept. If not set, this has no effect (use strip_release_wirings if you actually want to remove all wirings in the release wiring). A typical case is when you want to only keep the wirings with adapter id direct_provisioning, i.e. manual inputs of the release wiring, in order to remove dependencies from external adapters not present on the target hetida designer installation. Note that expand_component_code needs to be true for this to affect the release wiring stored in the component code. In particular if component_as_code is true."
+            "description": "In each test wiring keep only the input wirings and output wirings with the given adapter id. Can be set multiple times and then only wirings with any of the given ids are kept. If not set, this has no effect (use strip_wirings if you actually want to remove all wirings in the test wiring). A typical case is when you want to only keep the wirings with adapter id direct_provisioning, i.e. manual inputs of the test wiring, in order to remove dependencies from external adapters not present on the target hetida designer installation. Note that expand_component_code needs to be true for this to affect the test wiring stored in the component code. In particular if component_as_code is true."
           },
           {
             "name": "strip_release_wirings",
@@ -3575,6 +3610,29 @@
               "title": "Strip Release Wirings With Adapter Id"
             },
             "description": "Remove all input wirings and output wirings from the trafo's release wiring with this adapter id. Can be provided multiple times. In contrast to strip_release_wirings this allows to fine-granulary exclude only those parts of release wirings corresponding to adapters which are not present. Note that expand_component_code needs to be true for this to affect the release wiring stored in the component code. In particular if component_as_code is true."
+          },
+          {
+            "name": "keep_only_release_wirings_with_adapter_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ]
+              },
+              "description": "In each release wiring keep only the input wirings and output wirings with the given adapter id. Can be set multiple times and then only wirings with any of the given ids are kept. If not set, this has no effect (use strip_release_wirings if you actually want to remove all wirings in the release wiring). A typical case is when you want to only keep the wirings with adapter id direct_provisioning, i.e. manual inputs of the release wiring, in order to remove dependencies from external adapters not present on the target hetida designer installation. Note that expand_component_code needs to be true for this to affect the release wiring stored in the component code. In particular if component_as_code is true.",
+              "default": [],
+              "title": "Keep Only Release Wirings With Adapter Id"
+            },
+            "description": "In each release wiring keep only the input wirings and output wirings with the given adapter id. Can be set multiple times and then only wirings with any of the given ids are kept. If not set, this has no effect (use strip_release_wirings if you actually want to remove all wirings in the release wiring). A typical case is when you want to only keep the wirings with adapter id direct_provisioning, i.e. manual inputs of the release wiring, in order to remove dependencies from external adapters not present on the target hetida designer installation. Note that expand_component_code needs to be true for this to affect the release wiring stored in the component code. In particular if component_as_code is true."
           }
         ],
         "responses": {
@@ -3631,7 +3689,7 @@
           "transformations"
         ],
         "summary": "Update (import) a list of transformation revisions",
-        "description": "Update/store multiple transformation revisions\n\nThis updates or creates the given transformation revisions. Automatically\ndetermines correct order (by dependency / nesting) so that depending trafo\nrevisions can be provided in arbitrary order to this endpoint.\n\nReturns detailed info about success/failure for each transformation revision.\n\nThis endpoint can be used to import related sets of transformation revisions.\nSuch a set does not have to be closed under dependency relation, e.g. elements\nof it can refer base components.\n\nThis endpoint allows for filltering transformation revisions like the corresponding\nget endpoint. This means of all provided trafos in the payload only those matching the\nfilter parameters will be updated/stored. Transformation revisions that where excluded\nwill be marked as ignored in the response.\n\nThe parameters filtering the transformation revisions are logically combined as follows\n* OR for the same filter, e.g. providing two ids will store both trafos.\n* AND between different filters.",
+        "description": "Update/store multiple transformation revisions\n\nThis updates or creates the given transformation revisions. Automatically\ndetermines correct order (by dependency / nesting) so that depending trafo\nrevisions can be provided in arbitrary order to this endpoint.\n\nReturns detailed info about success/failure for each transformation revision.\n\nThis endpoint can be used to import related sets of transformation revisions.\nSuch a set does not have to be closed under dependency relation, e.g. elements\nof it can refer base components.\n\nThis endpoint allows for filltering transformation revisions like the corresponding\nget endpoint. This means of all provided trafos in the payload only those matching the\nfilter parameters will be updated/stored. Transformation revisions that where excluded\nwill be marked as ignored in the response.\n\nThe parameters filtering the transformation revisions are logically combined as follows\n* OR for the same filter, e.g. providing two ids will store both trafos. For tags\n  this can be changed to AND with tag_conjunction.\n* AND between different filters.",
         "operationId": "update_transformation_revisions_api_transformations_put",
         "parameters": [
           {
@@ -3773,6 +3831,41 @@
               "title": "Name"
             },
             "description": "Filter for specified list of names."
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30,
+                    "pattern": "^[\\w.\\-]+$"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter for specified list of tags. Combined as given by tag_conjunction.",
+              "title": "Tag"
+            },
+            "description": "Filter for specified list of tags. Combined as given by tag_conjunction."
+          },
+          {
+            "name": "tag_conjunction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TagConjunction",
+              "description": "Whether at least one (or) or all (and) of the specified tags are required.",
+              "default": "or"
+            },
+            "description": "Whether at least one (or) or all (and) of the specified tags are required."
           },
           {
             "name": "release_drafts",
@@ -4057,7 +4150,7 @@
           "transformations"
         ],
         "summary": "Returns combined list of all transformation revision stubs (components and workflows)",
-        "description": "Get all transformation revision stubs from the data base.\n\nThis can be used to load available trafos as stubs, i.e.\n* including name, id, description, type, category, version_tag, state and so on\n* including io_interface\n* excluding test_wiring, release_wiring, documentation, content (component code\n  or workflow internal structure)\n\nThis endpoint can be used for example to find fitting (io_interface) trafos\nand offer them for configuration / usage in 3rd party applications.\n\nThe parameters filtering the transformation revision stubs are logically combined as follows\n* OR for the same filter, e.g. providing two ids will yield both trafos.\n* AND between different filters.",
+        "description": "Get all transformation revision stubs from the data base.\n\nThis can be used to load available trafos as stubs, i.e.\n* including name, id, description, type, category, version_tag, state and so on\n* including io_interface\n* excluding test_wiring, release_wiring, documentation, content (component code\n  or workflow internal structure)\n\nThis endpoint can be used for example to find fitting (io_interface) trafos\nand offer them for configuration / usage in 3rd party applications.\n\nThe parameters filtering the transformation revision stubs are logically combined as follows\n* OR for the same filter, e.g. providing two ids will yield both trafos. For tags\n  this can be changed to AND with tag_conjunction.\n* AND between different filters.",
         "operationId": "get_all_transformation_revision_stubs_api_transformations_stubs_get",
         "parameters": [
           {
@@ -4202,6 +4295,41 @@
             "description": "Filter for specified list of names."
           },
           {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30,
+                    "pattern": "^[\\w.\\-]+$"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter for specified list of tags. Combined as given by tag_conjunction.",
+              "title": "Tag"
+            },
+            "description": "Filter for specified list of tags. Combined as given by tag_conjunction."
+          },
+          {
+            "name": "tag_conjunction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TagConjunction",
+              "description": "Whether at least one (or) or all (and) of the specified tags are required.",
+              "default": "or"
+            },
+            "description": "Whether at least one (or) or all (and) of the specified tags are required."
+          },
+          {
             "name": "include_deprecated",
             "in": "query",
             "required": false,
@@ -4263,7 +4391,7 @@
           "transformations"
         ],
         "summary": "Returns the latest / highest transformation revision of each revision group",
-        "description": "Get the latest / highest transformation revision of each revision group.\n\n* latest: The revision with the newest release timestamp. This is the revision\n  the execute-latest endpoints execute.\n* highest: The revision with the highest semantic version (see https://semver.org)\n  as version tag. Pre-releases are lower than the corresponding release and build\n  metadata is ignored. Revisions whose version tag is not a semantic version are\n  ignored, so a revision can be prevented from becoming the highest by giving it\n  such a version tag. This is the revision the execute-highest endpoints execute.\n\nBy default only released revisions are considered. Deprecated revisions and, only\nfor highest, drafts can be included.\n\nThe filters are applied first: For each revision group with at least one revision\nmatching all filters, the latest / highest of its revisions matching the filters is\nreturned. The filters are logically combined as follows\n* OR for the same filter, e.g. providing two categories will yield revisions of both.\n* AND between different filters.\n\nThe result is ordered by name and revision group id.",
+        "description": "Get the latest / highest transformation revision of each revision group.\n\n* latest: The revision with the newest release timestamp. This is the revision\n  the execute-latest endpoints execute.\n* highest: The revision with the highest semantic version (see https://semver.org)\n  as version tag. Pre-releases are lower than the corresponding release and build\n  metadata is ignored. Revisions whose version tag is not a semantic version are\n  ignored, so a revision can be prevented from becoming the highest by giving it\n  such a version tag. This is the revision the execute-highest endpoints execute.\n\nBy default only released revisions are considered. Deprecated revisions and, only\nfor highest, drafts can be included.\n\nThe filters are applied first: For each revision group with at least one revision\nmatching all filters, the latest / highest of its revisions matching the filters is\nreturned. The filters are logically combined as follows\n* OR for the same filter, e.g. providing two categories will yield revisions of both.\n  For tags this can be changed to AND with tag_conjunction.\n* AND between different filters.\n\nThe result is ordered by name and revision group id.",
         "operationId": "get_selected_transformation_revisions_of_revision_groups_api_transformations_revision_groups_get",
         "parameters": [
           {
@@ -4369,6 +4497,41 @@
               "title": "Name"
             },
             "description": "Filter for specified list of names."
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30,
+                    "pattern": "^[\\w.\\-]+$"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter for specified list of tags. Combined as given by tag_conjunction.",
+              "title": "Tag"
+            },
+            "description": "Filter for specified list of tags. Combined as given by tag_conjunction."
+          },
+          {
+            "name": "tag_conjunction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TagConjunction",
+              "description": "Whether at least one (or) or all (and) of the specified tags are required.",
+              "default": "or"
+            },
+            "description": "Whether at least one (or) or all (and) of the specified tags are required."
           },
           {
             "name": "by",
@@ -4554,6 +4717,41 @@
               "title": "Name"
             },
             "description": "Filter for specified list of names."
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30,
+                    "pattern": "^[\\w.\\-]+$"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter for specified list of tags. Combined as given by tag_conjunction.",
+              "title": "Tag"
+            },
+            "description": "Filter for specified list of tags. Combined as given by tag_conjunction."
+          },
+          {
+            "name": "tag_conjunction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/TagConjunction",
+              "description": "Whether at least one (or) or all (and) of the specified tags are required.",
+              "default": "or"
+            },
+            "description": "Whether at least one (or) or all (and) of the specified tags are required."
           },
           {
             "name": "by",
@@ -13115,6 +13313,14 @@
         ],
         "title": "StructureServiceThingNode"
       },
+      "TagConjunction": {
+        "type": "string",
+        "enum": [
+          "or",
+          "and"
+        ],
+        "title": "TagConjunction"
+      },
       "TimeInterval": {
         "properties": {
           "timestampFrom": {
@@ -13379,6 +13585,24 @@
             "pattern": "^[\\w ,\\.\\-\\(\\)\\&\\+=/]+$",
             "title": "Version Tag"
           },
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 30,
+              "minLength": 1,
+              "pattern": "^[\\w.\\-]+$"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Tags for filtering transformation revisions, e.g. in the user interface or in 3rd party applications. Upper and lower case are distinguished. The tag base is reserved for the base components and workflows of hetida designer. When updating a transformation revision, leaving out this attribute keeps the stored tags.",
+            "default": [],
+            "examples": [
+              [
+                "report",
+                "wastewater"
+              ]
+            ]
+          },
           "disabled_timestamp": {
             "anyOf": [
               {
@@ -13511,6 +13735,24 @@
             "pattern": "^[\\w ,\\.\\-\\(\\)\\&\\+=/]+$",
             "title": "Version Tag"
           },
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 30,
+              "minLength": 1,
+              "pattern": "^[\\w.\\-]+$"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Tags for filtering transformation revisions, e.g. in the user interface or in 3rd party applications. Upper and lower case are distinguished. The tag base is reserved for the base components and workflows of hetida designer. When updating a transformation revision, leaving out this attribute keeps the stored tags.",
+            "default": [],
+            "examples": [
+              [
+                "report",
+                "wastewater"
+              ]
+            ]
+          },
           "disabled_timestamp": {
             "anyOf": [
               {
@@ -13642,6 +13884,24 @@
             "minLength": 1,
             "pattern": "^[\\w ,\\.\\-\\(\\)\\&\\+=/]+$",
             "title": "Version Tag"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 30,
+              "minLength": 1,
+              "pattern": "^[\\w.\\-]+$"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Tags for filtering transformation revisions, e.g. in the user interface or in 3rd party applications. Upper and lower case are distinguished. The tag base is reserved for the base components and workflows of hetida designer. When updating a transformation revision, leaving out this attribute keeps the stored tags.",
+            "default": [],
+            "examples": [
+              [
+                "report",
+                "wastewater"
+              ]
+            ]
           },
           "disabled_timestamp": {
             "anyOf": [
@@ -13806,6 +14066,24 @@
             "minLength": 1,
             "pattern": "^[\\w ,\\.\\-\\(\\)\\&\\+=/]+$",
             "title": "Version Tag"
+          },
+          "tags": {
+            "items": {
+              "type": "string",
+              "maxLength": 30,
+              "minLength": 1,
+              "pattern": "^[\\w.\\-]+$"
+            },
+            "type": "array",
+            "title": "Tags",
+            "description": "Tags for filtering transformation revisions, e.g. in the user interface or in 3rd party applications. Upper and lower case are distinguished. The tag base is reserved for the base components and workflows of hetida designer. When updating a transformation revision, leaving out this attribute keeps the stored tags.",
+            "default": [],
+            "examples": [
+              [
+                "report",
+                "wastewater"
+              ]
+            ]
           },
           "disabled_timestamp": {
             "anyOf": [

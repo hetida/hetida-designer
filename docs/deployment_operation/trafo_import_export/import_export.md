@@ -77,6 +77,8 @@ To export only selected components and workflows instead of all, the `export_tra
 - category_prefix: the first part of category string, only components/workflows whose categories start with this string will be exported
 - `ids`: a list of ids, only components/workflows whose ids are included in this list will be exported
 - `names`: a list of names, only components/workflows whose names are included in this list will be exported
+- `tags`: a list of [tags](../../user_guide/versioning_and_lifecycle.md#tags), only components/workflows with at least one of these tags will be exported
+- `tag_conjunction`: if set to "and", only components/workflows with all of the `tags` will be exported (default: "or")
 - `include_deprecated`: if set to false, deprecated components/workflows will **not** be exported (default: true)
 - `components_as_code`: if set to true, components will be exported as `.py` files (default: false)
 - `expand_component_code`: if set to true, documentation as module docstring and test wiring as dict will be added to the component code (default: false)
@@ -155,6 +157,8 @@ Attributes that are not provided will be set to the following default values:
 * inputs: `{}`
 * outputs: `{}`
 
+If `tags` are not provided, the component gets no tags, or keeps its tags if it is already present.
+
 #### Documentation
 If present, the module docstring (starting from its third line) is used as documentation. 
 
@@ -209,6 +213,8 @@ The api endpoints which **hdctl** uses (`/api/transformations` GET and PUT) supp
 
 * `strip_wirings_with_adapter_id`: strip all input wirings and output wirings with that adapter id. Can be provided multiple times
 * `keep_only_wirings_with_adapter_id`: Keep only input wirings and output wirings with that adapter id. Can be specified multiple times and then keeps only wirings having one of the specified adapter ids.
+
+These parameters and `strip_wirings` only affect the test wiring. The release wiring has its own parameters `strip_release_wirings` (removes it completely), `strip_release_wirings_with_adapter_id` and `keep_only_release_wirings_with_adapter_id`. For example, to transfer components and workflows to an instance without the adapters used in their wirings, keep only the manual inputs in both wirings with `keep_only_wirings_with_adapter_id=direct_provisioning&keep_only_release_wirings_with_adapter_id=direct_provisioning`.
 
 Note that for the GET endpoint, if `components_as_code` is set to `true`, you have to also activate `expand_component_code` in order to allow changing the test wiring stored in the component code that is returned.
 
