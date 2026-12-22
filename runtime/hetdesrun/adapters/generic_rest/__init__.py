@@ -4,13 +4,20 @@ This implements source and sink runtime adapter client for the generic rest adap
 """
 
 import asyncio
+import logging
 from collections.abc import Mapping
 from typing import Any, TypeVar
 
 import pandas as pd
 
+from hdutils import DataType
 from hetdesrun.adapters.exceptions import AdapterClientWiringInvalidError
-from hetdesrun.adapters.generic_rest.external_types import ExternalType, GeneralType
+from hetdesrun.adapters.generic_rest.external_types import (
+    ExternalType,
+    GeneralType,
+    infer_external_type,
+    infer_timeseries_type_of_series,
+)
 from hetdesrun.adapters.generic_rest.load_dataframe import load_dataframes_from_adapter
 from hetdesrun.adapters.generic_rest.load_metadata import load_multiple_metadata
 from hetdesrun.adapters.generic_rest.load_multitsframe import (
@@ -36,6 +43,49 @@ from hetdesrun.adapters.generic_rest.send_ts_data import (
     send_multiple_timeseries_to_adapter,
 )
 from hetdesrun.models.data_selection import FilteredSink, FilteredSource
+
+logger = logging.getLogger(__name__)
+
+
+def infer_unset_types(
+    wf_in_out_name_to_filtered_source_or_sink_mapping: Mapping[str, FilteredSource | FilteredSink],
+    wf_output_name_to_value_mapping: Mapping[str, Any] | None = None,
+) -> None:
+    """Infer unset types of wirings from the data types of the workflow inputs or outputs
+
+    A wiring need not provide the type, e.g. a uri wiring. This infers the types the wiring
+    dialog offers for the data types, see infer_external_type. For a SERIES output the
+    value datatype is taken from the series to send, which is provided by
+    wf_output_name_to_value_mapping.
+
+    Types that cannot be inferred stay unset. Modifies the filtered sources or sinks inplace.
+    """
+    for (
+        wf_in_out_name,
+        filtered_source_or_sink,
+    ) in wf_in_out_name_to_filtered_source_or_sink_mapping.items():
+        data_type = filtered_source_or_sink.io_data_type
+        if filtered_source_or_sink.type is not None or data_type is None:
+            continue
+        metadata = filtered_source_or_sink.ref_key is not None
+        if wf_output_name_to_value_mapping is not None and data_type is DataType.Series:
+            inferred_type = (
+                None
+                if metadata
+                else infer_timeseries_type_of_series(
+                    wf_output_name_to_value_mapping.get(wf_in_out_name)
+                )
+            )
+        else:
+            inferred_type = infer_external_type(data_type, metadata=metadata)
+        if inferred_type is not None:
+            logger.info(
+                "Inferred type %s of the wiring of %s from its data type %s",
+                inferred_type,
+                wf_in_out_name,
+                data_type,
+            )
+            filtered_source_or_sink.type = inferred_type
 
 
 def validate_type_and_ref_id(
@@ -82,16 +132,24 @@ def validate_type_and_ref_id(
         ) from e
 
     if len(corresponding_types) < len(wf_in_out_name_to_filtered_source_or_sink_mapping):
-        names_without_type = [
-            wf_in_out_name
-            for wf_in_out_name in wf_in_out_names
-            if wf_in_out_name_to_filtered_source_or_sink_mapping[wf_in_out_name].type is None
-        ]
+        wirings_without_type: list[str] = []
+        for wf_in_out_name in wf_in_out_names:
+            filtered_source_or_sink = wf_in_out_name_to_filtered_source_or_sink_mapping[
+                wf_in_out_name
+            ]
+            if filtered_source_or_sink.type is None:
+                data_type = filtered_source_or_sink.io_data_type
+                wirings_without_type.append(
+                    f'"{wf_in_out_name}"' + ("" if data_type is None else f" ({data_type})")
+                )
         raise AdapterClientWiringInvalidError(
             "Unset type in the wirings of "
-            + ", ".join(f'"{name}"' for name in names_without_type)
-            + " using generic rest adapter. Provide it via the type field of the wiring"
-            " or, in a uri wiring, via the uri fragment, e.g. #type=timeseries(float)."
+            + ", ".join(wirings_without_type)
+            + " using generic rest adapter. It could not be inferred from the data type of"
+            " the workflow input or output, e.g. without ref_key for INT, FLOAT, STRING,"
+            " BOOLEAN, ENUM and ANY, which only fit metadata. Provide it via the type field"
+            " of the wiring or, in a uri wiring, via the uri fragment,"
+            " e.g. #type=timeseries(float)."
         )
 
     if not all(
@@ -122,6 +180,7 @@ async def load_data(
 ) -> dict[str, Any]:
     """load data from generic rest adapter"""
 
+    infer_unset_types(wf_input_name_to_filtered_source_mapping_dict)
     wf_input_names, _, parsed_source_types = validate_type_and_ref_id(
         wf_input_name_to_filtered_source_mapping_dict
     )
@@ -181,6 +240,9 @@ async def send_data(
 ) -> dict[str, Any]:
     """Send data to generic rest adapter"""
 
+    infer_unset_types(
+        wf_output_name_to_filtered_sink_mapping_dict, wf_output_name_to_value_mapping_dict
+    )
     wf_output_names, _, parsed_sink_types = validate_type_and_ref_id(
         wf_output_name_to_filtered_sink_mapping_dict
     )

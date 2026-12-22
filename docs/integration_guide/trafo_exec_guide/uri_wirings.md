@@ -36,30 +36,49 @@ A metadata input wiring provides `ref_key` and `ref_id_type` in the fragment:
 
 ```json
 {
-    "uri": "hd://my-adapter/my-thing-node-id#ref_key=my_metadata_key&ref_id_type=THINGNODE&type=metadata(any)",
+    "uri": "hd://my-adapter/my-thing-node-id#ref_key=my_metadata_key&ref_id_type=THINGNODE",
     "workflow_input_name": "metadata_input",
 }
 ```
 
 ### Type
-[Generic REST adapters](../adapter_system/custom_adapters/generic_rest_adapters.md), e.g. the demo adapters, need the type of the referenced source or sink, e.g. `timeseries(float)`: their web services offer each kind of data on an endpoint of its own. Provide it in the fragment, e.g. for the "Influx Temperature" timeseries of the Python demo adapter:
+Uri wirings usually need no `type`, e.g. `timeseries(float)`.
+
+[Generic REST adapters](../adapter_system/custom_adapters/generic_rest_adapters.md), e.g. the demo adapters, need the type: their web services offer each kind of data on an endpoint of its own. If a wiring does not provide it, they infer it from the data type of the workflow input or output. The inferred types are those of the sources and sinks the wiring dialog offers for that data type:
+
+| Data type of input / output | Inferred type |
+|---|---|
+| `INT`, `FLOAT`, `STRING`, `BOOLEAN` | `metadata(int)`, `metadata(float)`, `metadata(string)`, `metadata(boolean)` |
+| `ENUM` (inputs only) | `metadata(string)` |
+| `ANY` | `metadata(any)`, only with `ref_key` |
+| `SERIES` input | `timeseries(numeric)` |
+| `SERIES` output | the timeseries type of the values sent, e.g. `timeseries(string)` |
+| `DATAFRAME`, `MULTITSFRAME`, `SINGLETSFRAME` | `dataframe`, `multitsframe`, `singletsframe` |
+
+A wiring with a `ref_key` refers to metadata, which also needs a `ref_id_type`, see the metadata example above.
+
+E.g. the "Influx Temperature" timeseries of the Python demo adapter, wired to a `SERIES` input, needs no type:
 
 ```json
 {
-    "uri": "hd://demo-adapter-python/root.plantA.picklingUnit.influx.temp?timestampFrom=2020-01-01T00:00:00Z&timestampTo=2020-01-02T00:00:00Z#type=timeseries(float)",
+    "uri": "hd://demo-adapter-python/root.plantA.picklingUnit.influx.temp?timestampFrom=2020-01-01T00:00:00Z&timestampTo=2020-01-02T00:00:00Z",
     "workflow_input_name": "influx_temperature",
 }
 ```
 
-The parentheses may also be url encoded, e.g. `type=timeseries%28float%29`. The type is the one the adapter states for the source or sink, i.e. the one shown in the wiring dialog. Without a type, the execution fails with "Unset type in the wirings of ... using generic rest adapter". Instead of the fragment, the `type` field of the wiring can be used. A type in the uri takes precedence.
+A timeseries loaded with `timeseries(numeric)` has the value type of its values, e.g. strings. Only an empty one has float values.
 
-The other adapters determine the type from the referenced source or sink themselves, so their uri wirings need no type:
+`metadata(any)` accepts metadata of every data type of the adapter, e.g. `float`. The value is parsed according to that data type. This only applies to loading: an `ANY` output is sent with data type `any`, whether a metadatum of another data type accepts it is up to the adapter.
+
+Provide the type where it cannot be inferred, e.g. for `ANY` without `ref_key`, in the fragment, e.g. `#type=timeseries(float)`. The parentheses may also be url encoded, e.g. `type=timeseries%28float%29`. The type is the one the adapter states for the source or sink, i.e. the one shown in the wiring dialog. Without it, the execution fails with "Unset type in the wirings of ... using generic rest adapter". Instead of the fragment, the `type` field of the wiring can be used. A type in the uri takes precedence. A provided type is used instead of the inferred one.
+
+The other adapters determine the type from the referenced source or sink themselves:
 
 * [component adapter](../adapter_system/builtin_adapters/component_adapter.md)
 * [SQL adapter](../adapter_system/builtin_adapters/sql_adapter.md)
 * [local file adapter](../adapter_system/builtin_adapters/local_file_adapter.md)
 * [blob storage adapter](../adapter_system/builtin_adapters/blob_storage_adapter.md)
-* [Kafka adapter](../adapter_system/builtin_adapters/kafka_adapter.md): the type is part of the id of its sources and sinks
+* [Kafka adapter](../adapter_system/builtin_adapters/kafka_adapter.md): the type is part of the id of its sources and sinks. A type provided by the wiring must fit it: the same kind of data (e.g. timeseries), with the same value type, or `numeric` for `int` and `float`, or `any` for every value type.
 * [virtual structure adapter](../adapter_system/builtin_adapters/virtual_structure_adapter.md): the type is taken from the structure, also for the adapter the virtual source or sink refers to
 
 ## Uri Wiring Shortcuts

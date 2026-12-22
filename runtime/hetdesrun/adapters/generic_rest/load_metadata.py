@@ -101,7 +101,10 @@ async def load_single_metadatum_from_adapter(
     value_datatype = ExternalType(filtered_source.type).value_datatype
     assert value_datatype is not None  # for mypy   # noqa: S101
 
-    if metadatum.dataType is not None and metadatum.dataType != value_datatype:
+    if value_datatype is ValueDataType.ANY and metadatum.dataType is not None:
+        # metadata(any) accepts metadata of every data type, the value is parsed according to it
+        value_datatype = metadatum.dataType
+    elif metadatum.dataType is not None and metadatum.dataType != value_datatype:
         msg = (
             f"received metadata has wrong value dataType "
             f"(not the requested one inside {str(filtered_source.type)})"

@@ -116,8 +116,10 @@ class OutputWiring(BaseModel):
               (i.e. a string) to this filter. This string will also override any
               value possibly provided with the filters field.
             * ref_key, ref_id_type and type can be provided in the "fragment" part of the uri
-            * generic rest adapters need the type, e.g. type=timeseries(float). The other
-              adapters determine it from the referenced source or sink.
+            * the type is optional: generic rest adapters infer it from the data type of the
+              workflow input or output (except for ANY without ref_key), the other adapters
+              determine it from the referenced source or sink. Provide it to override that,
+              e.g. type=timeseries(float).
             """
         ).strip(),
     )
@@ -277,8 +279,10 @@ class InputWiring(BaseModel):
               (i.e. a string) to this filter. This string will also override any
               value possibly provided with the filters field.
             * ref_key, ref_id_type and type can be provided in the "fragment" part of the uri
-            * generic rest adapters need the type, e.g. type=timeseries(float). The other
-              adapters determine it from the referenced source or sink.
+            * the type is optional: generic rest adapters infer it from the data type of the
+              workflow input or output (except for ANY without ref_key), the other adapters
+              determine it from the referenced source or sink. Provide it to override that,
+              e.g. type=timeseries(float).
             """
         ).strip(),
     )

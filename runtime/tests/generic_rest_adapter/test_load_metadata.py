@@ -366,3 +366,44 @@ async def test_end_to_end_load_metadata_with_exception():
             },
             adapter_key="end_to_end_only_dataframe_data",
         )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("value", "data_type", "expected_value"),
+    [
+        ("25.9", "float", 25.9),
+        (25, "int", 25),
+        ("25.5", "numeric", 25.5),
+        ("true", "boolean", True),
+        # parsed as string, not as JSON like for dataType any
+        ('{"a": 1}', "string", '{"a": 1}'),
+        ('{"a": 1}', "any", {"a": 1}),
+        ('{"a": 1}', None, {"a": 1}),
+    ],
+)
+async def test_load_metadata_any_accepts_metadata_of_every_data_type(
+    mock_httpx, value: Any, data_type: str | None, expected_value: Any
+):
+    with (
+        mock.patch(
+            "hetdesrun.adapters.generic_rest.load_metadata.get_generic_rest_adapter_base_url",
+            return_value="https://hetida.de",
+        ),
+        mock_httpx(
+            target="hetdesrun.adapters.generic_rest.load_metadata.httpx.AsyncClient",
+            json={"key": "config", "value": value, "dataType": data_type},
+            status_code=200,
+        ),
+    ):
+        loaded_metadata = await load_multiple_metadata(
+            {
+                "wf_input_1": FilteredSource(
+                    ref_id="id_1", ref_id_type="SOURCE", ref_key="config", type="metadata(any)"
+                )
+            },
+            adapter_key="test_load_metadata_adapter_key",
+        )
+
+    assert loaded_metadata["wf_input_1"] == expected_value
+    assert type(loaded_metadata["wf_input_1"]) is type(expected_value)
