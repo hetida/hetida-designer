@@ -155,7 +155,8 @@ shows:
 * the lowest and the highest fill of tanks and stations, which are filled to the mean, and value
   of sensors
 * if all tanks show the same of their `details`, its range instead of the one of the fills
-* in its tooltip all elements with their data
+* in its tooltip all elements with their data, by their labels if all of them have different
+  ones, otherwise by their ids
 
 It is red if one of the elements is faulty.
 
@@ -215,10 +216,10 @@ and the following keys, all optional:
   if it is true or false). A unit replaces Hz or revolutions per minute in the text of the
   pump. With the unit "%" the frequency or speed is relative to the nominal one.
 * `G`: like `P`.
-* `V`: `open` (the value), true or false, or a number which is open if greater than 0, and
-  `shape`.
+* `V`: `open` (the value), true or false, or a number which is open if greater than 0,
+  `decimals` and `shape`.
 * `F`, `D` and `R`: `active` (the value), whether they are in operation, true or false, or a
-  number which is in operation if greater than 0.
+  number which is in operation if greater than 0, and `decimals`.
 * `W`: `flow` (the value), `active` (the value if it is true or false), `level` and `crest`, and
   `decimals`. It overflows if it is active, otherwise if the flow is greater than 0, otherwise
   if the level reaches the crest. Without these data it doesn't overflow and shows "no data".
@@ -274,7 +275,8 @@ The data can also have a `_headline`, which replaces the total inflow shown by d
   badge next to the value shows whether it is in the range, below or above.
 * `decimals`: of the value, otherwise depending on its size.
 
-Valves and filters with a unit show their value, if it is a number, e.g. an opening of 60 %.
+Valves, filters, separators and screens with a unit show their value, if it is a number, e.g. an
+opening of 60 % with `{"open": 60, "unit": "%", "decimals": 0}`.
 The respective property takes precedence over the `value`, e.g. `{"frequency": 50, "value":
 48}` is 50 Hz. Instead of an object, an element can have just its value, e.g. `"P1": 48.5`.
 Example: `{"C1": {"label": "Hochbehälter", "value": 3.4, "max": 5}, "P1": 48.5, "V2": false}`.
@@ -1724,8 +1726,8 @@ DATA_KEYS = {
             *("open_top", "elevated", "shape", "show", "mixers", *EQUIPMENT_KEYS),
         },
         **dict.fromkeys(TURNING_KINDS, {"label", "value", "unit", "frequency", "speed", "running"}),
-        "V": {"label", "value", "unit", "open", "shape"},
-        **dict.fromkeys(TREATING_KINDS, {"label", "value", "unit", "active"}),
+        "V": {"label", "value", "unit", "decimals", "open", "shape"},
+        **dict.fromkeys(TREATING_KINDS, {"label", "value", "unit", "decimals", "active"}),
         "W": {
             *("label", "value", "unit", "flow", "active"),
             *("level", "crest", "level_unit", "decimals"),
@@ -2351,7 +2353,7 @@ def state_value_text(node, key, language):
     value = node.spec.get(key)
     if unit_of(node) is None or not is_number(value):
         return ""
-    return with_unit(format_number(value, None, language), unit_of(node))
+    return with_unit(format_number(value, node.spec.get("decimals"), language), unit_of(node))
 
 
 def valve_state(node, texts, language):
@@ -3070,6 +3072,12 @@ def common_equipment(equipment):
     }
 
 
+def tooltip_names(repeated):
+    """The labels of repeated elements if all of them differ, otherwise their ids"""
+    labels = [each.label or each.key for each in repeated]
+    return labels if len(set(labels)) == len(labels) else [each.key for each in repeated]
+
+
 def common_state(node, repeated, texts, language):
     """The label and state of an element standing for several ones, with their mean fill"""
     first = repeated[0]
@@ -3091,8 +3099,8 @@ def common_state(node, repeated, texts, language):
         # the elements with their texts, as far as they have any
         "details": [
             line.replace("\n", ", ")
-            for each in repeated
-            if (line := tooltip_text(each, each.key)) not in (each.key, f"{each.key}: {NO_DATA}")
+            for each, name in zip(repeated, tooltip_names(repeated), strict=True)
+            if (line := tooltip_text(each, name)) not in (name, f"{name}: {NO_DATA}")
         ],
     }
 
@@ -5949,6 +5957,28 @@ else:
         assert not tile["water"].through("F2")  # noqa: S101
         assert "F2: out of operation" in tile["html"]  # noqa: S101
 
+    @pytest.mark.parametrize("key", ["F1", "D1", "R1", "V1"])
+    def test_decimals_of_filters_and_valves(key):
+        def tile_with(**spec):
+            return tile_for(key, {key: {"value": 10, "unit": "units", **spec}})["html"]
+
+        assert ">10.0 units<" in tile_with()  # noqa: S101
+        assert ">10 units<" in tile_with(decimals=0)  # noqa: S101
+        # also in the tooltip
+        assert ", 10 units)<" in tile_with(decimals=0, state="fault")  # noqa: S101
+
+    def test_decimals_of_filters_and_valves_from_the_metadata():
+        values = with_metadata(
+            frame(("2026-12-01T07:00Z", "count", 10.0), ("2026-12-01T07:00Z", "opening", 62.5)),
+            {"count": {"unit": "filters", "decimals": 0}, "opening": {"unit": "%", "decimals": 0}},
+        )
+        data = {"F1": "count", "V1": {"open": "opening", "decimals": 2}}
+        tile = tile_for("F1 > V1", data, values=values)
+
+        assert ">10 filters<" in tile["html"]  # noqa: S101
+        # those of the data take precedence
+        assert ">62.50 %<" in tile["html"]  # noqa: S101
+
     def test_junction_shows_its_value():
         tile = tile_for("(P1 | P2) > J1 > C1", {"J1": {"value": 12.5, "unit": "l/s"}})
 
@@ -7110,6 +7140,32 @@ else:
         state = tile["layout"].graph.nodes[key].state
 
         assert (state["text"] or state.get("value_text") or None) == text  # noqa: S101
+
+    @pytest.mark.parametrize(
+        ("labels", "names"),
+        [
+            (("BB1", "BB2", "BB3"), ("BB1", "BB2", "BB3")),
+            (("BB1", None, "BB3"), ("BB1", "C2", "BB3")),
+            ((None, None, None), ("C1", "C2", "C3")),
+            # the same label doesn't tell them apart
+            (("Tank", "Tank", "Tank"), ("C1", "C2", "C3")),
+            (("Tank", "Tank", "BB3"), ("C1", "C2", "C3")),
+        ],
+    )
+    def test_names_of_repeated_elements_in_the_tooltip(labels, names):
+        data = {
+            f"C{number}": {"label": label, "level": 50 + number}
+            for number, label in enumerate(labels, 1)
+        }
+        tile = tile_for("3*C!", data)
+
+        lines = "\n".join(f"{name}: {50 + number}%" for number, name in enumerate(names, 1))
+        assert f": 51&#8211;53%\n{lines}<" in tile["html"]  # noqa: S101
+
+    def test_repeated_elements_without_data_are_not_in_the_tooltip():
+        tile = tile_for("2*C!", {"C1": {"label": "A"}, "C2": {"label": "B", "level": 50}})
+
+        assert ": 50%\nB: 50%</title>" in tile["html"]  # noqa: S101
 
     def test_operating_state_of_repeated_elements():
         def state_of(data):
