@@ -9,7 +9,7 @@ from hetdesrun.adapters import load_data_from_adapter, send_data_with_adapter
 from hetdesrun.adapters.generic_rest.external_types import ExternalType, to_correct_obj
 from hetdesrun.models.data_selection import FilteredSink, FilteredSource
 from hetdesrun.models.wiring import InputWiring, WorkflowWiring
-from hetdesrun.models.workflow import WorkflowOutput
+from hetdesrun.models.workflow import WorkflowInput, WorkflowOutput
 from hetdesrun.utils import deep_merge
 
 logger = logging.getLogger(__name__)
@@ -43,11 +43,17 @@ def update_with_metadata_from_input_wiring(obj: Any, input_wiring: InputWiring) 
 
 async def resolve_and_load_data_from_wiring(
     workflow_wiring: WorkflowWiring,
+    wf_node_inputs: list[WorkflowInput],
 ) -> dict[str, Any]:
     """Loads data from sources and provides it as a dict with the workflow input names as keys
 
-    Data is loaded in batches per adapter.
+    Data is loaded in batches per adapter. The adapters get the data types of the workflow
+    inputs, e.g. generic rest adapters infer unset types of wirings from them.
     """
+
+    wf_input_types_by_input_name: dict[str, DataType] = {
+        wf_input.name: wf_input.type for wf_input in wf_node_inputs if wf_input.name is not None
+    }
 
     wirings_by_adapter = defaultdict(list)
 
@@ -68,6 +74,7 @@ async def resolve_and_load_data_from_wiring(
                     ref_id_type=input_wiring.ref_id_type,
                     ref_key=input_wiring.ref_key,
                     type=input_wiring.type,
+                    io_data_type=wf_input_types_by_input_name.get(input_wiring.workflow_input_name),
                     filters=input_wiring.filters,
                 )
                 for input_wiring in input_wirings_of_adapter
@@ -94,7 +101,9 @@ async def resolve_and_send_data_from_wiring(
 ) -> dict[str, Any]:
     """Sends data to sinks
 
-    Data that is not send to a sink by the workflow wiring is returned.
+    Data that is not send to a sink by the workflow wiring is returned. The adapters get the
+    data types of the workflow outputs, e.g. generic rest adapters infer unset types of wirings
+    from them.
     """
 
     wirings_by_adapter = defaultdict(list)
@@ -121,6 +130,9 @@ async def resolve_and_send_data_from_wiring(
                     if output_wiring.adapter_id != "plot"
                     # plot adapter needs DataType of output to decide how to plot
                     else wf_output_types_by_output_name[output_wiring.workflow_output_name],
+                    io_data_type=wf_output_types_by_output_name.get(
+                        output_wiring.workflow_output_name
+                    ),
                     filters=output_wiring.filters,
                 )
                 for output_wiring in output_wirings_of_adapter

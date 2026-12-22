@@ -207,6 +207,23 @@ class ExternalType(StrEnum):
         general_type_str = member.value.split("(", 1)[0]
         member.general_type = GeneralType(general_type_str)
 
+    def accepts(self, provided_type: ExternalType) -> bool:
+        """Whether data of the provided type fits a wiring requesting this type
+
+        The general type must be the same. Then numeric accepts int and float values,
+        any accepts values of every value datatype, the other value datatypes only themselves.
+        """
+        if self is provided_type:
+            return True
+        if self.general_type is not provided_type.general_type:
+            return False
+        if self.value_datatype is ValueDataType.ANY:
+            return True
+        return self.value_datatype is ValueDataType.NUMERIC and provided_type.value_datatype in (
+            ValueDataType.INT,
+            ValueDataType.FLOAT,
+        )
+
 
 external_type_to_pydantic_type: dict[ExternalType, type] = {
     ExternalType.METADATA_INT: int,
@@ -265,3 +282,55 @@ def to_correct_obj(obj: Any, external_type: ExternalType | None) -> Any:
     if external_type is None:
         return obj
     return parse_obj_as_type(obj, external_type_to_pydantic_type[external_type])
+
+
+# The types of generic rest adapter wirings inferred from the data types of the workflow inputs
+# and outputs, if the wirings do not provide them (e.g. uri wirings). These are the types the
+# wiring dialog offers for these data types. ANY only works for metadata. For a SERIES output,
+# the value datatype is taken from the series sent instead, see infer_timeseries_type_of_series.
+inferred_metadata_type_by_datatype: dict[DataType, ExternalType] = {
+    DataType.Integer: ExternalType.METADATA_INT,
+    DataType.Float: ExternalType.METADATA_FLOAT,
+    DataType.String: ExternalType.METADATA_STR,
+    DataType.Boolean: ExternalType.METADATA_BOOLEAN,
+    DataType.Enum: ExternalType.METADATA_STR,
+    DataType.Any: ExternalType.METADATA_ANY,
+}
+
+inferred_non_metadata_type_by_datatype: dict[DataType, ExternalType] = {
+    DataType.Series: ExternalType.TIMESERIES_NUMERIC,
+    DataType.DataFrame: ExternalType.DATAFRAME,
+    DataType.MultiTSFrame: ExternalType.MULTITSFRAME,
+    DataType.SingleTSFrame: ExternalType.SINGLETSFRAME,
+}
+
+
+def infer_external_type(data_type: DataType, *, metadata: bool) -> ExternalType | None:
+    """Infer the type of a generic rest adapter wiring from the data type of its input or output
+
+    metadata tells whether the wiring refers to a metadatum, i.e. has a ref_key.
+
+    Returns None if the type cannot be inferred, e.g. for ANY without ref_key or for
+    a SERIES with ref_key.
+    """
+    if metadata:
+        return inferred_metadata_type_by_datatype.get(data_type)
+    return inferred_non_metadata_type_by_datatype.get(data_type)
+
+
+def infer_timeseries_type_of_series(series: Any) -> ExternalType | None:
+    """Infer the timeseries type fitting the value dtype of a series
+
+    Returns None if there is none, e.g. for an object dtype series of mixed values.
+    """
+    if not isinstance(series, pd.Series):
+        return None
+    if pd.api.types.is_bool_dtype(series):
+        return ExternalType.TIMESERIES_BOOLEAN
+    if pd.api.types.is_integer_dtype(series):
+        return ExternalType.TIMESERIES_INT
+    if pd.api.types.is_float_dtype(series):
+        return ExternalType.TIMESERIES_FLOAT
+    if pd.api.types.is_string_dtype(series):
+        return ExternalType.TIMESERIES_STR
+    return None

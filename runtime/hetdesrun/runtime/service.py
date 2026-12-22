@@ -255,7 +255,9 @@ async def runtime_service_handling(  # noqa: PLR0911, PLR0912, PLR0915
 
         with logfire.span("LOADING_DATA_FROM_ADAPTERS"), measured_steps.load_data:
             try:
-                loaded_data = await resolve_and_load_data_from_wiring(runtime_input.workflow_wiring)
+                loaded_data = await resolve_and_load_data_from_wiring(
+                    runtime_input.workflow_wiring, runtime_input.workflow.inputs
+                )
 
             except AdapterHandlingException as exc:
                 runtime_logger.info(

@@ -46,6 +46,7 @@ class UriFragmentWiringInfo(BaseModel):
         ", ".join(['"' + x.value + '"' for x in list(RefIdType)]),
     )
     ref_key: str | None = None
+    type: ExternalType | None = None  # noqa: A003
     use_default_value: bool = False
     attrs: dict[str, Any] | None = None
 
@@ -99,14 +100,14 @@ class OutputWiring(BaseModel):
         description=dedent(
             """
             A wiring can be described completely (apart from the workflow input
-            name and the type) by a uri. If such a uri is provided, its information
+            or output name) by a uri. If such a uri is provided, its information
             will override other fields. The uri's filters (via query params) will update
             an supplement filters provided via the filters field, possibly overwriting
             them. I.e. filters set by uri have higher precedence.
 
             The format is
 
-                hd://<adapter_key>/<ref_id>?filter_key_1=filter_value_1&other_filter=other_value#ref_key=<ref_key>&ref_id_type=<ref_id_type>
+                hd://<adapter_key>/<ref_id>?filter_key_1=filter_value_1&other_filter=other_value#ref_key=<ref_key>&ref_id_type=<ref_id_type>&type=<type>
 
             Notes:
             * Schema must be "hd"
@@ -114,7 +115,11 @@ class OutputWiring(BaseModel):
             * multiple values for the same filter key will yield an json serialized array
               (i.e. a string) to this filter. This string will also override any
               value possibly provided with the filters field.
-            * ref_key and ref_id_type can be provided in the "fragment" part of the uri
+            * ref_key, ref_id_type and type can be provided in the "fragment" part of the uri
+            * the type is optional: generic rest adapters infer it from the data type of the
+              workflow input or output (except for ANY without ref_key), the other adapters
+              determine it from the referenced source or sink. Provide it to override that,
+              e.g. type=timeseries(float).
             """
         ).strip(),
     )
@@ -258,14 +263,14 @@ class InputWiring(BaseModel):
         description=dedent(
             """
             A wiring can be described completely (apart from the workflow input
-            name and the type) by a uri. If such a uri is provided, its information
+            or output name) by a uri. If such a uri is provided, its information
             will override other fields. The uri's filters (via query params) will update
             an supplement filters provided via the filters field, possibly overwriting
             them. I.e. filters set by uri have higher precedence.
 
             The format is
 
-                hd://<adapter_key>/<ref_id>?filter_key_1=filter_value_1&other_filter=other_value#ref_key=<ref_key>&ref_id_type=<ref_id_type>
+                hd://<adapter_key>/<ref_id>?filter_key_1=filter_value_1&other_filter=other_value#ref_key=<ref_key>&ref_id_type=<ref_id_type>&type=<type>
 
             Notes:
             * Schema must be "hd"
@@ -273,7 +278,11 @@ class InputWiring(BaseModel):
             * multiple values for the same filter key will yield an json serialized array
               (i.e. a string) to this filter. This string will also override any
               value possibly provided with the filters field.
-            * ref_key and ref_id_type can be provided in the "fragment" part of the uri
+            * ref_key, ref_id_type and type can be provided in the "fragment" part of the uri
+            * the type is optional: generic rest adapters infer it from the data type of the
+              workflow input or output (except for ANY without ref_key), the other adapters
+              determine it from the referenced source or sink. Provide it to override that,
+              e.g. type=timeseries(float).
             """
         ).strip(),
     )
@@ -482,22 +491,28 @@ def update_wiring_from_uri(wiring: InputWiring | OutputWiring) -> None:
         wiring.filters = {**wiring.filters, **uri_filters}
 
     if wiring.uri.fragment:
-        # update other, less used, wiring fields from fragment
-        uri_fragment_info = UriFragmentWiringInfo.from_uri_fragment(wiring.uri.fragment)
-        fragment_fields = uri_fragment_info.model_fields_set
+        update_wiring_from_uri_fragment(wiring, wiring.uri.fragment)
 
-        if uri_fragment_info.ref_id_type is not None and "ref_id_type" in fragment_fields:
-            wiring.ref_id_type = uri_fragment_info.ref_id_type
-        if uri_fragment_info.ref_key is not None and "ref_key" in fragment_fields:
-            wiring.ref_key = uri_fragment_info.ref_key
-        if (
-            uri_fragment_info.attrs is not None
-            and "attrs" in fragment_fields
-            and isinstance(wiring, InputWiring)
-        ):
-            wiring.attrs = uri_fragment_info.attrs
-        if "use_default_value" in fragment_fields and isinstance(wiring, InputWiring):
-            wiring.use_default_value = uri_fragment_info.use_default_value
+
+def update_wiring_from_uri_fragment(wiring: InputWiring | OutputWiring, fragment: str) -> None:
+    """Modify wiring inplace with the other, less used, wiring fields from the uri fragment"""
+    uri_fragment_info = UriFragmentWiringInfo.from_uri_fragment(fragment)
+    fragment_fields = uri_fragment_info.model_fields_set
+
+    if uri_fragment_info.ref_id_type is not None and "ref_id_type" in fragment_fields:
+        wiring.ref_id_type = uri_fragment_info.ref_id_type
+    if uri_fragment_info.ref_key is not None and "ref_key" in fragment_fields:
+        wiring.ref_key = uri_fragment_info.ref_key
+    if uri_fragment_info.type is not None and "type" in fragment_fields:
+        wiring.type = uri_fragment_info.type
+    if (
+        uri_fragment_info.attrs is not None
+        and "attrs" in fragment_fields
+        and isinstance(wiring, InputWiring)
+    ):
+        wiring.attrs = uri_fragment_info.attrs
+    if "use_default_value" in fragment_fields and isinstance(wiring, InputWiring):
+        wiring.use_default_value = uri_fragment_info.use_default_value
 
 
 class GridstackPositioningType(StrEnum):

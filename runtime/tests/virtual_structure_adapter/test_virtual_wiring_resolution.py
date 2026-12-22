@@ -197,6 +197,86 @@ def test_virtual_wiring_resolution_with_metadata_any_source():
     assert wf_wiring.input_wirings[0].ref_id == sources[0].ref_id
 
 
+@pytest.mark.usefixtures("_fill_db")
+def test_virtual_wiring_resolution_of_uri_wirings_without_type():
+    """The type of the referenced source or sink is taken from the structure
+
+    The adapter a virtual source or sink refers to may need it, e.g. a generic rest adapter.
+    """
+    source = fetch_all_sources_from_db()[0]
+    sink = fetch_all_sinks_from_db()[0]
+
+    wf_wiring = WorkflowWiring(
+        input_wirings=[
+            InputWiring(
+                workflow_input_name="nf",
+                uri=f"hd://virtual-structure-adapter/{source.id}",
+            )
+        ],
+        output_wirings=[
+            OutputWiring(
+                workflow_output_name="nf2",
+                uri=f"hd://virtual-structure-adapter/{sink.id}",
+            )
+        ],
+    )
+    assert wf_wiring.input_wirings[0].type is None
+    assert wf_wiring.output_wirings[0].type is None
+
+    resolve_virtual_structure_wirings(wf_wiring)
+
+    assert wf_wiring.input_wirings[0].adapter_id == source.adapter_key
+    assert wf_wiring.input_wirings[0].ref_id == source.source_id
+    assert wf_wiring.input_wirings[0].type == source.type
+    assert wf_wiring.output_wirings[0].adapter_id == sink.adapter_key
+    assert wf_wiring.output_wirings[0].ref_id == sink.sink_id
+    assert wf_wiring.output_wirings[0].type == sink.type
+
+
+@pytest.mark.usefixtures("_fill_db")
+def test_virtual_wiring_resolution_of_uri_wiring_without_type_to_metadata_any_source():
+    source = fetch_sources_by_substring_match("Test source for type metadata(any)")[0]
+    assert source.ref_key is not None
+    assert source.ref_id != ""
+
+    wf_wiring = WorkflowWiring(
+        input_wirings=[
+            InputWiring(
+                workflow_input_name="nf",
+                uri=f"hd://virtual-structure-adapter/{source.id}",
+            )
+        ]
+    )
+    resolve_virtual_structure_wirings(wf_wiring)
+
+    resolved_wiring = wf_wiring.input_wirings[0]
+    assert resolved_wiring.adapter_id == source.adapter_key
+    assert resolved_wiring.type == ExternalType.METADATA_ANY
+    assert resolved_wiring.ref_id == source.ref_id
+    assert resolved_wiring.ref_id_type == "THINGNODE"
+    assert resolved_wiring.ref_key == source.ref_key
+
+
+@pytest.mark.usefixtures("_fill_db")
+def test_virtual_wiring_resolution_keeps_type_of_wiring():
+    source = fetch_all_sources_from_db()[0]
+    assert source.type != ExternalType.DATAFRAME
+
+    wf_wiring = WorkflowWiring(
+        input_wirings=[
+            InputWiring(
+                workflow_input_name="nf",
+                adapter_id="virtual-structure-adapter",
+                ref_id=str(source.id),
+                type=ExternalType.DATAFRAME,
+            )
+        ]
+    )
+    resolve_virtual_structure_wirings(wf_wiring)
+
+    assert wf_wiring.input_wirings[0].type == ExternalType.DATAFRAME
+
+
 def test_virtual_structure_adapter_source_and_sink_serialize_passthrough_filters():
     """Passthrough filters must be plain dicts in the adapter structure models.
 
