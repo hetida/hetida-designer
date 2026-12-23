@@ -167,10 +167,7 @@ def component_imports(transformation: TransformationRevision) -> list[UUID]:
     if transformation.type is not Type.COMPONENT or not isinstance(transformation.content, str):
         return []
     try:
-        # the ids are strings, despite the type hint
-        return [
-            UUID(str(trafo_id)) for trafo_id in get_global_component_imports(transformation.content)
-        ]
+        return get_global_component_imports(transformation.content)
     except CodeParsingException, NotImplementedError:
         # reported when the component is stored
         return []

@@ -12,7 +12,7 @@ from uuid import UUID
 from hetdesrun.persistence.models.transformation import TransformationRevision
 from hetdesrun.trafoutils.dependencies import get_direct_dependencies
 from hetdesrun.trafoutils.filter.params import FilterParams
-from hetdesrun.trafoutils.nestings import structure_ids_by_nesting_level
+from hetdesrun.trafoutils.nestings import component_imports, structure_ids_by_nesting_level
 from hetdesrun.utils import State
 
 
@@ -79,8 +79,10 @@ def update_filter_for_dependencies(
     raise_on_missing_dependency is set to False (default). Otherwise it raises
     an appropriate Key Error.
 
-    Note: Dependencies always have strictly smaller level(=depth). This allows to
-    iterate from higher level to lower level.
+    Note: The operators of workflows always have strictly smaller level(=depth). This allows
+    to iterate from higher level to lower level. Components imported by other components via
+    import_comp are dependencies as well, but all components have the same level, so these
+    imports are followed separately afterwards.
     """
     for level in sorted(ids_by_nesting_level, reverse=True):
         for transformation_id in ids_by_nesting_level[level]:
@@ -97,6 +99,27 @@ def update_filter_for_dependencies(
                                 f"trafo {transformation.name} with id {transformation_id} in"
                                 " filter_map."
                             ) from e
+
+    components_to_visit = [
+        transformation_id for transformation_id, allow in filter_map.items() if allow
+    ]
+    while components_to_visit:
+        component = transformation_dict.get(components_to_visit.pop())
+        if component is None:
+            continue
+        for imported_id in component_imports(component):
+            if imported_id not in transformation_dict:
+                if raise_on_missing_dependency:
+                    raise KeyError(
+                        f"Could not find component with id {imported_id} imported by "
+                        f"component {component.name} with id {component.id}."
+                    )
+                continue
+            if not filter_map[imported_id]:
+                # visiting each component only once also ends cycles of imports, which
+                # draft components may have
+                filter_map[imported_id] = True
+                components_to_visit.append(imported_id)
 
 
 def complete_trafo_filter_map(

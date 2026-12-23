@@ -323,13 +323,13 @@ def get_global_component_imports(code_str: str) -> list[UUID]:
                         )
                         raise LiteralEvalError(msg) from exc
                     try:
-                        UUID(literal_first_arg)
+                        component_id = UUID(literal_first_arg)
                     except Exception as e:  # noqa: BLE001
                         raise LiteralValidationError(
                             f"Parsed first argument to import_comp was not a UUID. Got:"
                             f" {str(literal_first_arg)}"
                         ) from e
-                    found_component_import_ids.append(literal_first_arg)
+                    found_component_import_ids.append(component_id)
 
                 if len(val.args) >= 2:
                     # TODO: allow name + version_tag instead of id?

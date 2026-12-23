@@ -10,7 +10,7 @@ async def test_get_transitive_imported_components_when_fetching_with_include_dep
     mocked_clean_test_db_session, async_test_client
 ):
     with TrafoCollection(save_to_db=True) as tc:
-        comp_with_funcs = tc.add_from_py_file(  # noqa: F841
+        comp_with_funcs = tc.add_from_py_file(
             os.path.join(
                 "tests",
                 "data",
@@ -18,7 +18,7 @@ async def test_get_transitive_imported_components_when_fetching_with_include_dep
                 "component_with_functions_for_importing.py",
             )
         )
-        comp_importing_a_func = tc.add_from_py_file(  # noqa: F841
+        comp_importing_a_func = tc.add_from_py_file(
             os.path.join(
                 "tests",
                 "data",
@@ -67,3 +67,9 @@ async def test_get_transitive_imported_components_when_fetching_with_include_dep
         resp_json = resp.json()
         # get only the one requested
         assert len(resp_json) == 1
+
+        # imported components which are requested as well are contained only once:
+        resp = await ac.get("/api/transformations", params={"include_dependencies": True})
+        assert sorted(trafo["id"] for trafo in resp.json()) == sorted(
+            str(comp.id) for comp in (comp_with_funcs, comp_importing_a_func, comp_2_level_import)
+        )
