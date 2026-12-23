@@ -559,7 +559,18 @@ def check_direct_component_imports(
 def if_applicable_release_or_deprecate(
     existing_transformation_revision: TransformationRevision | None,
     updated_transformation_revision: TransformationRevision,
+    allow_overwrite_released: bool = False,
 ) -> TransformationRevision:
+    """Release or deprecate if the update changes the state accordingly
+
+    When releasing, everything else is stored as given in the update, in particular the
+    content, as for every other update of a DRAFT.
+
+    When deprecating, other changes in the update are only stored if allow_overwrite_released
+    is True. Otherwise they are ignored, because a RELEASED transformation revision must not
+    change: is_modifiable accepts every update from RELEASED to DISABLED without checking for
+    other changes.
+    """
     if existing_transformation_revision is not None:
         if (
             existing_transformation_revision.state == State.DRAFT
@@ -571,8 +582,6 @@ def if_applicable_release_or_deprecate(
             )
 
             updated_transformation_revision.release()
-            # prevent overwriting content during releasing
-            updated_transformation_revision.content = existing_transformation_revision.content
         if (
             existing_transformation_revision.state == State.RELEASED
             and updated_transformation_revision.state == State.DISABLED
@@ -581,12 +590,11 @@ def if_applicable_release_or_deprecate(
                 "deprecate transformation revision %s",
                 existing_transformation_revision.id,
             )
-            updated_transformation_revision = TransformationRevision(
-                **existing_transformation_revision.model_dump()
-            )
+            if not allow_overwrite_released:
+                updated_transformation_revision = TransformationRevision(
+                    **existing_transformation_revision.model_dump()
+                )
             updated_transformation_revision.deprecate()
-            # prevent overwriting content during deprecating
-            updated_transformation_revision.content = existing_transformation_revision.content
     return updated_transformation_revision
 
 
@@ -646,7 +654,9 @@ def update_or_create_single_transformation_revision(
                 raise ModifyForbidden(msg)
 
             transformation_revision = if_applicable_release_or_deprecate(
-                existing_transformation_revision, transformation_revision
+                existing_transformation_revision,
+                transformation_revision,
+                allow_overwrite_released=allow_overwrite_released,
             )
 
             if update_component_code:

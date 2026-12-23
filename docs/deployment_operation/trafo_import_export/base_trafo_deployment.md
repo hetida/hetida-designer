@@ -43,7 +43,7 @@ For base components and workflows already in the database, it depends on `HD_BAC
 | You changed only its documentation or test wiring (the inputs and outputs last used for execution in the user interface) | documentation and test wiring are reset to the version in the image | documentation and test wiring are reset to the version in the image |
 | You deprecated it | released again, documentation and test wiring are reset | kept as it is, including documentation and test wiring |
 | The image contains a different version of it, e.g. a fix | overwritten by the version in the image, including documentation and test wiring | kept as it is, including documentation and test wiring |
-| The image contains it deprecated | deprecated, otherwise kept as it is | deprecated, otherwise kept as it is |
+| The image contains it deprecated | overwritten by the version in the image, including documentation and test wiring, and deprecated | deprecated, otherwise kept as it is |
 
 With `HD_BACKEND_ALLOW_OVERWRITE_RELEASED=false`, the backend logs a warning for each base component or workflow it keeps as it is, at each start.
 

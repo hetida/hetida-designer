@@ -110,6 +110,13 @@ docker run --rm \
 
 With the input parameter `allow_overwrite_released` set to `False` (the default), existing components and workflows with status `RELEASED` or `DISABLED` are not overwritten, except for their documentation and test wiring if they differ only in these. Components and workflows with status `DRAFT` will be overwritten in any case.
 
+This also applies if the import changes the status of an existing component or workflow:
+
+* from `DRAFT` to `RELEASED`: it is overwritten and released, so you can change and release a draft in one step.
+* from `RELEASED` to `DISABLED`: with `allow_overwrite_released` set to `False` it is only deprecated, and all other changes are ignored. With `True` it is overwritten and deprecated.
+
+In both cases the time of the import is stored as the time of the release or deprecation.
+
 Simply run the following command to import the exported components and workflows from the same directory:
 
 ```shell

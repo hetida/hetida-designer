@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
+from hetdesrun.component.code import update_code
 from hetdesrun.datatypes import DataType
 from hetdesrun.models.wiring import InputWiring, WorkflowWiring
 from hetdesrun.persistence.db_engine_and_session import get_session
@@ -337,6 +338,103 @@ def test_updating(mocked_clean_test_db_session):
     received_tr_object = update_or_create_single_transformation_revision(tr_object)
     assert "COMPONENT_INFO" in received_tr_object.content
     assert len(received_tr_object.test_wiring.input_wirings) == 1
+
+
+def draft_component(code_body: str = "pass") -> TransformationRevision:
+    component = TransformationRevision(
+        id=uuid4(),
+        revision_group_id=uuid4(),
+        name="Component",
+        category="Test",
+        version_tag="1.0.0",
+        state=State.DRAFT,
+        type=Type.COMPONENT,
+        documentation="documentation",
+        content="",
+        io_interface=IOInterface(
+            inputs=[TransformationInput(id=uuid4(), name="x", data_type=DataType.Float)],
+            outputs=[TransformationOutput(id=uuid4(), name="y", data_type=DataType.Float)],
+        ),
+        test_wiring=WorkflowWiring(),
+    )
+    component.content = update_code(component).replace("    pass", "    " + code_body)
+    return component
+
+
+def with_other_changes(component: TransformationRevision) -> TransformationRevision:
+    """Copy with changes of the code body, the inputs, the name and the documentation"""
+    changed = component.model_copy(deep=True)
+    changed.content = changed.content.replace("    pass", '    return {"y": x + z}')
+    changed.io_interface.inputs.append(
+        TransformationInput(id=uuid4(), name="z", data_type=DataType.Float)
+    )
+    changed.name = "Changed"
+    changed.documentation = "changed documentation"
+    return changed
+
+
+def test_releasing_stores_all_changes_of_a_component(mocked_clean_test_db_session):
+    component = update_or_create_single_transformation_revision(draft_component())
+
+    changed = with_other_changes(component)
+    changed.release()
+    stored = update_or_create_single_transformation_revision(changed)
+
+    assert stored.state is State.RELEASED
+    assert stored.name == "Changed"
+    assert stored.documentation == "changed documentation"
+    assert [inp.name for inp in stored.io_interface.inputs] == ["x", "z"]
+    # signature and body fit together
+    assert "def main(*, x, z):" in stored.content
+    assert 'return {"y": x + z}' in stored.content
+    assert '"state": "RELEASED"' in stored.content
+
+
+def test_releasing_stores_all_changes_of_a_workflow(world):
+    first, second = world.component(), world.component()
+    workflow = world.workflow([first])
+
+    changed = world.get(workflow)
+    changed.content = WorkflowContent(operators=[world.operator(second)])
+    changed.release()
+    stored = update_or_create_single_transformation_revision(changed)
+
+    assert stored.state is State.RELEASED
+    assert [operator.transformation_id for operator in stored.content.operators] == [second.id]
+    # the nestings as well
+    assert select_containing_workflows(first.id) == []
+    assert [containing.id for containing in select_containing_workflows(second.id)] == [workflow.id]
+
+
+@pytest.mark.parametrize("allow_overwrite_released", [False, True])
+def test_deprecating_stores_other_changes_only_if_allowed(
+    mocked_clean_test_db_session, allow_overwrite_released
+):
+    component = draft_component()
+    component.release()
+    component = update_or_create_single_transformation_revision(component)
+
+    changed = with_other_changes(component)
+    changed.deprecate()
+    stored = update_or_create_single_transformation_revision(
+        changed, allow_overwrite_released=allow_overwrite_released
+    )
+
+    assert stored.state is State.DISABLED
+    assert stored.disabled_timestamp is not None
+    assert stored.released_timestamp == component.released_timestamp
+    assert '"state": "DISABLED"' in stored.content
+    if allow_overwrite_released:
+        assert stored.name == "Changed"
+        assert stored.documentation == "changed documentation"
+        assert "def main(*, x, z):" in stored.content
+        assert 'return {"y": x + z}' in stored.content
+    else:
+        assert stored.name == component.name
+        assert stored.documentation == component.documentation
+        assert stored.io_interface == component.io_interface
+        assert "def main(*, x):" in stored.content
+        assert "x + z" not in stored.content
 
 
 def test_strip_wirings_and_keep_only_wirings(mocked_clean_test_db_session):
