@@ -1597,6 +1597,32 @@ async def test_publish_transformation_revision_with_component(
 
 
 @pytest.mark.asyncio
+async def test_push_component_code_changing_and_releasing_a_draft(
+    async_test_client, mocked_clean_test_db_session
+):
+    """As when pushing a changed Python file with hdctl"""
+    component = TransformationRevision(**tr_json_component_3)
+    component.content = update_code(component)
+    store_single_transformation_revision(component)
+
+    code = component.content.replace('print("test")', 'print("changed")').replace(
+        '"state": "DRAFT"',
+        '"state": "RELEASED",\n    "released_timestamp": "2019-12-01T12:00:00+00:00"',
+    )
+    assert 'print("changed")' in code
+    assert '"state": "RELEASED"' in code
+
+    async with async_test_client as ac:
+        response = await ac.put("/api/transformations", json=[code])
+
+    assert response.status_code == 207
+    assert response.json()[str(component.id)]["status"] == "SUCCESS"
+    stored = read_single_transformation_revision(component.id)
+    assert stored.state is State.RELEASED
+    assert 'print("changed")' in stored.content
+
+
+@pytest.mark.asyncio
 async def test_deprecate_transformation_revision_with_component(
     async_test_client, mocked_clean_test_db_session
 ):
