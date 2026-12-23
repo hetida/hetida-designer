@@ -11,8 +11,10 @@ def get_direct_dependencies(
 ) -> list[UUID]:
     """Obtain the direct dependencies of a transformation revision
 
-    A component has no direct dependencies. For a workflow, this returns
-    a list containing all transformation_id 's of the operators of the workflow.
+    For a component this returns an empty list: other components it imports via import_comp
+    are not considered here, see component_imports in hetdesrun.trafoutils.nestings. For a
+    workflow, this returns a list containing all transformation_id 's of the operators of
+    the workflow.
 
     The result does not include transitive dependencies, i.e. if a workflow has operators
     which are instances of workflows themselves, their dependencies are not included
